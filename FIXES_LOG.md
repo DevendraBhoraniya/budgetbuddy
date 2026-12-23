@@ -631,3 +631,8 @@ pm run build\ pass.
 
 - Files: src/services/sync.service.ts
 - Removed the 30-second setInterval outbox poll and its cleanup; sync now runs on login/initial mount, browser online event, a new outbox-add event emitted by addToOutbox, returning to a visible tab (visibilitychange), or the user's manual Sync now button.
+
+### Audit 2 - Nice-to-have 20: lazy-load route pages so XLSX and charts stay out of the initial bundle
+
+- Files: src/App.tsx
+- Converted every route page (Login, Dashboard, Transactions, Admin, Settings, Categories, Budgets, SavingsGoals, Bills, Recurring, Export, Backup, Analytics, NotFound) to React.lazy with a Suspense fallback; production build now emits per-page chunks with the main index bundle at 412.90 kB (was 1,043.09 kB), chart-panel at 397.19 kB and the already-dynamic xlsx chunk at 428.98 kB.

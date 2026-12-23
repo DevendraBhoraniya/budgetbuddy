@@ -1,19 +1,5 @@
-import { Login } from './pages/Login';
-import { Dashboard } from './pages/Dashboard';
-import { Transactions } from './pages/Transactions';
-import { Admin } from './pages/Admin';
-import { Settings } from './pages/Settings';
-import { Categories } from './pages/Categories';
-import { Budgets } from './pages/Budgets';
-import { SavingsGoals } from '@/pages/SavingsGoals';
-import { Bills } from './pages/Bills';
-import { Recurring } from './pages/Recurring';
-import { Export } from './pages/Export';
-import { Backup } from './pages/Backup';
-import { Analytics } from './pages/Analytics';
-import { NotFound } from './pages/NotFound';
+import { lazy, Suspense, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { useEffect } from 'react';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { NavigationProvider, useNavigation } from '@/contexts/NavigationContext';
@@ -23,6 +9,24 @@ import { queryClient } from '@/lib/query';
 import { Toast, ToastProvider } from '@/components/overlays/toast-provider';
 import { registerSyncHandlers } from '@/services/sync.service';
 import { recurringService } from '@/services/recurring.service';
+
+const lazyPage = <T extends Record<string, React.ComponentType>>(loader: () => Promise<T>, name: keyof T) =>
+  lazy(() => loader().then((module) => ({ default: module[name] })));
+
+const Login = lazyPage(() => import('./pages/Login'), 'Login');
+const Dashboard = lazyPage(() => import('./pages/Dashboard'), 'Dashboard');
+const Transactions = lazyPage(() => import('./pages/Transactions'), 'Transactions');
+const Admin = lazyPage(() => import('./pages/Admin'), 'Admin');
+const Settings = lazyPage(() => import('./pages/Settings'), 'Settings');
+const Categories = lazyPage(() => import('./pages/Categories'), 'Categories');
+const Budgets = lazyPage(() => import('./pages/Budgets'), 'Budgets');
+const SavingsGoals = lazyPage(() => import('@/pages/SavingsGoals'), 'SavingsGoals');
+const Bills = lazyPage(() => import('./pages/Bills'), 'Bills');
+const Recurring = lazyPage(() => import('./pages/Recurring'), 'Recurring');
+const Export = lazyPage(() => import('./pages/Export'), 'Export');
+const Backup = lazyPage(() => import('./pages/Backup'), 'Backup');
+const Analytics = lazyPage(() => import('./pages/Analytics'), 'Analytics');
+const NotFound = lazyPage(() => import('./pages/NotFound'), 'NotFound');
 
 const Routes = () => {
   const { path } = useNavigation();
@@ -50,13 +54,19 @@ const Routes = () => {
     }
   };
 
+  const page = (
+    <Suspense fallback={<p className="py-12 text-center text-body text-muted">Loading...</p>}>
+      {renderPage()}
+    </Suspense>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       {isAuthenticated ? (
-        <AppShell>{renderPage()}</AppShell>
+        <AppShell>{page}</AppShell>
       ) : (
         <main className="flex min-h-screen items-center justify-center bg-background px-4">
-          {renderPage()}
+          {page}
         </main>
       )}
     </div>
