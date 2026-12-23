@@ -551,3 +551,8 @@ pm run build\ pass.
 
 - Files: deploy/render.yaml, deploy/render.md, README.md, pocketbase/pb_migrations/1797528240_init.js
 - Verified deploy/render.yaml downloads PocketBase v0.40.6, starts it with --dir ./pocketbase/pb_data --migrationsDir ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks, publishes the frontend as a static site from dist with the /* -> /index.html rewrite, and deploy/render.md no longer contains manual mock-code or collection-creation steps.
+
+### Audit 2 - Must-fix 4: logout clears offline data and stops sync
+
+- Files: src/lib/db.ts, src/services/auth.service.ts, src/contexts/AuthContext.tsx, src/App.tsx, src/components/layout/sidebar.tsx
+- Verified logout awaits clearOfflineData() to clear outbox, idMap and syncLog before clearing the session/cache, and registerSyncHandlers() is only registered while a user id exists so its cleanup stops the 30-second timer after logout.
