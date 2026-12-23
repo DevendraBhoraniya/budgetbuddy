@@ -566,3 +566,8 @@ pm run build\ pass.
 
 - Files: src/App.tsx
 - Verified the authenticated route switch maps both "/" and "/dashboard" to <Dashboard />, so installed PWA launches and returning users no longer fall through to NotFound.
+
+### Audit 2 - Should-fix 7: recurring templates soft-delete with visible errors
+
+- Files: src/services/recurring.service.ts, src/hooks/useRecurring.ts, src/pages/Recurring.tsx
+- Verified recurringService.delete stamps deletedAt on the template and its generated instances instead of calling delete, queries filter deletedAt = '', and Recurring.tsx catches remove() failures into an actionError alert instead of swallowing them.
