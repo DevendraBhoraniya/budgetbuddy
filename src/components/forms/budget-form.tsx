@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 interface BudgetFormProps {
   onSubmit: (data: { month: string; totalLimit: number; currency: string }) => void | Promise<void>;
@@ -11,7 +12,8 @@ interface BudgetFormProps {
 }
 
 export const BudgetForm = ({ onSubmit, defaultValues }: BudgetFormProps) => {
-  const [currency, setCurrency] = useState(defaultValues?.currency || 'INR');
+  const { currency: preferredCurrency } = useCurrency();
+  const [currency, setCurrency] = useState(defaultValues?.currency || preferredCurrency);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 

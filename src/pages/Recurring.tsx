@@ -39,7 +39,7 @@ export const Recurring = () => {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<'income' | 'expense'>('expense');
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState<Currency>('INR');
+  const [currency, setCurrency] = useState<Currency>(appCurrency);
   const [categoryId, setCategoryId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [note, setNote] = useState('');
@@ -87,7 +87,7 @@ export const Recurring = () => {
       setOpen(false);
       setType('expense');
       setAmount('');
-      setCurrency('INR');
+      setCurrency(appCurrency);
       setCategoryId('');
       setPaymentMethod('cash');
       setNote('');

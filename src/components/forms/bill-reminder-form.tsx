@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { Switch } from '@/components/ui/switch';
 
 interface BillReminderFormProps {
@@ -12,7 +13,8 @@ interface BillReminderFormProps {
 }
 
 export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormProps) => {
-  const [currency, setCurrency] = useState(defaultValues?.currency || 'INR');
+  const { currency: preferredCurrency } = useCurrency();
+  const [currency, setCurrency] = useState(defaultValues?.currency || preferredCurrency);
   const [repeatMonthly, setRepeatMonthly] = useState(defaultValues?.repeatMonthly ?? false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');

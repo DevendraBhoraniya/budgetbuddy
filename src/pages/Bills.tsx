@@ -85,7 +85,7 @@ export const Bills = () => {
             <DialogTitle>{editing ? 'Edit Bill' : 'Add Bill'}</DialogTitle>
           </DialogHeader>
           <BillReminderForm
-            defaultValues={editing ? { name: editing.name, amount: editing.amount, dueDate: editing.dueDate, currency: editing.currency, repeatMonthly: editing.repeatMonthly } : { name: '', amount: 0, dueDate: todayISO(), currency: 'INR', repeatMonthly: false }}
+            defaultValues={editing ? { name: editing.name, amount: editing.amount, dueDate: editing.dueDate, currency: editing.currency, repeatMonthly: editing.repeatMonthly } : { name: '', amount: 0, dueDate: todayISO(), currency: user.currency, repeatMonthly: false }}
             onSubmit={async (data) => {
               if (editing) {
                 await update(editing.id, { ...data, currency: data.currency as any });

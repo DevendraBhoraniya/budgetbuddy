@@ -7,6 +7,8 @@ import { Select, SelectItem, SelectTrigger, SelectValue, SelectContent } from '@
 import { Label } from '@/components/ui/label';
 import { transactionSchema, type TransactionFormData } from '@/utils/validators';
 import { PAYMENT_METHODS, CURRENCIES } from '@/constants';
+import { useCurrency } from '@/contexts/CurrencyContext';
+import { todayISO } from '@/utils/dateHelpers';
 import type { Category } from '@/types';
 
 interface TransactionFormProps {
@@ -16,17 +18,18 @@ interface TransactionFormProps {
 }
 
 export const TransactionForm = ({ categories, onSubmit, defaultValues }: TransactionFormProps) => {
+  const { currency: preferredCurrency } = useCurrency();
   const form = useForm<TransactionFormData>({
     resolver: zodResolver(transactionSchema),
     mode: 'onSubmit',
     defaultValues: {
       type: 'expense',
       amount: '',
-      currency: 'INR',
+      currency: preferredCurrency,
       categoryId: '',
       paymentMethod: 'cash',
       note: '',
-      date: new Date().toISOString().split('T')[0],
+      date: todayISO(),
       ...defaultValues,
     },
   });

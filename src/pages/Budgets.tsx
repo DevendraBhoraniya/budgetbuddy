@@ -99,7 +99,7 @@ export const Budgets = () => {
             <DialogTitle>Add Budget</DialogTitle>
           </DialogHeader>
           <BudgetForm
-            defaultValues={{ month: currentMonth, totalLimit: 0, currency: user.currency }}
+            defaultValues={{ month: currentMonth, totalLimit: 0, currency: appCurrency }}
             onSubmit={async (data) => {
               await add(data.month, data.totalLimit, data.currency);
               setOpen(false);
