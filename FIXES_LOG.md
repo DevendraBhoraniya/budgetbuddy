@@ -561,3 +561,8 @@ pm run build\ pass.
 
 - Files: src/services/transaction.service.ts, src/hooks/useTransactions.ts, src/types/index.ts
 - Verified transaction create/update no longer call currencyLib.convert or write exchangeRate/convertedAmount fields (the only convertedAmount is a local display variable in bill-reminder-row.tsx), and the update function builds one payload for a single PocketBase update instead of duplicate branches.
+
+### Audit 2 - Must-fix 6: root route renders Dashboard for signed-in users
+
+- Files: src/App.tsx
+- Verified the authenticated route switch maps both "/" and "/dashboard" to <Dashboard />, so installed PWA launches and returning users no longer fall through to NotFound.
