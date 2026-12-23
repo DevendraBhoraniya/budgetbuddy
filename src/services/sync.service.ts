@@ -12,7 +12,7 @@ import {
 } from '@/lib/db';
 import { queryClient } from '@/lib/query';
 import type { OutboxItem } from '@/types';
-import { Toast } from '@/components/overlays/toast-provider';
+import { isPermanentSyncError } from '@/utils/sync';
 
 const MAX_ATTEMPTS = 5;
 const SYNC_LOG_LIMIT = 100;
@@ -67,7 +67,7 @@ const mapOutboxToPocketBase = async (item: OutboxItem): Promise<SyncResult> => {
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Sync failed',
-      permanent: false,
+      permanent: isPermanentSyncError(error),
     };
   }
 };
@@ -105,11 +105,12 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
   }
 
   await syncLogPrune(SYNC_LOG_LIMIT);
-  if (dropped > 0) {
-    Toast.error(`${dropped} offline change${dropped === 1 ? '' : 's'} could not be synced and ${dropped === 1 ? 'was' : 'were'} discarded.`, { description: lastDropError });
-  }
   if (processed > 0) void queryClient.invalidateQueries();
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('budgetbuddy:outbox-change'));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('budgetbuddy:outbox-change', {
+      detail: dropped > 0 ? { dropped, error: lastDropError } : undefined,
+    }));
+  }
   return { processed, failed, dropped };
 };
 

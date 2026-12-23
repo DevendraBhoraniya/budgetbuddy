@@ -15,10 +15,7 @@ export const SyncStatus = () => {
   }, []);
 
   const runSync = useCallback(async () => {
-    const result = await syncService.processOutbox();
-    if (result.dropped > 0) {
-      Toast.error(`${result.dropped} offline change${result.dropped === 1 ? '' : 's'} could not be synced and were removed.`);
-    }
+    await syncService.processOutbox();
     await refreshPending();
   }, [refreshPending]);
 
@@ -28,7 +25,16 @@ export const SyncStatus = () => {
       await runSync();
     };
     const handleOffline = () => setOnline(false);
-    const handleOutboxChange = () => void refreshPending();
+    const handleOutboxChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ dropped?: number; error?: string }>).detail;
+      if (detail?.dropped) {
+        Toast.error(
+          `${detail.dropped} offline change${detail.dropped === 1 ? '' : 's'} could not be synced and ${detail.dropped === 1 ? 'was' : 'were'} discarded.`,
+          { description: detail.error }
+        );
+      }
+      void refreshPending();
+    };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('budgetbuddy:outbox-change', handleOutboxChange);

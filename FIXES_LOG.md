@@ -591,3 +591,8 @@ pm run build\ pass.
 
 - Files: pocketbase/pb_hooks/main.pb.js, src/hooks/useBillReminders.ts, src/services/billReminder.service.ts, src/utils/dateHelpers.ts
 - Verified through the running PocketBase route that marking an unpaid repeat-monthly bill paid advances dueDate by one month (Jan 31 -> Feb 28, Dec 31 -> Jan 31 next year) and keeps it unpaid, while one-off bills toggle isPaid normally and the hook mirrors the same roll-forward optimistically.
+
+### Audit 2 - Should-fix 12: permanent outbox failures dropped once and surfaced via SyncStatus
+
+- Files: src/utils/sync.ts, src/services/sync.service.ts, src/components/layout/sync-status.tsx, tests/unit/sync.test.ts
+- 4xx validation/conflict errors (400/404/409/422 etc., excluding retryable 401/403/408/429) are now marked permanent and dropped on the first failed sync instead of retried, and processOutbox reports drops through the budgetbuddy:outbox-change CustomEvent detail that SyncStatus already listens to, which shows one error toast and refreshes the pending count.
