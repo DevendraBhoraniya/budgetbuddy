@@ -556,3 +556,8 @@ pm run build\ pass.
 
 - Files: src/lib/db.ts, src/services/auth.service.ts, src/contexts/AuthContext.tsx, src/App.tsx, src/components/layout/sidebar.tsx
 - Verified logout awaits clearOfflineData() to clear outbox, idMap and syncLog before clearing the session/cache, and registerSyncHandlers() is only registered while a user id exists so its cleanup stops the 30-second timer after logout.
+
+### Audit 2 - Must-fix 5: transactions save in their own currency
+
+- Files: src/services/transaction.service.ts, src/hooks/useTransactions.ts, src/types/index.ts
+- Verified transaction create/update no longer call currencyLib.convert or write exchangeRate/convertedAmount fields (the only convertedAmount is a local display variable in bill-reminder-row.tsx), and the update function builds one payload for a single PocketBase update instead of duplicate branches.
