@@ -586,3 +586,8 @@ pm run build\ pass.
 
 - Files: pocketbase/pb_migrations/1797663200_savings_goal_currency.js, src/types/index.ts, src/services/savingsGoal.service.ts, src/hooks/useSavingsGoals.ts, src/pages/SavingsGoals.tsx, src/components/lists/goal-card.tsx, src/services/backup.service.ts, src/hooks/useBackup.ts, src/pages/Backup.tsx
 - Verified the migration adds required currency and backfills existing goals from each owner's currency (12/12 goals matched), creation stores the user's currency, GoalCard converts amounts using the goal's stored currency, and legacy backups without goal currency fall back to the user's currency.
+
+### Audit 2 - Should-fix 11: repeat-monthly bills roll forward when marked paid
+
+- Files: pocketbase/pb_hooks/main.pb.js, src/hooks/useBillReminders.ts, src/services/billReminder.service.ts, src/utils/dateHelpers.ts
+- Verified through the running PocketBase route that marking an unpaid repeat-monthly bill paid advances dueDate by one month (Jan 31 -> Feb 28, Dec 31 -> Jan 31 next year) and keeps it unpaid, while one-off bills toggle isPaid normally and the hook mirrors the same roll-forward optimistically.
