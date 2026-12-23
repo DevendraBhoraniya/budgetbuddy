@@ -97,4 +97,9 @@ export const syncLogPrune = async (keep: number): Promise<void> => {
   }
 };
 
+export const clearOfflineData = async (): Promise<void> => {
+  const db = await getDB();
+  await Promise.all([db.clear('outbox'), db.clear('idMap'), db.clear('syncLog')]);
+};
+
 export const isOnline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine;

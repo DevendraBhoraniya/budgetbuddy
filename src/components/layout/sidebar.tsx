@@ -77,8 +77,8 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
     handleClose();
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 

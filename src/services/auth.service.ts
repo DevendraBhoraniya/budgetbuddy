@@ -4,6 +4,7 @@ import { pb } from '@/lib/pocketbase';
 import { queryClient } from '@/lib/query';
 import { mapUser } from '@/utils/user';
 import { clearApiCache } from '@/utils/cache';
+import { clearOfflineData } from '@/lib/db';
 
 const SESSION_KEY = 'bb_session';
 
@@ -81,10 +82,14 @@ export const authService = {
     return user;
   },
 
-  logout(): void {
-    clearSession();
-    queryClient.clear();
-    void clearApiCache();
+  async logout(): Promise<void> {
+    try {
+      await clearOfflineData();
+    } finally {
+      clearSession();
+      queryClient.clear();
+      await clearApiCache();
+    }
   },
 
   // Validates the stored auth with the server. Network failures keep the local

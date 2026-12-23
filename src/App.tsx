@@ -66,9 +66,9 @@ const AppContent = () => {
   const { user } = useAuth();
 
   useEffect(() => {
-    const cleanup = registerSyncHandlers();
-    return cleanup;
-  }, []);
+    if (!user?.id) return;
+    return registerSyncHandlers();
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
