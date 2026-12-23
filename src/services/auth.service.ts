@@ -1,0 +1,154 @@
+import type { RecordModel } from 'pocketbase';
+import { User, Currency } from '../types';
+import { pb } from '@/lib/pocketbase';
+import { queryClient } from '@/lib/query';
+import { mapUser } from '@/utils/user';
+import { clearApiCache } from '@/utils/cache';
+
+const SESSION_KEY = 'bb_session';
+
+interface SessionData {
+  user: User;
+  token: string;
+}
+
+const clearSession = () => {
+  localStorage.removeItem(SESSION_KEY);
+  pb.authStore.clear();
+};
+
+const persistSession = (user: User) => {
+  const session: SessionData = { user, token: pb.authStore.token || '' };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+};
+
+const readStoredSession = (): SessionData | null => {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') as SessionData | null;
+  } catch {
+    return null;
+  }
+};
+
+const isAuthRejection = (err: unknown): boolean => {
+  const status = typeof err === 'object' && err !== null && 'status' in err
+    ? (err as { status?: number }).status
+    : undefined;
+  return status === 401 || status === 403;
+};
+
+// Returns null (and clears the session) when the account is deactivated.
+const acceptAuthRecord = (record: RecordModel): User | null => {
+  if (record.isActive === false) {
+    clearSession();
+    return null;
+  }
+  const user = mapUser(record);
+  persistSession(user);
+  return user;
+};
+
+export const authService = {
+  async signup(email: string, password: string, fullName: string, currency: Currency = 'INR'): Promise<User> {
+    // Create user in PocketBase
+    await pb.collection('users').create({
+      email,
+      password,
+      passwordConfirm: password,
+      name: fullName,
+      currency,
+      role: 'user',
+      isActive: true,
+    });
+
+    // Auto-login after signup
+    const authData = await pb.collection('users').authWithPassword(email, password);
+    const user = acceptAuthRecord(authData.record);
+    if (!user) throw new Error('Your account has been deactivated. Contact an administrator.');
+    return user;
+  },
+
+  async login(email: string, password: string): Promise<User> {
+    if (!email || !password) {
+      throw new Error('Email and password are required');
+    }
+
+    const authData = await pb.collection('users').authWithPassword(email, password);
+    const user = acceptAuthRecord(authData.record);
+    if (!user) {
+      throw new Error('Your account has been deactivated. Contact an administrator.');
+    }
+    return user;
+  },
+
+  logout(): void {
+    clearSession();
+    queryClient.clear();
+    void clearApiCache();
+  },
+
+  // Validates the stored auth with the server. Network failures keep the local
+  // session usable offline; 401/403 ends it.
+  async restoreSession(): Promise<User | null> {
+    const session = readStoredSession();
+    if (session?.user.isActive === false) {
+      clearSession();
+      return null;
+    }
+    if (!pb.authStore.isValid && session?.token) {
+      pb.authStore.save(session.token, undefined);
+    }
+    if (!pb.authStore.isValid) {
+      clearSession();
+      return null;
+    }
+    try {
+      const authData = await pb.collection('users').authRefresh();
+      return acceptAuthRecord(authData.record);
+    } catch (err) {
+      if (isAuthRejection(err)) {
+        clearSession();
+        return null;
+      }
+      return authService.getCurrentUser();
+    }
+  },
+
+  getCurrentUser(): User | null {
+    const record = pb.authStore.isValid ? pb.authStore.record : null;
+    if (record) {
+      if (record.isActive === false) {
+        clearSession();
+        return null;
+      }
+      return mapUser(record);
+    }
+    const session = readStoredSession();
+    if (!session?.user) return null;
+    if (session.user.isActive === false) {
+      clearSession();
+      return null;
+    }
+    return pb.authStore.isValid ? session.user : null;
+  },
+
+  async updateProfile(userId: string, data: { fullName?: string; email?: string; currency?: string }): Promise<User> {
+    const record = await pb.collection('users').update(userId, {
+      ...(data.fullName !== undefined ? { name: data.fullName } : {}),
+      ...(data.email !== undefined ? { email: data.email } : {}),
+      ...(data.currency !== undefined ? { currency: data.currency } : {}),
+    });
+    const authData = await pb.collection('users').authRefresh();
+    const user = mapUser(authData.record ?? record);
+    persistSession(user);
+    return user;
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await pb.collection('users').update(pb.authStore.record?.id || '', {
+      password: newPassword,
+      passwordConfirm: newPassword,
+      oldPassword: currentPassword,
+    });
+  },
+};

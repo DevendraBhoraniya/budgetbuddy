@@ -1,0 +1,18 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.pocketbase
+pb_data/
+*.local
+
+# Downloaded PocketBase archives (the binary itself lives in pocketbase/)
+*.zip
+pocketbase.zip
+pocketbase/pocketbase.exe
+# Playwright output
+test-results/
+playwright-report/
+# Accidental Windows null-device output file
+nul

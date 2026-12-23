@@ -1,0 +1,84 @@
+import { Transaction } from '@/types';
+import { RATES_UNAVAILABLE, formatCurrency } from '@/utils/formatters';
+import { useCurrency } from '@/contexts/CurrencyContext';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { TrendingUp, TrendingDown } from '@/components/ui/icon';
+
+interface TransactionTableProps {
+  transactions: Transaction[];
+  onEdit?: (t: Transaction) => void;
+  onDelete?: (id: string) => void;
+}
+
+export const TransactionTable = ({
+  transactions,
+  onEdit,
+  onDelete,
+}: TransactionTableProps) => {
+  const { currency: appCurrency, convert } = useCurrency();
+
+  return (
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Date</TableHead>
+            <TableHead>Category</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead className="text-right">Amount</TableHead>
+            <TableHead>Note</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {transactions.map((t) => {
+            const amount = convert(t.amount, t.currency);
+            return (
+              <TableRow key={t.id}>
+                <TableCell>{new Date(t.date).toLocaleDateString()}</TableCell>
+                <TableCell>
+                  <span className="font-medium capitalize">{t.categoryName}</span>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={t.type === 'income' ? 'success' : 'default'}>
+                    {t.type === 'income' ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
+                    {t.type === 'income' ? 'Income' : 'Expense'}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-success-foreground' : 'text-error-foreground'}`}>
+                    {amount === null
+                      ? RATES_UNAVAILABLE
+                      : `${t.type === 'income' ? '+' : '-'}${formatCurrency(amount, appCurrency)}`}
+                  </span>
+                </TableCell>
+                <TableCell className="text-muted">{t.note || '—'}</TableCell>
+                <TableCell className="text-right">
+                  <div className="flex items-center justify-end gap-1">
+                    {onEdit && (
+                      <Button variant="ghost" size="sm" onClick={() => onEdit(t)}>Edit</Button>
+                    )}
+                    {onDelete && (
+                      <Button variant="ghost" size="sm" className="text-error hover:text-error/80" onClick={() => onDelete(t.id)}>
+                        Delete
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+          {transactions.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={6} className="py-8 text-center text-muted">
+                No transactions found.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+};

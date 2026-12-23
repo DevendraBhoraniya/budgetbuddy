@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { useBillReminders } from '@/hooks/useBillReminders';
+import { BillReminder } from '@/types';
+import { BillReminderRow } from '@/components/lists/bill-reminder-row';
+import { BillReminderForm } from '@/components/forms/bill-reminder-form';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Plus } from '@/components/ui/icon';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+
+export const Bills = () => {
+  const { user } = useAuth();
+  const { reminders, add, update, remove, togglePaid } = useBillReminders(user?.id ?? '');
+
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<BillReminder | null>(null);
+
+  if (!user) return null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-h1 text-foreground">Bill Reminders</h1>
+          <p className="text-body text-muted mt-1">Track upcoming payments and recurring bills</p>
+        </div>
+        <Button onClick={() => { setEditing(null); setOpen(true); }}>
+          <Plus className="h-4 w-4 mr-2" /> Add Bill
+        </Button>
+      </div>
+
+      {reminders.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-light text-primary">
+              <Plus className="h-8 w-8" />
+            </div>
+            <h3 className="text-h3 font-semibold mb-2">No bill reminders yet</h3>
+            <p className="text-body text-muted mb-6">Set up bill reminders to track upcoming payments.</p>
+            <Button onClick={() => { setEditing(null); setOpen(true); }}>Add Bill</Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Bill</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reminders.map((r) => (
+                    <BillReminderRow
+                      key={r.id}
+                      reminder={r}
+                      onEdit={(reminder) => { setEditing(reminder); setOpen(true); }}
+                      onDelete={(id) => { void remove(id).catch(() => undefined); }}
+                      onTogglePaid={(id) => { void togglePaid(id).catch(() => undefined); }}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit Bill' : 'Add Bill'}</DialogTitle>
+          </DialogHeader>
+          <BillReminderForm
+            defaultValues={editing ? { name: editing.name, amount: editing.amount, dueDate: editing.dueDate, currency: editing.currency, repeatMonthly: editing.repeatMonthly } : { name: '', amount: 0, dueDate: new Date().toISOString().slice(0, 10), currency: 'INR', repeatMonthly: false }}
+            onSubmit={async (data) => {
+              if (editing) {
+                await update(editing.id, { ...data, currency: data.currency as any });
+              } else {
+                await add(data.name, data.amount, data.dueDate, data.currency, data.repeatMonthly);
+              }
+              setEditing(null);
+              setOpen(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
