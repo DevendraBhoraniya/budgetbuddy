@@ -33,6 +33,7 @@ const Routes = () => {
       return <Login />;
     }
     switch (path) {
+      case '/':
       case '/dashboard': return <Dashboard />;
       case '/transactions': return <Transactions />;
       case '/admin': return <Admin />;
