@@ -1,6 +1,5 @@
 import { BillReminder } from '../types';
 import { pb } from '@/lib/pocketbase';
-import { addMonths } from '@/utils/dateHelpers';
 
 const mapRecord = (record: any): BillReminder => ({
   id: record.id,
@@ -46,12 +45,7 @@ export const billReminderService = {
   },
 
   togglePaid: async (id: string): Promise<BillReminder> => {
-    const existing = await pb.collection('bill_reminders').getOne(id);
-    // Marking a repeating bill paid rolls it forward to the next month instead of staying paid forever.
-    const updates = !existing.isPaid && existing.repeatMonthly
-      ? { dueDate: addMonths(existing.dueDate, 1) }
-      : { isPaid: !existing.isPaid };
-    const record = await pb.collection('bill_reminders').update(id, updates);
+    const record = await pb.send(`/api/budgetbuddy/bill-reminders/${id}/toggle-paid`, { method: 'POST' });
     return mapRecord(record);
   },
 };

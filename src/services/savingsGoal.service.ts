@@ -43,10 +43,7 @@ export const savingsGoalService = {
   },
 
   addAmount: async (id: string, amount: number): Promise<SavingsGoal> => {
-    const existing = await pb.collection('savings_goals').getOne(id);
-    const record = await pb.collection('savings_goals').update(id, {
-      currentAmount: existing.currentAmount + amount,
-    });
+    const record = await pb.send(`/api/budgetbuddy/savings-goals/${id}/add`, { method: 'POST', body: { amount } });
     return mapRecord(record);
   },
 };

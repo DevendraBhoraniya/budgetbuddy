@@ -61,3 +61,41 @@ onRecordAfterCreateSuccess((e) => {
   }
   e.next();
 }, 'users');
+
+// Atomic updates so concurrent taps/clients cannot overwrite each other's changes.
+routerAdd('POST', '/api/budgetbuddy/savings-goals/{id}/add', (e) => {
+  const auth = e.requestInfo().auth;
+  const amount = Number(e.requestInfo().body.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestError('Amount must be greater than 0.');
+  let updated;
+  $app.runInTransaction((txApp) => {
+    const record = txApp.findRecordById('savings_goals', e.request.pathValue('id'));
+    if (record.getString('userId') !== auth.id) throw new ForbiddenError();
+    record.set('currentAmount', record.getFloat('currentAmount') + amount);
+    txApp.save(record);
+    updated = record;
+  });
+  return e.json(200, updated);
+}, $apis.requireAuth());
+
+routerAdd('POST', '/api/budgetbuddy/bill-reminders/{id}/toggle-paid', (e) => {
+  const auth = e.requestInfo().auth;
+  let updated;
+  $app.runInTransaction((txApp) => {
+    const record = txApp.findRecordById('bill_reminders', e.request.pathValue('id'));
+    if (record.getString('userId') !== auth.id) throw new ForbiddenError();
+    if (!record.getBool('isPaid') && record.getBool('repeatMonthly')) {
+      const pad2 = (value) => String(value).padStart(2, '0');
+      const [year, month, day] = record.getString('dueDate').slice(0, 10).split('-').map(Number);
+      const targetYear = month === 12 ? year + 1 : year;
+      const targetMonth = month === 12 ? 0 : month;
+      const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+      record.set('dueDate', `${targetYear}-${pad2(targetMonth + 1)}-${pad2(Math.min(day, lastDay))}`);
+    } else {
+      record.set('isPaid', !record.getBool('isPaid'));
+    }
+    txApp.save(record);
+    updated = record;
+  });
+  return e.json(200, updated);
+}, $apis.requireAuth());
