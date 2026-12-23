@@ -601,3 +601,8 @@ pm run build\ pass.
 
 - Files: src/utils/dateHelpers.ts, src/pages/Dashboard.tsx, src/pages/Analytics.tsx, src/pages/Budgets.tsx, src/pages/Bills.tsx, src/pages/Recurring.tsx, src/pages/Transactions.tsx, src/pages/Export.tsx, src/components/lists/bill-reminder-row.tsx, src/components/forms/transaction-form.tsx, src/services/recurring.service.ts, src/services/backup.service.ts, tests/unit/date-utils.test.ts
 - Verified all today/current-month/overdue calculations use the shared local-date helpers (toDateKey/todayISO/currentMonthISO/parseLocalDate/addMonths), overdue compares dueDate.slice(0,10) against todayISO() as date-only values, and the date helper unit tests pass.
+
+### Audit 2 - Should-fix 14: unit coverage for recurring date math and backup import planning, graceful configured-account skip
+
+- Files: src/utils/recurring.ts, src/services/recurring.service.ts, src/utils/backup.ts, src/services/backup.service.ts, tests/unit/recurring.test.ts, tests/unit/backup.test.ts, tests/configured-account.spec.ts
+- Extracted pure recurring date math and backup parse/plan helpers for unit testing, added tests covering recurrence boundaries, id/relation remapping, field whitelisting, legacy goal currency fallback and duplicate-id rejection (24 unit tests pass across 8 files), and verified configured-account.spec.ts reports 1 skipped with exit 0 when E2E_EMAIL/E2E_PASSWORD are absent.

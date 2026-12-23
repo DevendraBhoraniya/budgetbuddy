@@ -1,28 +1,13 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { Currency, PaymentMethod, Transaction, RecurrencePattern } from '../types';
 import { pb } from '@/lib/pocketbase';
-import { addMonths, todayISO } from '@/utils/dateHelpers';
+import { todayISO } from '@/utils/dateHelpers';
+import { addDays, getNextDate } from '@/utils/recurring';
 
 const CATCHUP_DAYS = 366;
 const CREATE_CONCURRENCY = 6;
 
 const dateOnly = (date: string): string => date.slice(0, 10);
-
-const addDays = (date: string, days: number): string => {
-  const value = new Date(`${dateOnly(date)}T00:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
-};
-
-const getNextDate = (date: string, pattern: RecurrencePattern): string => {
-  switch (pattern) {
-    case 'daily': return addDays(date, 1);
-    case 'weekly': return addDays(date, 7);
-    case 'monthly': return addMonths(date, 1);
-    case 'yearly': return addMonths(date, 12);
-    default: return date;
-  }
-};
 
 const mapRecord = (record: RecordModel): Transaction => ({
   id: record.id,
