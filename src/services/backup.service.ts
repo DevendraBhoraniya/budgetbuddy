@@ -14,7 +14,7 @@ const FIELDS: Record<CollectionName, readonly string[]> = {
     'deletedAt', 'parentTransactionId',
   ],
   budgets: ['month', 'totalLimit', 'currency', 'categoryId', 'categoryLimit', 'alertThreshold'],
-  savings_goals: ['name', 'targetAmount', 'currentAmount', 'targetDate'],
+  savings_goals: ['name', 'targetAmount', 'currentAmount', 'currency', 'targetDate'],
   bill_reminders: ['name', 'amount', 'currency', 'isPaid', 'repeatMonthly', 'dueDate'],
 };
 
@@ -64,7 +64,7 @@ const parseBackup = (text: string): BackupData => {
   return data as unknown as BackupData;
 };
 
-const planImport = (data: BackupData, userId: string): PlannedRecords => {
+const planImport = (data: BackupData, userId: string, defaultCurrency: string): PlannedRecords => {
   const usedIds = new Set<string>();
   const idMaps = {} as Record<CollectionName, Map<string, string>>;
   for (const name of COLLECTIONS) {
@@ -100,6 +100,9 @@ const planImport = (data: BackupData, userId: string): PlannedRecords => {
       } else if (name === 'budgets' && 'categoryId' in record) {
         // budgets.categoryId is a relation, so an unknown category must be cleared instead of kept.
         next.categoryId = remap('categories', record.categoryId);
+      } else if (name === 'savings_goals' && !next.currency) {
+        // Older backups did not record goal currency.
+        next.currency = defaultCurrency;
       }
       return next;
     });
@@ -140,8 +143,8 @@ export const backupService = {
     downloadBlob(JSON.stringify(data, null, 2), filename, 'application/json');
   },
 
-  async importAll(userId: string, file: File): Promise<void> {
-    const planned = planImport(parseBackup(await file.text()), userId);
+  async importAll(userId: string, file: File, defaultCurrency: string): Promise<void> {
+    const planned = planImport(parseBackup(await file.text()), userId, defaultCurrency);
     await ensureNoPendingChanges();
     const existing = await listOwnRecords(userId);
 

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SavingsGoal } from '../types';
+import { Currency, SavingsGoal } from '../types';
 import { savingsGoalService } from '../services/savingsGoal.service';
 
 export const useSavingsGoals = (userId: string) => {
@@ -18,9 +18,9 @@ export const useSavingsGoals = (userId: string) => {
   }, [queryClient, queryKey]);
 
   const createMutation = useMutation({
-    mutationFn: (input: { name: string; targetAmount: number; targetDate: string }) =>
-      savingsGoalService.create(userId, input.name, input.targetAmount, input.targetDate),
-    onMutate: async ({ name, targetAmount, targetDate }) => {
+    mutationFn: (input: { name: string; targetAmount: number; targetDate: string; currency: Currency }) =>
+      savingsGoalService.create(userId, input.name, input.targetAmount, input.targetDate, input.currency),
+    onMutate: async ({ name, targetAmount, targetDate, currency }) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<SavingsGoal[]>(queryKey);
       const optimistic: SavingsGoal = {
@@ -29,6 +29,7 @@ export const useSavingsGoals = (userId: string) => {
         name,
         targetAmount,
         currentAmount: 0,
+        currency,
         targetDate,
         createdAt: new Date().toISOString(),
       };
@@ -101,8 +102,8 @@ export const useSavingsGoals = (userId: string) => {
   }, [query]);
 
   const add = useCallback(
-    (name: string, targetAmount: number, targetDate: string, _currency?: string) =>
-      createMutation.mutateAsync({ name, targetAmount, targetDate }),
+    (name: string, targetAmount: number, targetDate: string, currency: Currency) =>
+      createMutation.mutateAsync({ name, targetAmount, targetDate, currency }),
     [createMutation]
   );
 

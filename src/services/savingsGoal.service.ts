@@ -1,4 +1,4 @@
-import { SavingsGoal } from '../types';
+import { Currency, SavingsGoal } from '../types';
 import { pb } from '@/lib/pocketbase';
 
 const mapRecord = (record: any): SavingsGoal => ({
@@ -7,6 +7,7 @@ const mapRecord = (record: any): SavingsGoal => ({
   name: record.name,
   targetAmount: record.targetAmount,
   currentAmount: record.currentAmount,
+  currency: record.currency,
   targetDate: record.targetDate,
   createdAt: record.created,
 });
@@ -20,12 +21,13 @@ export const savingsGoalService = {
     return records.map(mapRecord);
   },
 
-  create: async (userId: string, name: string, targetAmount: number, targetDate: string): Promise<SavingsGoal> => {
+  create: async (userId: string, name: string, targetAmount: number, targetDate: string, currency: Currency): Promise<SavingsGoal> => {
     const record = await pb.collection('savings_goals').create({
       userId,
       name,
       targetAmount,
       currentAmount: 0,
+      currency,
       targetDate,
     });
     return mapRecord(record);

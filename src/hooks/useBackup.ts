@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { backupService } from '@/services/backup.service';
 
-export const useBackup = (userId: string) => {
+export const useBackup = (userId: string, defaultCurrency: string) => {
   const queryClient = useQueryClient();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -29,7 +29,7 @@ export const useBackup = (userId: string) => {
     setMessage('');
     setIsError(false);
     try {
-      await backupService.importAll(userId, file);
+      await backupService.importAll(userId, file, defaultCurrency);
       await queryClient.invalidateQueries();
       setMessage('Backup imported successfully.');
     } catch (error) {
@@ -38,7 +38,7 @@ export const useBackup = (userId: string) => {
     } finally {
       setImporting(false);
     }
-  }, [queryClient, userId]);
+  }, [queryClient, userId, defaultCurrency]);
 
   return { exportBackup, importBackup, exporting, importing, message, isError };
 };

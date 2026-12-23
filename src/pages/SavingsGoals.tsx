@@ -31,7 +31,7 @@ export const SavingsGoals = () => {
     setSubmitError('');
     setSubmitting(true);
     try {
-      await add(formData.name, parseFloat(formData.targetAmount), formData.targetDate);
+      await add(formData.name, parseFloat(formData.targetAmount), formData.targetDate, user.currency);
       setFormData({ name: '', targetAmount: '', targetDate: '' });
       setOpen(false);
     } catch (err) {
@@ -75,7 +75,7 @@ export const SavingsGoals = () => {
               name={g.name}
               current={g.currentAmount}
               target={g.targetAmount}
-              currency={user.currency}
+              currency={g.currency}
               targetDate={g.targetDate}
               onAddAmount={addAmount}
             />

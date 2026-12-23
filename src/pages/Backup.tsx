@@ -7,7 +7,7 @@ import { Download, Upload } from '@/components/ui/icon';
 
 export const Backup = () => {
   const { user } = useAuth();
-  const { exportBackup, importBackup, exporting, importing, message, isError } = useBackup(user?.id ?? '');
+  const { exportBackup, importBackup, exporting, importing, message, isError } = useBackup(user?.id ?? '', user?.currency ?? 'INR');
   if (!user) return null;
 
   return (

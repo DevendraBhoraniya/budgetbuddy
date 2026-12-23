@@ -132,10 +132,11 @@ export const Dashboard = () => {
 
   const handleAddGoal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
     setGoalError('');
     setGoalSubmitting(true);
     try {
-      await addGoal(goalForm.name, parseFloat(goalForm.targetAmount), goalForm.targetDate);
+      await addGoal(goalForm.name, parseFloat(goalForm.targetAmount), goalForm.targetDate, user.currency);
       setGoalForm({ name: '', targetAmount: '', targetDate: '' });
       setGoalDialogOpen(false);
     } catch (err) {
@@ -265,7 +266,7 @@ export const Dashboard = () => {
                     name={g.name}
                     current={g.currentAmount}
                     target={g.targetAmount}
-                    currency={user.currency}
+                    currency={g.currency}
                     targetDate={g.targetDate}
                   />
                 ))

@@ -76,6 +76,7 @@ export interface SavingsGoal {
   name: string;
   targetAmount: number;
   currentAmount: number;
+  currency: Currency;
   targetDate: string;
   createdAt: string;
 }
