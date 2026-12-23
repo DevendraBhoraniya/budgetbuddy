@@ -13,6 +13,7 @@ import { TransactionForm } from '@/components/forms/transaction-form';
 import type { TransactionFormData } from '@/utils/validators';
 import { RATES_UNAVAILABLE, formatCurrency, formatConverted } from '@/utils/formatters';
 import { todayISO } from '@/utils/dateHelpers';
+import { spentForBudget } from '@/utils/budget';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { sumConverted } from '@/lib/currency';
@@ -93,21 +94,18 @@ export const Dashboard = () => {
   }, [convertedTransactions]);
 
   const budgetRows = useMemo(() => {
-    const currentExpenses = convertedTransactions.filter(
-      (x) => x.day.startsWith(currentMonth) && x.transaction.type === 'expense'
-    );
-    return budgets.slice(0, 5).map((budget) => {
-      const matching = budget.categoryId
-        ? currentExpenses.filter((x) => x.transaction.categoryId === budget.categoryId)
-        : currentExpenses;
-      const spent = sumConverted(matching.map((x) => x.amount));
+    return budgets
+      .filter((budget) => budget.month === currentMonth)
+      .slice(0, 5)
+      .map((budget) => {
+      const spent = spentForBudget(transactions, budget.month, budget.categoryId, convert);
       const limit = convert(budget.totalLimit, budget.currency);
       const categoryName = budget.categoryId
         ? categories.find((c) => c.id === budget.categoryId)?.name
         : undefined;
       return { budget, spent, limit, categoryName };
     });
-  }, [budgets, categories, convertedTransactions, currentMonth, convert]);
+  }, [budgets, categories, transactions, currentMonth, convert]);
 
   const upcomingBills = useMemo(
     () =>
@@ -200,7 +198,7 @@ export const Dashboard = () => {
           <CardContent className="space-y-4">
             {budgetRows.length === 0 ? (
               <div className="py-6 text-center">
-                <p className="text-body text-muted mb-4">No budgets yet.</p>
+                <p className="text-body text-muted mb-4">No budgets for this month.</p>
                 <Button variant="outline" onClick={() => navigate('/budgets')}>Add Budget</Button>
               </div>
             ) : (

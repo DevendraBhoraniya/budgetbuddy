@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Plus } from '@/components/ui/icon';
 import { formatConverted } from '@/utils/formatters';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { sumConverted } from '@/lib/currency';
+import { spentForBudget } from '@/utils/budget';
 import {
   Dialog,
   DialogContent,
@@ -26,13 +26,6 @@ export const Budgets = () => {
   const [open, setOpen] = useState(false);
 
   const currentMonth = new Date().toISOString().slice(0, 7);
-
-  const spentForBudget = (categoryId?: string): number | null => {
-    const expenses = transactions
-      .filter((t) => t.type === 'expense' && t.date.slice(0, 7) === currentMonth)
-      .filter((t) => !categoryId || t.categoryId === categoryId);
-    return sumConverted(expenses.map((t) => convert(t.amount, t.currency)));
-  };
 
   if (!user) return null;
 
@@ -76,7 +69,7 @@ export const Budgets = () => {
                   </div>
                   <BudgetProgress
                     category="Monthly Limit"
-                    spent={spentForBudget(b.categoryId)}
+                    spent={spentForBudget(transactions, b.month, b.categoryId, convert)}
                     limit={limit}
                   />
                   <Button
