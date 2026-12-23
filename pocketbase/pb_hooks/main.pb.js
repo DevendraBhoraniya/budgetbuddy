@@ -27,6 +27,16 @@ onRecordAuthRequest((e) => {
   e.next();
 }, 'users');
 
+// Deactivated accounts also lose access with any token issued before deactivation.
+routerUse((e) => {
+  if (e.hasSuperuserAuth()) return e.next();
+  const auth = e.requestInfo().auth;
+  if (auth && !auth.getBool('isActive')) {
+    throw new ForbiddenError('Account is deactivated. Contact an administrator.');
+  }
+  return e.next();
+});
+
 // Every new user starts with the standard categories so transactions can reference real category records.
 onRecordAfterCreateSuccess((e) => {
   const defaults = [
