@@ -26,7 +26,7 @@ import { recurringService } from '@/services/recurring.service';
 
 const Routes = () => {
   const { path } = useNavigation();
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const renderPage = () => {
     if (!isAuthenticated) {

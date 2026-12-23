@@ -1,3 +1,4 @@
+import type { RecordModel } from 'pocketbase';
 import { Transaction, TransactionInput, TxnType } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
@@ -19,7 +20,7 @@ const resolveCategoryName = async (
   return category.name;
 };
 
-const mapRecord = (record: any): Transaction => ({
+const mapRecord = (record: RecordModel): Transaction => ({
   id: record.id,
   userId: record.userId,
   type: record.type,

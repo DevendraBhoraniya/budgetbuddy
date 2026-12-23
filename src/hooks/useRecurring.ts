@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Transaction, RecurrencePattern } from '../types';
+import { Transaction, RecurrencePattern, Currency, PaymentMethod } from '../types';
 import { recurringService } from '../services/recurring.service';
 
 type RecurringData = { templates: Transaction[]; instances: Transaction[] };
@@ -8,10 +8,10 @@ type RecurringData = { templates: Transaction[]; instances: Transaction[] };
 type CreateInput = {
   type: 'income' | 'expense';
   amount: number;
-  currency: string;
+  currency: Currency;
   categoryId: string;
   categoryName: string;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
   note: string;
   date: string;
   recurrencePattern: RecurrencePattern;
@@ -68,10 +68,10 @@ export const useRecurring = (userId: string) => {
         userId,
         type: input.type,
         amount: input.amount,
-        currency: input.currency as any,
+        currency: input.currency,
         categoryId: input.categoryId,
         categoryName: input.categoryName,
-        paymentMethod: input.paymentMethod as any,
+        paymentMethod: input.paymentMethod,
         note: input.note,
         date: input.date,
         isRecurring: true,

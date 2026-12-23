@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBackup } from '@/hooks/useBackup';
-import { Download, Upload } from '@/components/ui/icon';
+import { Download } from '@/components/ui/icon';
 
 export const Backup = () => {
   const { user } = useAuth();

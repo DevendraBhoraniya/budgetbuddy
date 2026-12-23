@@ -1,5 +1,5 @@
-import { ClientResponseError } from 'pocketbase';
-import { Transaction, RecurrencePattern } from '../types';
+import { ClientResponseError, type RecordModel } from 'pocketbase';
+import { Currency, PaymentMethod, Transaction, RecurrencePattern } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { addMonths, todayISO } from '@/utils/dateHelpers';
 
@@ -24,7 +24,7 @@ const getNextDate = (date: string, pattern: RecurrencePattern): string => {
   }
 };
 
-const mapRecord = (record: any): Transaction => ({
+const mapRecord = (record: RecordModel): Transaction => ({
   id: record.id,
   userId: record.userId,
   type: record.type,
@@ -141,10 +141,10 @@ export const recurringService = {
   create: async (userId: string, input: {
     type: 'income' | 'expense';
     amount: number;
-    currency: string;
+    currency: Currency;
     categoryId: string;
     categoryName: string;
-    paymentMethod: string;
+    paymentMethod: PaymentMethod;
     note: string;
     date: string;
     recurrencePattern: RecurrencePattern;

@@ -1,5 +1,6 @@
 import { Transaction } from '@/types';
 import { RATES_UNAVAILABLE, formatCurrency } from '@/utils/formatters';
+import { formatDate } from '@/utils/dateHelpers';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -37,7 +38,7 @@ export const TransactionTable = ({
             const amount = convert(t.amount, t.currency);
             return (
               <TableRow key={t.id}>
-                <TableCell>{new Date(t.date).toLocaleDateString()}</TableCell>
+                <TableCell>{formatDate(t.date)}</TableCell>
                 <TableCell>
                   <span className="font-medium capitalize">{t.categoryName}</span>
                 </TableCell>

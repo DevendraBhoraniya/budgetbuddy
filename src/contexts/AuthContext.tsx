@@ -26,8 +26,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(true);
       try {
         setUser(await authService.restoreSession());
-      } catch (err) {
-        console.error('Auth initialization failed:', err);
+      } catch {
         setUser(null);
       } finally {
         isRestoring.current = false;

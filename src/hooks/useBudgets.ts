@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Budget } from '../types';
+import { Budget, Currency } from '../types';
 import { budgetService } from '../services/budget.service';
 
 export const useBudgets = (userId: string) => {
@@ -18,7 +18,7 @@ export const useBudgets = (userId: string) => {
   }, [queryClient, queryKey]);
 
   const createMutation = useMutation({
-    mutationFn: (input: { month: string; totalLimit: number; currency: string }) =>
+    mutationFn: (input: { month: string; totalLimit: number; currency: Currency }) =>
       budgetService.create(userId, input.month, input.totalLimit, input.currency),
     onMutate: async ({ month, totalLimit, currency }) => {
       await queryClient.cancelQueries({ queryKey });
@@ -28,7 +28,7 @@ export const useBudgets = (userId: string) => {
         userId,
         month,
         totalLimit,
-        currency: currency as any,
+        currency,
         alertThreshold: 0.8,
         createdAt: new Date().toISOString(),
       };
@@ -84,7 +84,7 @@ export const useBudgets = (userId: string) => {
   }, [query]);
 
   const add = useCallback(
-    (month: string, totalLimit: number, currency: string) =>
+    (month: string, totalLimit: number, currency: Currency) =>
       createMutation.mutateAsync({ month, totalLimit, currency }),
     [createMutation]
   );

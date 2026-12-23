@@ -4,11 +4,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
+import type { Currency } from '@/types';
 import { useCurrency } from '@/contexts/CurrencyContext';
 
 interface BudgetFormProps {
-  onSubmit: (data: { month: string; totalLimit: number; currency: string }) => void | Promise<void>;
-  defaultValues?: Partial<{ month: string; totalLimit: number; currency: string }>;
+  onSubmit: (data: { month: string; totalLimit: number; currency: Currency }) => void | Promise<void>;
+  defaultValues?: Partial<{ month: string; totalLimit: number; currency: Currency }>;
 }
 
 export const BudgetForm = ({ onSubmit, defaultValues }: BudgetFormProps) => {
@@ -50,7 +51,7 @@ export const BudgetForm = ({ onSubmit, defaultValues }: BudgetFormProps) => {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="budget-currency">Currency</Label>
-        <Select value={currency} onValueChange={setCurrency}>
+        <Select value={currency} onValueChange={(value) => setCurrency(value as Currency)}>
           <SelectTrigger id="budget-currency">
             <SelectValue placeholder={currency} />
           </SelectTrigger>

@@ -13,7 +13,6 @@ import {
   Settings,
   ShieldCheck,
   LogOut,
-  Menu,
   X,
   Table,
   TrendingUp,

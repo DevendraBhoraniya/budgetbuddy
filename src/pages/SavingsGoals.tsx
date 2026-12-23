@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, X } from '@/components/ui/icon';
+import { Plus } from '@/components/ui/icon';
 import {
   Dialog,
   DialogContent,
@@ -17,7 +17,7 @@ import {
 
 export const SavingsGoals = () => {
   const { user } = useAuth();
-  const { goals, add, remove, addAmount } = useSavingsGoals(user?.id ?? '');
+  const { goals, add, addAmount } = useSavingsGoals(user?.id ?? '');
 
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', targetAmount: '', targetDate: '' });

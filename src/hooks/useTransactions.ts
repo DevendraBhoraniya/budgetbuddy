@@ -6,7 +6,7 @@ import { useCurrency } from '../contexts/CurrencyContext';
 import { sumConverted } from '../lib/currency';
 
 export const useTransactions = (userId: string, filters: TransactionQuery = {}) => {
-  const { currency, convert } = useCurrency();
+  const { convert } = useCurrency();
   const queryClient = useQueryClient();
   const { from, before, limit, enabled = true } = filters;
   const queryKey = ['transactions', userId, from ?? '', before ?? '', limit ?? 0] as const;
@@ -48,7 +48,7 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Transaction[]>(queryKey);
       queryClient.setQueryData<Transaction[]>(queryKey, (old = []) =>
-        old.map((t) => (t.id === id ? { ...t, ...updates, amount: updates.amount ?? t.amount, currency: (updates.currency ?? t.currency) as any } : t))
+        old.map((t) => (t.id === id ? { ...t, ...updates, amount: updates.amount ?? t.amount, currency: updates.currency ?? t.currency } : t))
       );
       return { previous };
     },

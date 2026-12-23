@@ -41,6 +41,7 @@ export const GoalCard = ({
   const [addAmountOpen, setAddAmountOpen] = useState(false);
   const [addAmount, setAddAmount] = useState('');
   const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState('');
 
   const progress = target > 0 ? (current / target) * 100 : 0;
   const isComplete = progress >= 100;
@@ -50,12 +51,13 @@ export const GoalCard = ({
     const amount = parseFloat(addAmount);
     if (!amount || amount <= 0 || !onAddAmount) return;
     setAdding(true);
+    setAddError('');
     try {
       await onAddAmount(id, amount);
       setAddAmount('');
       setAddAmountOpen(false);
     } catch (err) {
-      console.error('Failed to add amount:', err);
+      setAddError(err instanceof Error ? err.message : 'Failed to add amount.');
     } finally {
       setAdding(false);
     }
@@ -116,6 +118,7 @@ export const GoalCard = ({
                   autoFocus
                 />
               </div>
+              {addError && <p className="text-sm text-error" role="alert">{addError}</p>}
               <DialogFooter>
                 <Button type="submit" className="w-full" disabled={adding}>
                   {adding ? 'Adding...' : 'Add Amount'}

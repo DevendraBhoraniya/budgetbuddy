@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BillReminder } from '../types';
+import { BillReminder, Currency } from '../types';
 import { billReminderService } from '../services/billReminder.service';
 import { addMonths } from '@/utils/dateHelpers';
 
@@ -19,7 +19,7 @@ export const useBillReminders = (userId: string) => {
   }, [queryClient, queryKey]);
 
   const createMutation = useMutation({
-    mutationFn: (input: { name: string; amount: number; dueDate: string; currency: string; repeatMonthly: boolean }) =>
+    mutationFn: (input: { name: string; amount: number; dueDate: string; currency: Currency; repeatMonthly: boolean }) =>
       billReminderService.create(userId, input.name, input.amount, input.dueDate, input.currency, input.repeatMonthly),
     onMutate: async ({ name, amount, dueDate, currency, repeatMonthly }) => {
       await queryClient.cancelQueries({ queryKey });
@@ -30,7 +30,7 @@ export const useBillReminders = (userId: string) => {
         name,
         amount,
         dueDate,
-        currency: currency as any,
+        currency,
         isPaid: false,
         repeatMonthly,
         createdAt: new Date().toISOString(),
@@ -108,7 +108,7 @@ export const useBillReminders = (userId: string) => {
   }, [query]);
 
   const add = useCallback(
-    (name: string, amount: number, dueDate: string, currency: string, repeatMonthly: boolean) =>
+    (name: string, amount: number, dueDate: string, currency: Currency, repeatMonthly: boolean) =>
       createMutation.mutateAsync({ name, amount, dueDate, currency, repeatMonthly }),
     [createMutation]
   );

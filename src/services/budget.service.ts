@@ -1,7 +1,8 @@
-import { Budget } from '../types';
+import { ClientResponseError, type RecordModel } from 'pocketbase';
+import { Budget, Currency } from '../types';
 import { pb } from '@/lib/pocketbase';
 
-const mapRecord = (record: any): Budget => ({
+const mapRecord = (record: RecordModel): Budget => ({
   id: record.id,
   userId: record.userId,
   month: record.month,
@@ -28,13 +29,13 @@ export const budgetService = {
         pb.filter('userId = {:userId} && month = {:month}', { userId, month })
       );
       return mapRecord(record);
-    } catch (err: any) {
-      if (err?.status === 404) return undefined;
+    } catch (err) {
+      if (err instanceof ClientResponseError && err.status === 404) return undefined;
       throw err;
     }
   },
 
-  create: async (userId: string, month: string, totalLimit: number, currency: string): Promise<Budget> => {
+  create: async (userId: string, month: string, totalLimit: number, currency: Currency): Promise<Budget> => {
     const record = await pb.collection('budgets').create({
       userId,
       month,

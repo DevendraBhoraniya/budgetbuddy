@@ -1,7 +1,8 @@
+import type { RecordModel } from 'pocketbase';
 import { Currency, SavingsGoal } from '../types';
 import { pb } from '@/lib/pocketbase';
 
-const mapRecord = (record: any): SavingsGoal => ({
+const mapRecord = (record: RecordModel): SavingsGoal => ({
   id: record.id,
   userId: record.userId,
   name: record.name,

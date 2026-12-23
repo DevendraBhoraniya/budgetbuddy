@@ -29,7 +29,6 @@ import {
   ArrowRight,
   Home,
   Table,
-  FileText,
 } from 'lucide-react';
 import AlertTriangle from 'lucide-react/icons/alert-triangle';
 import Wifi from 'lucide-react/icons/wifi';
@@ -70,7 +69,7 @@ export {
   ArrowRight,
   Home,
   Table,
-  AlertTriangle as AlertTriangle,
-  Wifi as Wifi,
-  WifiOff as WifiOff,
+  AlertTriangle,
+  Wifi,
+  WifiOff,
 };

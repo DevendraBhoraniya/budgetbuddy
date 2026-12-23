@@ -4,12 +4,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
+import type { Currency } from '@/types';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { Switch } from '@/components/ui/switch';
 
 interface BillReminderFormProps {
-  onSubmit: (data: { name: string; amount: number; dueDate: string; currency: string; repeatMonthly: boolean }) => void | Promise<void>;
-  defaultValues?: Partial<{ name: string; amount: number; dueDate: string; currency: string; repeatMonthly: boolean }>;
+  onSubmit: (data: { name: string; amount: number; dueDate: string; currency: Currency; repeatMonthly: boolean }) => void | Promise<void>;
+  defaultValues?: Partial<{ name: string; amount: number; dueDate: string; currency: Currency; repeatMonthly: boolean }>;
 }
 
 export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormProps) => {
@@ -59,7 +60,7 @@ export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormPr
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="bill-currency">Currency</Label>
-          <Select value={currency} onValueChange={setCurrency}>
+          <Select value={currency} onValueChange={(value) => setCurrency(value as Currency)}>
             <SelectTrigger id="bill-currency">
               <SelectValue placeholder={currency} />
             </SelectTrigger>

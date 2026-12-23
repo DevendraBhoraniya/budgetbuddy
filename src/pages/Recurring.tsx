@@ -286,7 +286,7 @@ export const Recurring = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="rec-payment-method">Payment Method</Label>
-                <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as any)}>
+                <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}>
                   <SelectTrigger id="rec-payment-method" className="w-full">
                     <SelectValue placeholder="Payment Method" />
                   </SelectTrigger>

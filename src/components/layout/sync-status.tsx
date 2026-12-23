@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { isOnline } from '@/lib/db';
 import { syncService } from '@/services/sync.service';
 import { RefreshCw, Cloud, AlertTriangle, Wifi } from '@/components/ui/icon';
-import { cn } from '@/lib/utils';
 import { Toast } from '@/components/overlays/toast-provider';
 
 export const SyncStatus = () => {

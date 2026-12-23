@@ -4,7 +4,7 @@ import { useBillReminders } from '@/hooks/useBillReminders';
 import { BillReminder } from '@/types';
 import { BillReminderRow } from '@/components/lists/bill-reminder-row';
 import { BillReminderForm } from '@/components/forms/bill-reminder-form';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus } from '@/components/ui/icon';
 import {
@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Table, TableHeader, TableBody, TableRow, TableHead } from '@/components/ui/table';
 import { todayISO } from '@/utils/dateHelpers';
 
 export const Bills = () => {
@@ -88,7 +88,7 @@ export const Bills = () => {
             defaultValues={editing ? { name: editing.name, amount: editing.amount, dueDate: editing.dueDate, currency: editing.currency, repeatMonthly: editing.repeatMonthly } : { name: '', amount: 0, dueDate: todayISO(), currency: user.currency, repeatMonthly: false }}
             onSubmit={async (data) => {
               if (editing) {
-                await update(editing.id, { ...data, currency: data.currency as any });
+                await update(editing.id, data);
               } else {
                 await add(data.name, data.amount, data.dueDate, data.currency, data.repeatMonthly);
               }

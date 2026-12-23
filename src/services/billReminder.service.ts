@@ -1,7 +1,8 @@
-import { BillReminder } from '../types';
+import type { RecordModel } from 'pocketbase';
+import { BillReminder, Currency } from '../types';
 import { pb } from '@/lib/pocketbase';
 
-const mapRecord = (record: any): BillReminder => ({
+const mapRecord = (record: RecordModel): BillReminder => ({
   id: record.id,
   userId: record.userId,
   name: record.name,
@@ -22,7 +23,7 @@ export const billReminderService = {
     return records.map(mapRecord);
   },
 
-  create: async (userId: string, name: string, amount: number, dueDate: string, currency: string, repeatMonthly: boolean): Promise<BillReminder> => {
+  create: async (userId: string, name: string, amount: number, dueDate: string, currency: Currency, repeatMonthly: boolean): Promise<BillReminder> => {
     const record = await pb.collection('bill_reminders').create({
       userId,
       name,

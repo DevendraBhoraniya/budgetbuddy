@@ -1,6 +1,4 @@
-import * as React from 'react';
 import { Toaster, toast } from 'sonner';
-import { cn } from '@/lib/utils';
 
 export const ToastProvider = () => (
   <Toaster
