@@ -48,6 +48,7 @@ export const Recurring = () => {
   const [recurrenceEndDate, setRecurrenceEndDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const typeCategories = categories.filter((c) => c.type === type);
 
@@ -105,11 +106,20 @@ export const Recurring = () => {
   };
 
   const handleGenerate = async () => {
-    setSubmitError('');
+    setActionError('');
     try {
       await generate();
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Failed to generate recurring instances.');
+      setActionError(err instanceof Error ? err.message : 'Failed to generate recurring instances.');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setActionError('');
+    try {
+      await remove(id);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete recurring transaction.');
     }
   };
 
@@ -129,6 +139,8 @@ export const Recurring = () => {
           </Button>
         </div>
       </div>
+
+      {actionError && <p className="p-3 rounded-lg bg-error-light border border-error/20 text-error-foreground text-sm" role="alert">{actionError}</p>}
 
       <Card>
         <CardHeader>
@@ -160,7 +172,7 @@ export const Recurring = () => {
                     <TableCell className="text-muted">{formatDate(t.date)}</TableCell>
                     <TableCell className="text-muted">{t.recurrenceEndDate || '—'}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" className="text-error" onClick={() => void remove(t.id).catch(() => undefined)}>Delete</Button>
+                      <Button variant="ghost" size="sm" className="text-error" onClick={() => void handleDelete(t.id)}>Delete</Button>
                     </TableCell>
                   </TableRow>
                 ))}

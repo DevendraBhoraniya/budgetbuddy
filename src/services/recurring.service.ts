@@ -154,11 +154,13 @@ export const recurringService = {
       `id = '${id}' && userId = '${userId}' && deletedAt = ''`
     );
     const instances = await pb.collection('transactions').getFullList({
-      filter: `parentTransactionId = '${id}' && userId = '${userId}'`,
+      filter: `parentTransactionId = '${id}' && userId = '${userId}' && deletedAt = ''`,
     });
-    for (const instance of instances) {
-      await pb.collection('transactions').delete(instance.id);
-    }
-    await pb.collection('transactions').delete(id);
+    const deletedAt = new Date().toISOString();
+    await Promise.all(
+      [id, ...instances.map((instance) => instance.id)].map((recordId) =>
+        pb.collection('transactions').update(recordId, { deletedAt })
+      )
+    );
   },
 };
