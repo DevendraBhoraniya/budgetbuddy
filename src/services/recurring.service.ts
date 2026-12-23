@@ -1,5 +1,9 @@
+import { ClientResponseError } from 'pocketbase';
 import { Transaction, RecurrencePattern } from '../types';
 import { pb } from '@/lib/pocketbase';
+
+const CATCHUP_DAYS = 366;
+const CREATE_CONCURRENCY = 6;
 
 const dateOnly = (date: string): string => date.slice(0, 10);
 
@@ -61,12 +65,36 @@ const fetchUserTransactions = async (userId: string, includeDeleted = false): Pr
 
 const generations = new Map<string, Promise<Transaction[]>>();
 
+const isDuplicateInstance = (error: unknown): boolean =>
+  error instanceof ClientResponseError &&
+  error.status === 400 &&
+  JSON.stringify(error.response ?? {}).toLowerCase().includes('unique');
+
+const createInstance = async (data: Record<string, unknown>): Promise<Transaction | null> => {
+  try {
+    return mapRecord(await pb.collection('transactions').create(data));
+  } catch (error) {
+    if (isDuplicateInstance(error)) return null;
+    throw error;
+  }
+};
+
+const createInChunks = async (records: Record<string, unknown>[]): Promise<Transaction[]> => {
+  const created: Transaction[] = [];
+  for (let i = 0; i < records.length; i += CREATE_CONCURRENCY) {
+    const chunk = await Promise.all(records.slice(i, i + CREATE_CONCURRENCY).map(createInstance));
+    for (const record of chunk) if (record) created.push(record);
+  }
+  return created;
+};
+
 const generateInstancesForUser = async (userId: string): Promise<Transaction[]> => {
   // Soft-deleted instances count as existing so deleted occurrences are not recreated.
   const all = await fetchUserTransactions(userId, true);
   const templates = all.filter((t) => t.isRecurring && !t.deletedAt);
-  const created: Transaction[] = [];
+  const pending: Record<string, unknown>[] = [];
   const today = new Date().toISOString().slice(0, 10);
+  const windowStart = addDays(today, -CATCHUP_DAYS);
 
   for (const template of templates) {
     if (template.recurrencePattern === 'none') continue;
@@ -82,8 +110,8 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
       const nextDate = getNextDate(currentDate, template.recurrencePattern);
       if (!nextDate || nextDate <= currentDate || nextDate > lastDate) break;
 
-      if (!existingDates.has(nextDate)) {
-        const record = await pb.collection('transactions').create({
+      if (nextDate >= windowStart && !existingDates.has(nextDate)) {
+        pending.push({
           userId,
           type: template.type,
           amount: template.amount,
@@ -98,14 +126,12 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
           recurrenceEndDate: '',
           parentTransactionId: template.id,
         });
-        created.push(mapRecord(record));
-        existingDates.add(nextDate);
       }
       currentDate = nextDate;
     }
   }
 
-  return created;
+  return createInChunks(pending);
 };
 
 export const recurringService = {

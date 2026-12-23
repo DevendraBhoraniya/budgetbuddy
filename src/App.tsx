@@ -20,7 +20,7 @@ import { NavigationProvider, useNavigation } from '@/contexts/NavigationContext'
 import { AppShell } from '@/components/layout/app-shell';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/query';
-import { ToastProvider } from '@/components/overlays/toast-provider';
+import { Toast, ToastProvider } from '@/components/overlays/toast-provider';
 import { registerSyncHandlers } from '@/services/sync.service';
 import { recurringService } from '@/services/recurring.service';
 
@@ -80,7 +80,9 @@ const AppContent = () => {
         void queryClient.invalidateQueries({ queryKey: ['transactions', userId] });
         void queryClient.invalidateQueries({ queryKey: ['recurring', userId] });
       })
-      .catch(() => undefined);
+      .catch((error) => {
+        Toast.error(error instanceof Error ? `Could not generate recurring transactions: ${error.message}` : 'Could not generate recurring transactions.');
+      });
   }, [user?.id]);
 
   return (
