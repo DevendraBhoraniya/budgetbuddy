@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useCategories } from '@/hooks/useCategories';
@@ -19,25 +19,30 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+const TRANSACTIONS_PER_PAGE = 20;
+
 export const Transactions = () => {
   const { user } = useAuth();
-  const { transactions, add, update, remove, loading } = useTransactions(user?.id ?? '');
-  const { categories } = useCategories(user?.id ?? '');
-
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
+  const { transactions, totalItems, totalPages, add, update, remove, loading, isFetching } = useTransactions(
+    user?.id ?? '',
+    { search: search.trim(), type: filterType, page, perPage: TRANSACTIONS_PER_PAGE }
+  );
+  const { categories } = useCategories(user?.id ?? '');
+
+  useEffect(() => {
+    if (totalPages > 0 && page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   if (!user) return null;
 
-  const filtered = transactions.filter((t) => {
-    const matchesSearch =
-      t.categoryName.toLowerCase().includes(search.toLowerCase()) ||
-      t.note.toLowerCase().includes(search.toLowerCase());
-    const matchesType = filterType === 'all' || t.type === filterType;
-    return matchesSearch && matchesType;
-  });
+  const hasFilters = search.trim() !== '' || filterType !== 'all';
+  const firstRow = totalItems === 0 ? 0 : (page - 1) * TRANSACTIONS_PER_PAGE + 1;
+  const lastRow = Math.min(page * TRANSACTIONS_PER_PAGE, totalItems);
 
   return (
     <div className="space-y-6">
@@ -45,7 +50,7 @@ export const Transactions = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-h1 text-foreground">Transactions</h1>
-          <p className="text-body text-muted mt-1">{filtered.length} transaction(s)</p>
+          <p className="text-body text-muted mt-1">{totalItems} transaction(s)</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative w-full sm:w-72 shrink-0">
@@ -53,13 +58,13 @@ export const Transactions = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
               <Input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search category or note..."
                 className="pl-10 h-10"
               />
             </div>
           </div>
-          <Select value={filterType} onValueChange={(v: string) => setFilterType(v as 'all' | 'income' | 'expense')}>
+          <Select value={filterType} onValueChange={(v: string) => { setFilterType(v as 'all' | 'income' | 'expense'); setPage(1); }}>
             <SelectTrigger className="h-10 w-full sm:w-auto shrink-0">
               <SelectValue placeholder="All Types" />
             </SelectTrigger>
@@ -78,20 +83,33 @@ export const Transactions = () => {
         </div>
       </div>
 
-      {filtered.length > 0 ? (
+      {transactions.length > 0 ? (
         <Card>
           <CardContent className="p-0">
             <TransactionTable
-              transactions={filtered}
+              transactions={transactions}
               onEdit={(t) => { setEditing(t); setOpen(true); }}
               onDelete={(id) => { remove(id); }}
             />
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-border">
+              <p className="text-body text-muted">
+                Showing {firstRow}-{lastRow} of {totalItems} transactions (page {totalPages === 0 ? 0 : page} of {totalPages})
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={page <= 1 || isFetching} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                  Previous
+                </Button>
+                <Button variant="outline" size="sm" disabled={page >= totalPages || isFetching} onClick={() => setPage((p) => p + 1)}>
+                  Next
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
       ) : (
         <EmptyState
-          title="No transactions yet"
-          description="Start by adding your first income or expense."
+          title={hasFilters ? 'No matching transactions' : 'No transactions yet'}
+          description={hasFilters ? 'Try a different search or type filter.' : 'Start by adding your first income or expense.'}
           action={{
             label: 'Add Transaction',
             onClick: () => { setEditing(null); setOpen(true); },

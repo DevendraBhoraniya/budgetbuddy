@@ -1,23 +1,44 @@
 import { useState, useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Transaction, TransactionInput } from '../types';
-import { transactionService, type TransactionQuery } from '../services/transaction.service';
+import { transactionService, type TransactionPage, type TransactionQuery } from '../services/transaction.service';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { sumConverted } from '../lib/currency';
+
+const EMPTY_PAGE: TransactionPage = { items: [], totalItems: 0, totalPages: 0 };
 
 export const useTransactions = (userId: string, filters: TransactionQuery = {}) => {
   const { convert } = useCurrency();
   const queryClient = useQueryClient();
-  const { from, before, limit, enabled = true } = filters;
-  const queryKey = ['transactions', userId, from ?? '', before ?? '', limit ?? 0] as const;
+  const { from, before, limit, search, type, page, perPage, enabled = true } = filters;
+  const paged = Boolean(page && perPage);
+  const queryKey = [
+    'transactions',
+    userId,
+    from ?? '',
+    before ?? '',
+    limit ?? 0,
+    search ?? '',
+    type ?? '',
+    page ?? 0,
+    perPage ?? 0,
+  ] as const;
   const [deletedId, setDeletedId] = useState<string | null>(null);
 
-  const query = useQuery<Transaction[]>({
+  const query = useQuery<TransactionPage>({
     queryKey,
-    queryFn: () => transactionService.getAll(userId, { from, before, limit }),
+    queryFn: async () => {
+      if (!paged) {
+        const items = await transactionService.getAll(userId, { from, before, limit });
+        return { items, totalItems: items.length, totalPages: 1 };
+      }
+      return transactionService.getPage(userId, { from, before, limit, search, type, page, perPage });
+    },
     enabled: Boolean(userId) && enabled,
   });
-  const transactions = query.data ?? [];
+  const transactions = query.data?.items ?? [];
+  const totalItems = query.data?.totalItems ?? 0;
+  const totalPages = query.data?.totalPages ?? 0;
 
   const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey });
@@ -29,13 +50,17 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
       transactionService.create(userId, input),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey });
-      return { previous: queryClient.getQueryData<Transaction[]>(queryKey) };
+      return { previous: queryClient.getQueryData<TransactionPage>(queryKey) };
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
     },
     onSuccess: (created) => {
-      queryClient.setQueryData<Transaction[]>(queryKey, (old = []) => [created, ...old]);
+      queryClient.setQueryData<TransactionPage>(queryKey, (old = EMPTY_PAGE) => ({
+        ...old,
+        items: [created, ...old.items],
+        totalItems: old.totalItems + 1,
+      }));
     },
     onSettled: invalidate,
   });
@@ -46,19 +71,23 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
       transactionService.update(id, updates),
     onMutate: async ({ id, updates }) => {
       await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<Transaction[]>(queryKey);
-      queryClient.setQueryData<Transaction[]>(queryKey, (old = []) =>
-        old.map((t) => (t.id === id ? { ...t, ...updates, amount: updates.amount ?? t.amount, currency: updates.currency ?? t.currency } : t))
-      );
+      const previous = queryClient.getQueryData<TransactionPage>(queryKey);
+      queryClient.setQueryData<TransactionPage>(queryKey, (old = EMPTY_PAGE) => ({
+        ...old,
+        items: old.items.map((t) =>
+          t.id === id ? { ...t, ...updates, amount: updates.amount ?? t.amount, currency: updates.currency ?? t.currency } : t
+        ),
+      }));
       return { previous };
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
     },
     onSuccess: (updated, { id }) => {
-      queryClient.setQueryData<Transaction[]>(queryKey, (old = []) =>
-        old.map((t) => (t.id === id ? { ...t, ...updated } : t))
-      );
+      queryClient.setQueryData<TransactionPage>(queryKey, (old = EMPTY_PAGE) => ({
+        ...old,
+        items: old.items.map((t) => (t.id === id ? { ...t, ...updated } : t)),
+      }));
     },
     onSettled: invalidate,
   });
@@ -66,15 +95,19 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
   const deleteMutation = useMutation({
     networkMode: 'always',
     mutationFn: async (id: string) => {
-      const txn = (queryClient.getQueryData<Transaction[]>(queryKey) ?? []).find((t) => t.id === id);
+      const txn = (queryClient.getQueryData<TransactionPage>(queryKey)?.items ?? []).find((t) => t.id === id);
       await transactionService.delete(id);
       return txn;
     },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<Transaction[]>(queryKey);
+      const previous = queryClient.getQueryData<TransactionPage>(queryKey);
       setDeletedId(id);
-      queryClient.setQueryData<Transaction[]>(queryKey, (old = []) => old.filter((t) => t.id !== id));
+      queryClient.setQueryData<TransactionPage>(queryKey, (old = EMPTY_PAGE) => ({
+        ...old,
+        items: old.items.filter((t) => t.id !== id),
+        totalItems: Math.max(0, old.totalItems - 1),
+      }));
       return { previous, id };
     },
     onError: (_err, _input, context) => {
@@ -89,7 +122,7 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
     mutationFn: (id: string) => transactionService.undoDelete(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<Transaction[]>(queryKey);
+      const previous = queryClient.getQueryData<TransactionPage>(queryKey);
       setDeletedId(null);
       return { previous, id };
     },
@@ -128,6 +161,8 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
 
   return {
     transactions,
+    totalItems,
+    totalPages,
     loading:
       query.isLoading ||
       createMutation.isPending ||

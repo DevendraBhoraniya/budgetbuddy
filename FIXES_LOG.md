@@ -606,3 +606,8 @@ pm run build\ pass.
 
 - Files: src/utils/recurring.ts, src/services/recurring.service.ts, src/utils/backup.ts, src/services/backup.service.ts, tests/unit/recurring.test.ts, tests/unit/backup.test.ts, tests/configured-account.spec.ts
 - Extracted pure recurring date math and backup parse/plan helpers for unit testing, added tests covering recurrence boundaries, id/relation remapping, field whitelisting, legacy goal currency fallback and duplicate-id rejection (24 unit tests pass across 8 files), and verified configured-account.spec.ts reports 1 skipped with exit 0 when E2E_EMAIL/E2E_PASSWORD are absent.
+
+### Audit 2 - Nice-to-have 15: server-side transaction pagination/filtering and bounded queries
+
+- Files: src/services/transaction.service.ts, src/hooks/useTransactions.ts, src/pages/Transactions.tsx
+- Added transactionService.getPage (server-side search on categoryName/note, type filter, page/perPage totalItems/totalPages) and wired the Transactions page to it with Next/Previous pagination and filter/search reset, kept other pages on scoped getList/date-window queries, confirmed remaining getFullList calls are per-user small collections, backup export/import, or recurring templates/generation-window rows, and confirmed Admin users are already paginated server-side with no client-side transaction totals or balance columns (verified filter/paging responses against a running PocketBase).

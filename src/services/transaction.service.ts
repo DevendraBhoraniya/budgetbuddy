@@ -63,26 +63,59 @@ export interface TransactionQuery {
   from?: string;
   before?: string;
   limit?: number;
+  search?: string;
+  type?: TxnType | 'all';
+  page?: number;
+  perPage?: number;
   enabled?: boolean;
 }
 
+export interface TransactionPage {
+  items: Transaction[];
+  totalItems: number;
+  totalPages: number;
+}
+
+const buildListOptions = (userId: string, query: TransactionQuery) => {
+  const clauses = ["userId = {:userId}", "deletedAt = ''"];
+  const params: Record<string, string> = { userId };
+  if (query.from) {
+    clauses.push('date >= {:from}');
+    params.from = query.from;
+  }
+  if (query.before) {
+    clauses.push('date < {:before}');
+    params.before = query.before;
+  }
+  if (query.type && query.type !== 'all') {
+    clauses.push('type = {:type}');
+    params.type = query.type;
+  }
+  if (query.search) {
+    clauses.push('(categoryName ~ {:search} || note ~ {:search})');
+    params.search = query.search;
+  }
+  return { filter: pb.filter(clauses.join(' && '), params), sort: '-created' };
+};
+
 export const transactionService = {
   getAll: async (userId: string, query: TransactionQuery = {}): Promise<Transaction[]> => {
-    const clauses = ["userId = {:userId}", "deletedAt = ''"];
-    const params: Record<string, string> = { userId };
-    if (query.from) {
-      clauses.push('date >= {:from}');
-      params.from = query.from;
-    }
-    if (query.before) {
-      clauses.push('date < {:before}');
-      params.before = query.before;
-    }
-    const options = { filter: pb.filter(clauses.join(' && '), params), sort: '-created' };
+    const options = buildListOptions(userId, query);
     const records = query.limit
       ? (await pb.collection('transactions').getList(1, query.limit, options)).items
       : await pb.collection('transactions').getFullList(options);
     return records.map(mapRecord);
+  },
+
+  getPage: async (userId: string, query: TransactionQuery = {}): Promise<TransactionPage> => {
+    const result = await pb
+      .collection('transactions')
+      .getList(query.page ?? 1, query.perPage ?? 20, buildListOptions(userId, query));
+    return {
+      items: result.items.map(mapRecord),
+      totalItems: result.totalItems,
+      totalPages: result.totalPages,
+    };
   },
 
   create: async (userId: string, input: TransactionInput): Promise<Transaction> => {
