@@ -203,8 +203,8 @@ Open `http://localhost:5173`.
 1. Download PocketBase 0.40 from https://pocketbase.io (the binary already lives in `pocketbase/pocketbase.exe`)
 2. Run it locally: `./pocketbase/pocketbase.exe serve --http=127.0.0.1:8090`
 3. Open the admin UI at `http://127.0.0.1:8090/_/` and create the admin user
-4. The schema is version-controlled: the migrations in `pocketbase/pb_migrations/` create the collections (`users` — the built-in auth collection — `categories`, `transactions`, `budgets`, `savings_goals`, `bill_reminders`), the owner/admin access rules and the unique index for recurring instances. They are applied automatically when PocketBase starts.
-5. `pocketbase/pb_hooks/main.pb.js` keeps `role` and `isActive` under superuser control, blocks deactivated accounts from signing in and seeds the default categories for every new user.
+4. The schema is version-controlled: the migrations in `pocketbase/pb_migrations/` create the collections (`users` - the built-in auth collection - `categories`, `transactions`, `budgets`, `savings_goals`, `bill_reminders`), the owner-only access rules and the unique index for recurring instances. They are applied automatically when PocketBase starts.
+5. `pocketbase/pb_hooks/main.pb.js` keeps `role` and `isActive` under superuser control, blocks deactivated accounts from signing in or using existing tokens and seeds the default categories for every new user.
 
 ### Tests (E2E)
 
@@ -230,11 +230,10 @@ Output goes to `dist/`. Preview locally with `npm run preview`.
 ### Deploy to Render (free tier)
 
 1. Push this repo to GitHub.
-2. In Render, create a new **Web Service** and connect the repo.
-3. Use the build command: `npm install && npm run build`
-4. Use the start command: `npm run preview` (or serve `dist/` with a static host)
-5. Add environment variable `VITE_POCKETBASE_URL` pointing to your PocketBase Render service.
-6. See `deploy/render.md` for full step-by-step instructions.
+2. In Render, create a new **Blueprint** and connect the repo; it reads `deploy/render.yaml` and creates the PocketBase web service (`budgetbuddy-pb`) and the static frontend site (`budgetbuddy`).
+3. Set the frontend environment variable `VITE_POCKETBASE_URL` to your PocketBase service URL (for example `https://budgetbuddy-pb.onrender.com`, no trailing slash).
+4. Open the PocketBase admin UI (`https://budgetbuddy-pb.onrender.com/_/`) to create the superuser; migrations and hooks load automatically.
+5. See `deploy/render.md` for manual setup, local preview and post-deploy security checks.
 
 ### Keep Render awake (free tier)
 

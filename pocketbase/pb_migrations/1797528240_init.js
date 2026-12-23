@@ -716,9 +716,7 @@ migrate((app) => {
     "type": "bool"
   }
 ]) {
-    try {
-      users.fields.getByName(field.name);
-    } catch {
+    if (!users.fields.getByName(field.name)) {
       users.fields.add(new Field(field));
       changed = true;
     }
