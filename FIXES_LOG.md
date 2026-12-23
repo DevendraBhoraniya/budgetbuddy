@@ -610,7 +610,7 @@ pm run build\ pass.
 ### Audit 2 - Nice-to-have 15: server-side transaction pagination/filtering and bounded queries
 
 - Files: src/services/transaction.service.ts, src/hooks/useTransactions.ts, src/pages/Transactions.tsx
-- Added transactionService.getPage (server-side search on categoryName/note, type filter, page/perPage totalItems/totalPages) and wired the Transactions page to it with Next/Previous pagination and filter/search reset, kept other pages on scoped getList/date-window queries, confirmed remaining getFullList calls are per-user small collections, backup export/import, or recurring templates/generation-window rows, and confirmed Admin users are already paginated server-side with no client-side transaction totals or balance columns (verified filter/paging responses against a running PocketBase).
+- Added transactionService.getPage (server-side search on categoryName/note, type filter, page/perPage totalItems/totalPages) and wired the Transactions page to it with Next/Previous pagination and filter/search reset, kept other pages on scoped getList/date-window queries, confirmed remaining getFullList calls are per-user small collections, backup export/import, or recurring templates/generation-window rows, and confirmed Admin users are already paginated server-side with no client-side transaction totals or balance columns (verified filter/paging responses against a running PocketBase with sort `-date`; follow-up changed the transaction sort from the PocketBase-rejected `-created` to `-date`).
 
 ### Audit 2 - Nice-to-have 16: atomic savings-goal deposit and bill-toggle routes
 

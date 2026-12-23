@@ -75,7 +75,7 @@ const buildListOptions = (userId: string, query: TransactionQuery) => {
     clauses.push('(categoryName ~ {:search} || note ~ {:search})');
     params.search = query.search;
   }
-  return { filter: pb.filter(clauses.join(' && '), params), sort: '-created' };
+  return { filter: pb.filter(clauses.join(' && '), params), sort: '-date' };
 };
 
 export const transactionService = {
