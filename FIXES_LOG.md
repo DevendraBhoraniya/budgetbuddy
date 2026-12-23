@@ -596,3 +596,8 @@ pm run build\ pass.
 
 - Files: src/utils/sync.ts, src/services/sync.service.ts, src/components/layout/sync-status.tsx, tests/unit/sync.test.ts
 - 4xx validation/conflict errors (400/404/409/422 etc., excluding retryable 401/403/408/429) are now marked permanent and dropped on the first failed sync instead of retried, and processOutbox reports drops through the budgetbuddy:outbox-change CustomEvent detail that SyncStatus already listens to, which shows one error toast and refreshes the pending count.
+
+### Audit 2 - Should-fix 13: local calendar date helpers everywhere today/this month/overdue are computed
+
+- Files: src/utils/dateHelpers.ts, src/pages/Dashboard.tsx, src/pages/Analytics.tsx, src/pages/Budgets.tsx, src/pages/Bills.tsx, src/pages/Recurring.tsx, src/pages/Transactions.tsx, src/pages/Export.tsx, src/components/lists/bill-reminder-row.tsx, src/components/forms/transaction-form.tsx, src/services/recurring.service.ts, src/services/backup.service.ts, tests/unit/date-utils.test.ts
+- Verified all today/current-month/overdue calculations use the shared local-date helpers (toDateKey/todayISO/currentMonthISO/parseLocalDate/addMonths), overdue compares dueDate.slice(0,10) against todayISO() as date-only values, and the date helper unit tests pass.
