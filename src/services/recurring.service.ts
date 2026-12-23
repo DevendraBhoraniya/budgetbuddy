@@ -44,11 +44,9 @@ const mapRecord = (record: any): Transaction => ({
   deletedAt: record.deletedAt || undefined,
 });
 
-const fetchUserTransactions = async (userId: string, includeDeleted = false): Promise<Transaction[]> => {
+const fetchUserTransactions = async (userId: string): Promise<Transaction[]> => {
   const records = await pb.collection('transactions').getFullList({
-    filter: includeDeleted
-      ? `userId = '${userId}'`
-      : `userId = '${userId}' && deletedAt = ''`,
+    filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
     sort: 'date',
   });
   return records.map(mapRecord);
@@ -80,19 +78,31 @@ const createInChunks = async (records: Record<string, unknown>[]): Promise<Trans
 };
 
 const generateInstancesForUser = async (userId: string): Promise<Transaction[]> => {
-  // Soft-deleted instances count as existing so deleted occurrences are not recreated.
-  const all = await fetchUserTransactions(userId, true);
-  const templates = all.filter((t) => t.isRecurring && !t.deletedAt);
-  const pending: Record<string, unknown>[] = [];
   const today = todayISO();
   const windowStart = addDays(today, -CATCHUP_DAYS);
+  const templates = (
+    await pb.collection('transactions').getFullList({
+      filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
+      sort: 'date',
+    })
+  ).map(mapRecord);
+  // Soft-deleted instances in the generation window count as existing so deleted occurrences are not recreated.
+  const instances = await pb.collection('transactions').getFullList({
+    filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart}", { userId, windowStart }),
+    fields: 'id,parentTransactionId,date',
+  });
+  const existingByTemplate = new Map<string, Set<string>>();
+  for (const instance of instances) {
+    const parentId = instance.parentTransactionId as string;
+    if (!existingByTemplate.has(parentId)) existingByTemplate.set(parentId, new Set());
+    existingByTemplate.get(parentId)?.add(dateOnly(instance.date as string));
+  }
+  const pending: Record<string, unknown>[] = [];
 
   for (const template of templates) {
     if (template.recurrencePattern === 'none') continue;
 
-    const existingDates = new Set(
-      all.filter((t) => t.parentTransactionId === template.id).map((t) => dateOnly(t.date))
-    );
+    const existingDates = existingByTemplate.get(template.id) ?? new Set<string>();
     const endDate = template.recurrenceEndDate ? dateOnly(template.recurrenceEndDate) : '';
     const lastDate = endDate && endDate < today ? endDate : today;
     let currentDate = dateOnly(template.date);

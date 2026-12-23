@@ -1,20 +1,21 @@
 import { useState, useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Transaction, TransactionInput } from '../types';
-import { transactionService } from '../services/transaction.service';
+import { transactionService, type TransactionQuery } from '../services/transaction.service';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { sumConverted } from '../lib/currency';
 
-export const useTransactions = (userId: string) => {
+export const useTransactions = (userId: string, filters: TransactionQuery = {}) => {
   const { currency, convert } = useCurrency();
   const queryClient = useQueryClient();
-  const queryKey = ['transactions', userId] as const;
+  const { from, before, limit, enabled = true } = filters;
+  const queryKey = ['transactions', userId, from ?? '', before ?? '', limit ?? 0] as const;
   const [deletedId, setDeletedId] = useState<string | null>(null);
 
   const query = useQuery<Transaction[]>({
     queryKey,
-    queryFn: () => transactionService.getAll(userId),
-    enabled: Boolean(userId),
+    queryFn: () => transactionService.getAll(userId, { from, before, limit }),
+    enabled: Boolean(userId) && enabled,
   });
   const transactions = query.data ?? [];
 

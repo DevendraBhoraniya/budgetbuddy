@@ -10,7 +10,7 @@ import { Plus } from '@/components/ui/icon';
 import { formatConverted } from '@/utils/formatters';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { spentForBudget } from '@/utils/budget';
-import { currentMonthISO } from '@/utils/dateHelpers';
+import { addMonths, currentMonthISO } from '@/utils/dateHelpers';
 import {
   Dialog,
   DialogContent,
@@ -22,7 +22,12 @@ export const Budgets = () => {
   const { user } = useAuth();
   const { currency: appCurrency, convert } = useCurrency();
   const { budgets, add, remove, loading } = useBudgets(user?.id ?? '');
-  const { transactions } = useTransactions(user?.id ?? '');
+  const months = budgets.map((b) => b.month).sort();
+  const { transactions } = useTransactions(user?.id ?? '', {
+    from: months[0] ? `${months[0]}-01` : undefined,
+    before: months.length ? `${addMonths(`${months[months.length - 1]}-01`, 1)}-01` : undefined,
+    enabled: months.length > 0,
+  });
 
   const [open, setOpen] = useState(false);
 

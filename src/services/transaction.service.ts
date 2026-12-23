@@ -58,12 +58,29 @@ const buildTransactionData = (
   recurrenceEndDate: input.recurrenceEndDate,
 });
 
+export interface TransactionQuery {
+  from?: string;
+  before?: string;
+  limit?: number;
+  enabled?: boolean;
+}
+
 export const transactionService = {
-  getAll: async (userId: string): Promise<Transaction[]> => {
-    const records = await pb.collection('transactions').getFullList({
-      filter: `userId = '${userId}' && deletedAt = ''`,
-      sort: '-created',
-    });
+  getAll: async (userId: string, query: TransactionQuery = {}): Promise<Transaction[]> => {
+    const clauses = ["userId = {:userId}", "deletedAt = ''"];
+    const params: Record<string, string> = { userId };
+    if (query.from) {
+      clauses.push('date >= {:from}');
+      params.from = query.from;
+    }
+    if (query.before) {
+      clauses.push('date < {:before}');
+      params.before = query.before;
+    }
+    const options = { filter: pb.filter(clauses.join(' && '), params), sort: '-created' };
+    const records = query.limit
+      ? (await pb.collection('transactions').getList(1, query.limit, options)).items
+      : await pb.collection('transactions').getFullList(options);
     return records.map(mapRecord);
   },
 
