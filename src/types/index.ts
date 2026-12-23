@@ -39,8 +39,6 @@ export interface Transaction {
   recurrencePattern: RecurrencePattern;
   recurrenceEndDate?: string;
   parentTransactionId?: string;
-  exchangeRate?: number;
-  convertedAmount?: number;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;

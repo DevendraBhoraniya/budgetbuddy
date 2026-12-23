@@ -25,7 +25,7 @@ export const useTransactions = (userId: string) => {
   const createMutation = useMutation({
     networkMode: 'always',
     mutationFn: (input: TransactionInput) =>
-      transactionService.create(userId, input, currency as any),
+      transactionService.create(userId, input),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey });
       return { previous: queryClient.getQueryData<Transaction[]>(queryKey) };
@@ -42,7 +42,7 @@ export const useTransactions = (userId: string) => {
   const updateMutation = useMutation({
     networkMode: 'always',
     mutationFn: ({ id, updates }: { id: string; updates: Partial<TransactionInput> }) =>
-      transactionService.update(id, updates, currency as any),
+      transactionService.update(id, updates),
     onMutate: async ({ id, updates }) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Transaction[]>(queryKey);

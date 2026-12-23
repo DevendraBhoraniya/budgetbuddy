@@ -1,5 +1,4 @@
-import { Transaction, TransactionInput, TxnType, Currency } from '../types';
-import { currencyLib } from '../lib/currency';
+import { Transaction, TransactionInput, TxnType } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
@@ -35,8 +34,6 @@ const mapRecord = (record: any): Transaction => ({
   recurrencePattern: record.recurrencePattern,
   recurrenceEndDate: record.recurrenceEndDate,
   parentTransactionId: record.parentTransactionId,
-  exchangeRate: record.exchangeRate,
-  convertedAmount: record.convertedAmount,
   createdAt: record.created,
   updatedAt: record.updated,
   deletedAt: record.deletedAt,
@@ -45,9 +42,7 @@ const mapRecord = (record: any): Transaction => ({
 const buildTransactionData = (
   userId: string,
   input: TransactionInput,
-  categoryName: string,
-  exchangeRate?: number,
-  convertedAmount?: number
+  categoryName: string
 ) => ({
   userId,
   type: input.type,
@@ -61,8 +56,6 @@ const buildTransactionData = (
   isRecurring: input.isRecurring ?? false,
   recurrencePattern: input.recurrencePattern ?? 'none',
   recurrenceEndDate: input.recurrenceEndDate,
-  exchangeRate,
-  convertedAmount,
 });
 
 export const transactionService = {
@@ -74,17 +67,9 @@ export const transactionService = {
     return records.map(mapRecord);
   },
 
-  create: async (userId: string, input: TransactionInput, userCurrency: Currency): Promise<Transaction> => {
-    let exchangeRate: number | undefined;
-    let convertedAmount: number | undefined;
-
-    if (input.currency !== userCurrency) {
-      convertedAmount = await currencyLib.convert(input.amount, input.currency, userCurrency);
-      exchangeRate = convertedAmount / input.amount;
-    }
-
+  create: async (userId: string, input: TransactionInput): Promise<Transaction> => {
     const categoryName = await resolveCategoryName(userId, input.categoryId, input.type, input.categoryName);
-    const data = buildTransactionData(userId, input, categoryName, exchangeRate, convertedAmount);
+    const data = buildTransactionData(userId, input, categoryName);
 
     if (!isOnline()) {
       const tempId = `temp-${crypto.randomUUID()}`;
@@ -96,7 +81,7 @@ export const transactionService = {
     return mapRecord(record);
   },
 
-  update: async (id: string, updates: Partial<TransactionInput>, userCurrency: Currency): Promise<Transaction> => {
+  update: async (id: string, updates: Partial<TransactionInput>): Promise<Transaction> => {
     if (!isOnline() || id.startsWith('temp-')) {
       await syncService.addToOutbox('update', 'transactions', { id, ...updates });
       return { ...updates, id, updatedAt: nowISO() } as unknown as Transaction;
@@ -104,24 +89,8 @@ export const transactionService = {
 
     const existing = await pb.collection('transactions').getOne(id);
 
-    let exchangeRate = existing.exchangeRate;
-    let convertedAmount = existing.convertedAmount;
     const newAmount = updates.amount ?? existing.amount;
     const newCurrency = updates.currency ?? existing.currency;
-
-    if (newCurrency !== userCurrency && existing.currency !== userCurrency) {
-      convertedAmount = await currencyLib.convert(newAmount, newCurrency, userCurrency);
-      exchangeRate = convertedAmount / newAmount;
-    } else if (newCurrency !== userCurrency) {
-      convertedAmount = await currencyLib.convert(newAmount, newCurrency, userCurrency);
-      exchangeRate = convertedAmount / newAmount;
-    } else if (existing.currency !== userCurrency && newCurrency === userCurrency) {
-      convertedAmount = newAmount;
-      exchangeRate = 1;
-    } else {
-      exchangeRate = undefined;
-      convertedAmount = undefined;
-    }
 
     const effectiveType = updates.type ?? existing.type;
     const effectiveCategoryId = updates.categoryId ?? existing.categoryId;
@@ -141,8 +110,6 @@ export const transactionService = {
       categoryName,
       amount: newAmount,
       currency: newCurrency,
-      exchangeRate,
-      convertedAmount,
     };
 
     const record = await pb.collection('transactions').update(id, updateData);

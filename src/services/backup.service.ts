@@ -10,7 +10,7 @@ const FIELDS: Record<CollectionName, readonly string[]> = {
   categories: ['name', 'type', 'color', 'isCustom'],
   transactions: [
     'type', 'amount', 'categoryId', 'categoryName', 'currency', 'paymentMethod', 'note', 'date',
-    'isRecurring', 'recurrencePattern', 'recurrenceEndDate', 'exchangeRate', 'convertedAmount',
+    'isRecurring', 'recurrencePattern', 'recurrenceEndDate',
     'deletedAt', 'parentTransactionId',
   ],
   budgets: ['month', 'totalLimit', 'currency', 'categoryId', 'categoryLimit', 'alertThreshold'],

@@ -44,8 +44,6 @@ const mapRecord = (record: any): Transaction => ({
   recurrencePattern: record.recurrencePattern,
   recurrenceEndDate: record.recurrenceEndDate || undefined,
   parentTransactionId: record.parentTransactionId || undefined,
-  exchangeRate: record.exchangeRate,
-  convertedAmount: record.convertedAmount,
   createdAt: record.created,
   updatedAt: record.updated,
   deletedAt: record.deletedAt || undefined,
@@ -99,8 +97,6 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
           recurrencePattern: 'none',
           recurrenceEndDate: '',
           parentTransactionId: template.id,
-          exchangeRate: template.exchangeRate,
-          convertedAmount: template.convertedAmount,
         });
         created.push(mapRecord(record));
         existingDates.add(nextDate);
