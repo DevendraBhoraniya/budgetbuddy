@@ -546,3 +546,8 @@ pm run build\ pass.
 
 - Files: pocketbase/pb_hooks/main.pb.js
 - Verified the existing routerUse middleware loads the auth record for each request and returns 403 when isActive is false, and the API check confirms a deactivated user's previously issued token cannot list or create records.
+
+### Audit 2 - Must-fix 3: Render deploy config
+
+- Files: deploy/render.yaml, deploy/render.md, README.md, pocketbase/pb_migrations/1797528240_init.js
+- Verified deploy/render.yaml downloads PocketBase v0.40.6, starts it with --dir ./pocketbase/pb_data --migrationsDir ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks, publishes the frontend as a static site from dist with the /* -> /index.html rewrite, and deploy/render.md no longer contains manual mock-code or collection-creation steps.
