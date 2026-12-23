@@ -127,7 +127,10 @@ export const syncService = {
 
   async addToOutbox(type: 'create' | 'update' | 'delete', collection: string, data: Record<string, unknown>): Promise<string> {
     const id = await outboxAdd({ type, collection, data });
-    if (typeof window !== 'undefined') window.dispatchEvent(new Event('budgetbuddy:outbox-change'));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('budgetbuddy:outbox-add'));
+      window.dispatchEvent(new Event('budgetbuddy:outbox-change'));
+    }
     return id;
   },
 };
@@ -138,16 +141,18 @@ export const registerSyncHandlers = () => {
       await syncService.processOutbox();
     }
   };
+  const syncWhenVisible = () => {
+    if (document.visibilityState === 'visible') void syncIfOnline();
+  };
 
   window.addEventListener('online', syncIfOnline);
-  // Periodic sync every 30 seconds when online
-  const interval = setInterval(syncIfOnline, 30_000);
-
-  // Initial sync
-  syncIfOnline();
+  window.addEventListener('budgetbuddy:outbox-add', syncIfOnline);
+  document.addEventListener('visibilitychange', syncWhenVisible);
+  void syncIfOnline();
 
   return () => {
     window.removeEventListener('online', syncIfOnline);
-    clearInterval(interval);
+    window.removeEventListener('budgetbuddy:outbox-add', syncIfOnline);
+    document.removeEventListener('visibilitychange', syncWhenVisible);
   };
 };
