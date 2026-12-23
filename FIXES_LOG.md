@@ -571,3 +571,8 @@ pm run build\ pass.
 
 - Files: src/services/recurring.service.ts, src/hooks/useRecurring.ts, src/pages/Recurring.tsx
 - Verified recurringService.delete stamps deletedAt on the template and its generated instances instead of calling delete, queries filter deletedAt = '', and Recurring.tsx catches remove() failures into an actionError alert instead of swallowing them.
+
+### Audit 2 - Should-fix 8: parallel bounded recurring generation with duplicate tolerance
+
+- Files: src/services/recurring.service.ts, src/App.tsx
+- Verified generation is capped to a 366-day catch-up window, creates instances in concurrent chunks of 6 (PocketBase 0.40.6 has no usable /api/batch endpoint, so per-record creates with bounded concurrency are used), ignores per-date unique-constraint conflicts so the rest of the run continues, and App surfaces generation failures with Toast.error.
