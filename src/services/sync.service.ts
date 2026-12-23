@@ -12,6 +12,7 @@ import {
 } from '@/lib/db';
 import { queryClient } from '@/lib/query';
 import type { OutboxItem } from '@/types';
+import { Toast } from '@/components/overlays/toast-provider';
 
 const MAX_ATTEMPTS = 5;
 const SYNC_LOG_LIMIT = 100;
@@ -79,6 +80,7 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
   let processed = 0;
   let failed = 0;
   let dropped = 0;
+  let lastDropError = '';
 
   for (const item of items) {
     const result = await mapOutboxToPocketBase(item);
@@ -95,6 +97,7 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
       await outboxRemove(item.id);
       await syncLogAdd({ status: 'error', error: `Dropped after ${attempts} attempt(s): ${result.error}` });
       dropped++;
+      lastDropError = result.error ?? '';
     } else {
       await outboxUpdate({ ...item, attempts, lastError: result.error });
       await syncLogAdd({ status: 'error', error: result.error });
@@ -102,6 +105,9 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
   }
 
   await syncLogPrune(SYNC_LOG_LIMIT);
+  if (dropped > 0) {
+    Toast.error(`${dropped} offline change${dropped === 1 ? '' : 's'} could not be synced and ${dropped === 1 ? 'was' : 'were'} discarded.`, { description: lastDropError });
+  }
   if (processed > 0) void queryClient.invalidateQueries();
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('budgetbuddy:outbox-change'));
   return { processed, failed, dropped };
