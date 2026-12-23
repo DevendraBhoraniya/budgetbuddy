@@ -576,3 +576,8 @@ pm run build\ pass.
 
 - Files: src/services/recurring.service.ts, src/App.tsx
 - Verified generation is capped to a 366-day catch-up window, creates instances in concurrent chunks of 6 (PocketBase 0.40.6 has no usable /api/batch endpoint, so per-record creates with bounded concurrency are used), ignores per-date unique-constraint conflicts so the rest of the run continues, and App surfaces generation failures with Toast.error.
+
+### Audit 2 - Should-fix 9: budgets compare against their own month with one budget per user/month
+
+- Files: pocketbase/pb_migrations/1797663300_budget_unique_month.js, src/utils/budget.ts, src/pages/Budgets.tsx, src/pages/Dashboard.tsx
+- Added a unique (userId, month) index (deduplicating legacy duplicate rows first), verified on a fresh DB and a copy of the existing DB that duplicate budget creates now return 400, and confirmed budget spending uses each budget's own month while Dashboard budgets are filtered to the current month.
