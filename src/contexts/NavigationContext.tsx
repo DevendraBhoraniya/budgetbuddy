@@ -26,14 +26,6 @@ export const NavigationProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  // Sync path on mount and periodically to handle direct navigation
-  useEffect(() => {
-    const syncPath = () => setPath(window.location.pathname);
-    syncPath();
-    const interval = setInterval(syncPath, 50);
-    return () => clearInterval(interval);
-  }, []);
-
   return (
     <NavigationContext.Provider value={{ path, navigate }}>
       {children}
