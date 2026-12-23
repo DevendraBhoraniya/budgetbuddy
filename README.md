@@ -46,9 +46,8 @@ Personal income & expense tracker with balance analysis, charts, budgets, saving
 - Responsive design, installable as PWA.
 
 ### Multi-user admin
-- Admin can page through all users (20 per page), view aggregate balance and transaction counts.
-- Admin can reset user passwords.
-- Row-level security: users see only their own data; admins cannot see individual transaction details (data privacy).
+- Admin can page through all users (20 per page) and reset user passwords.
+- Row-level security: users see only their own data; admins cannot see or change transaction details (data privacy).
 - Deactivated accounts cannot sign in.
 
 ### Currency
