@@ -5,6 +5,7 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { Badge } from '@/components/ui/badge';
 import { TableCell } from '@/components/ui/table';
 import { Bell } from '@/components/ui/icon';
+import { parseLocalDate, todayISO } from '@/utils/dateHelpers';
 
 interface BillReminderRowProps {
   reminder: BillReminder;
@@ -21,7 +22,7 @@ export const BillReminderRow = ({
 }: BillReminderRowProps) => {
   const { currency: appCurrency, convert } = useCurrency();
   const convertedAmount = convert(reminder.amount, reminder.currency);
-  const isOverdue = !reminder.isPaid && new Date(reminder.dueDate) < new Date();
+  const isOverdue = !reminder.isPaid && parseLocalDate(reminder.dueDate.slice(0, 10)) < parseLocalDate(todayISO());
 
   return (
     <tr className={cn('border-b border-border hover:bg-muted/50 transition-colors', reminder.isPaid ? 'opacity-60' : '')}>

@@ -1,3 +1,4 @@
+import { todayISO } from '@/utils/dateHelpers';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -35,7 +36,7 @@ export const Export = () => {
             <Button
               onClick={() => {
                 setExporting(true);
-                exportToCSV(transactions, `budgetbuddy-transactions-${new Date().toISOString().split('T')[0]}.csv`);
+                exportToCSV(transactions, `budgetbuddy-transactions-${todayISO()}.csv`);
                 setExporting(false);
               }}
               disabled={exporting}
@@ -46,7 +47,7 @@ export const Export = () => {
             <Button
               onClick={() => {
                 setExporting(true);
-                exportToExcel(transactions, `budgetbuddy-transactions-${new Date().toISOString().split('T')[0]}.xlsx`);
+                exportToExcel(transactions, `budgetbuddy-transactions-${todayISO()}.xlsx`);
                 setExporting(false);
               }}
               disabled={exporting}

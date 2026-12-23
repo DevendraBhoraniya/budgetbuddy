@@ -12,7 +12,7 @@ import { GoalCard } from '@/components/lists/goal-card';
 import { TransactionForm } from '@/components/forms/transaction-form';
 import type { TransactionFormData } from '@/utils/validators';
 import { RATES_UNAVAILABLE, formatCurrency, formatConverted } from '@/utils/formatters';
-import { todayISO } from '@/utils/dateHelpers';
+import { currentMonthISO, toDateKey, todayISO } from '@/utils/dateHelpers';
 import { spentForBudget } from '@/utils/budget';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useNavigation } from '@/contexts/NavigationContext';
@@ -49,7 +49,7 @@ export const Dashboard = () => {
   const [goalSubmitting, setGoalSubmitting] = useState(false);
   const [goalError, setGoalError] = useState('');
 
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = currentMonthISO();
 
   const convertedTransactions = useMemo(
     () =>
@@ -84,7 +84,7 @@ export const Dashboard = () => {
     for (let offset = 29; offset >= 0; offset -= 1) {
       const d = new Date(today);
       d.setDate(today.getDate() - offset);
-      byDate[d.toISOString().slice(0, 10)] = { income: 0, expense: 0 };
+      byDate[toDateKey(d)] = { income: 0, expense: 0 };
     }
     for (const item of convertedTransactions) {
       if (!byDate[item.day] || item.amount === null) continue;

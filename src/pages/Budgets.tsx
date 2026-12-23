@@ -10,6 +10,7 @@ import { Plus } from '@/components/ui/icon';
 import { formatConverted } from '@/utils/formatters';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { spentForBudget } from '@/utils/budget';
+import { currentMonthISO } from '@/utils/dateHelpers';
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,7 @@ export const Budgets = () => {
 
   const [open, setOpen] = useState(false);
 
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = currentMonthISO();
 
   if (!user) return null;
 

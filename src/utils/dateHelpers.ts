@@ -1,7 +1,18 @@
-export const todayISO = (): string => new Date().toISOString().split('T')[0];
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+// Date-only keys are local calendar dates; toISOString() would shift them near midnight.
+export const toDateKey = (date: Date): string =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+export const todayISO = (): string => toDateKey(new Date());
+
+export const currentMonthISO = (): string => todayISO().slice(0, 7);
+
+export const parseLocalDate = (value: string): Date =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
 
 export const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  parseLocalDate(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
 export const addMonths = (date: string, months: number): string => {
   const value = new Date(`${date.slice(0, 10)}T00:00:00Z`);

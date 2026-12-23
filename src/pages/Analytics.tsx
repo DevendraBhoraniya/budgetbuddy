@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatConverted } from '@/utils/formatters';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { sumConverted } from '@/lib/currency';
+import { currentMonthISO } from '@/utils/dateHelpers';
 
 export const Analytics = () => {
   const { user } = useAuth();
@@ -13,7 +14,7 @@ export const Analytics = () => {
 
   if (!user) return null;
 
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = currentMonthISO();
   const currentMonthTxns = transactions.filter((t) => t.date.startsWith(currentMonth));
   const amountOf = (t: { amount: number; currency: string }) => convert(t.amount, t.currency);
 

@@ -1,7 +1,7 @@
 import { ClientResponseError } from 'pocketbase';
 import { Transaction, RecurrencePattern } from '../types';
 import { pb } from '@/lib/pocketbase';
-import { addMonths } from '@/utils/dateHelpers';
+import { addMonths, todayISO } from '@/utils/dateHelpers';
 
 const CATCHUP_DAYS = 366;
 const CREATE_CONCURRENCY = 6;
@@ -84,7 +84,7 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
   const all = await fetchUserTransactions(userId, true);
   const templates = all.filter((t) => t.isRecurring && !t.deletedAt);
   const pending: Record<string, unknown>[] = [];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const windowStart = addDays(today, -CATCHUP_DAYS);
 
   for (const template of templates) {

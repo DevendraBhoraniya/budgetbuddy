@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Plus } from '@/components/ui/icon';
-import { formatDate } from '@/utils/dateHelpers';
+import { addMonths, formatDate, todayISO } from '@/utils/dateHelpers';
 import { CURRENCIES, PAYMENT_METHODS } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import type { Currency, PaymentMethod } from '@/types';
@@ -43,7 +43,7 @@ export const Recurring = () => {
   const [categoryId, setCategoryId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [note, setNote] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(todayISO());
   const [recurrencePattern, setRecurrencePattern] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
   const [recurrenceEndDate, setRecurrenceEndDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -71,11 +71,7 @@ export const Recurring = () => {
     setSubmitting(true);
     try {
       // Default end date to 1 year from start date if not specified
-      const effectiveEndDate = recurrenceEndDate || (() => {
-        const d = new Date(date);
-        d.setFullYear(d.getFullYear() + 1);
-        return d.toISOString().slice(0, 10);
-      })();
+      const effectiveEndDate = recurrenceEndDate || addMonths(date, 12);
       await add({
         type,
         amount: parseFloat(amount),
@@ -95,7 +91,7 @@ export const Recurring = () => {
       setCategoryId('');
       setPaymentMethod('cash');
       setNote('');
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(todayISO());
       setRecurrencePattern('monthly');
       setRecurrenceEndDate('');
     } catch (err) {

@@ -1,6 +1,7 @@
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { downloadBlob } from '@/utils/download';
+import { todayISO } from '@/utils/dateHelpers';
 
 const COLLECTIONS = ['categories', 'transactions', 'budgets', 'savings_goals', 'bill_reminders'] as const;
 type CollectionName = (typeof COLLECTIONS)[number];
@@ -129,7 +130,7 @@ const listOwnRecords = async (userId: string): Promise<PlannedRecords> => {
 };
 
 export const backupService = {
-  async exportAll(userId: string, filename = `budgetbuddy-backup-${new Date().toISOString().slice(0, 10)}.json`): Promise<void> {
+  async exportAll(userId: string, filename = `budgetbuddy-backup-${todayISO()}.json`): Promise<void> {
     const collections = {} as BackupData['collections'];
     for (const name of COLLECTIONS) {
       const records = await pb.collection(name).getFullList({
