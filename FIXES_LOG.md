@@ -581,3 +581,8 @@ pm run build\ pass.
 
 - Files: pocketbase/pb_migrations/1797663300_budget_unique_month.js, src/utils/budget.ts, src/pages/Budgets.tsx, src/pages/Dashboard.tsx
 - Added a unique (userId, month) index (deduplicating legacy duplicate rows first), verified on a fresh DB and a copy of the existing DB that duplicate budget creates now return 400, and confirmed budget spending uses each budget's own month while Dashboard budgets are filtered to the current month.
+
+### Audit 2 - Should-fix 10: savings goals store and convert from their own currency
+
+- Files: pocketbase/pb_migrations/1797663200_savings_goal_currency.js, src/types/index.ts, src/services/savingsGoal.service.ts, src/hooks/useSavingsGoals.ts, src/pages/SavingsGoals.tsx, src/components/lists/goal-card.tsx, src/services/backup.service.ts, src/hooks/useBackup.ts, src/pages/Backup.tsx
+- Verified the migration adds required currency and backfills existing goals from each owner's currency (12/12 goals matched), creation stores the user's currency, GoalCard converts amounts using the goal's stored currency, and legacy backups without goal currency fall back to the user's currency.
