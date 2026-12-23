@@ -616,3 +616,8 @@ pm run build\ pass.
 
 - Files: pocketbase/pb_hooks/main.pb.js, src/services/savingsGoal.service.ts, src/services/billReminder.service.ts
 - Verified the existing server-side routes wrap read-modify-write in runInTransaction and re-ran the API checks: 10 concurrent goal deposits summed without lost updates, concurrent bill toggles rolled forward twice, negative deposits were rejected, and other-user/anonymous writes returned 403/401.
+
+### Audit 2 - Nice-to-have 17: default forms and modals use the preferred currency
+
+- Files: src/pages/Bills.tsx, src/pages/SavingsGoals.tsx, src/pages/Dashboard.tsx, src/pages/Backup.tsx
+- Replaced remaining user.currency/INR defaults with the current preferred currency from CurrencyContext across new bill reminders, savings goal creation (SavingsGoals and Dashboard), and legacy-backup goal currency fallback; transaction, budget, recurring and bill forms already defaulted to preferredCurrency.

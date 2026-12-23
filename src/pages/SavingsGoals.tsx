@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus } from '@/components/ui/icon';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ import {
 
 export const SavingsGoals = () => {
   const { user } = useAuth();
+  const { currency: preferredCurrency } = useCurrency();
   const { goals, add, addAmount } = useSavingsGoals(user?.id ?? '');
 
   const [open, setOpen] = useState(false);
@@ -31,7 +33,7 @@ export const SavingsGoals = () => {
     setSubmitError('');
     setSubmitting(true);
     try {
-      await add(formData.name, parseFloat(formData.targetAmount), formData.targetDate, user.currency);
+      await add(formData.name, parseFloat(formData.targetAmount), formData.targetDate, preferredCurrency);
       setFormData({ name: '', targetAmount: '', targetDate: '' });
       setOpen(false);
     } catch (err) {

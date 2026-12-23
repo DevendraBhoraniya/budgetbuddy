@@ -136,7 +136,7 @@ export const Dashboard = () => {
     setGoalError('');
     setGoalSubmitting(true);
     try {
-      await addGoal(goalForm.name, parseFloat(goalForm.targetAmount), goalForm.targetDate, user.currency);
+      await addGoal(goalForm.name, parseFloat(goalForm.targetAmount), goalForm.targetDate, appCurrency);
       setGoalForm({ name: '', targetAmount: '', targetDate: '' });
       setGoalDialogOpen(false);
     } catch (err) {

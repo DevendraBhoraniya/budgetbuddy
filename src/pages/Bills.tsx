@@ -15,9 +15,11 @@ import {
 } from '@/components/ui/dialog';
 import { Table, TableHeader, TableBody, TableRow, TableHead } from '@/components/ui/table';
 import { todayISO } from '@/utils/dateHelpers';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 export const Bills = () => {
   const { user } = useAuth();
+  const { currency: preferredCurrency } = useCurrency();
   const { reminders, add, update, remove, togglePaid } = useBillReminders(user?.id ?? '');
 
   const [open, setOpen] = useState(false);
@@ -85,7 +87,7 @@ export const Bills = () => {
             <DialogTitle>{editing ? 'Edit Bill' : 'Add Bill'}</DialogTitle>
           </DialogHeader>
           <BillReminderForm
-            defaultValues={editing ? { name: editing.name, amount: editing.amount, dueDate: editing.dueDate, currency: editing.currency, repeatMonthly: editing.repeatMonthly } : { name: '', amount: 0, dueDate: todayISO(), currency: user.currency, repeatMonthly: false }}
+            defaultValues={editing ? { name: editing.name, amount: editing.amount, dueDate: editing.dueDate, currency: editing.currency, repeatMonthly: editing.repeatMonthly } : { name: '', amount: 0, dueDate: todayISO(), currency: preferredCurrency, repeatMonthly: false }}
             onSubmit={async (data) => {
               if (editing) {
                 await update(editing.id, data);

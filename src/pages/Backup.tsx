@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBackup } from '@/hooks/useBackup';
 import { Download } from '@/components/ui/icon';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 export const Backup = () => {
   const { user } = useAuth();
-  const { exportBackup, importBackup, exporting, importing, message, isError } = useBackup(user?.id ?? '', user?.currency ?? 'INR');
+  const { currency: preferredCurrency } = useCurrency();
+  const { exportBackup, importBackup, exporting, importing, message, isError } = useBackup(user?.id ?? '', preferredCurrency);
   if (!user) return null;
 
   return (
