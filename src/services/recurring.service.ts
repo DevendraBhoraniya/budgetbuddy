@@ -1,40 +1,21 @@
-import { ClientResponseError, type RecordModel } from 'pocketbase';
+import { ClientResponseError } from 'pocketbase';
 import { Currency, PaymentMethod, Transaction, RecurrencePattern } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { todayISO } from '@/utils/dateHelpers';
 import { addDays, getNextDate } from '@/utils/recurring';
+import { mapTransactionRecord } from '@/utils/transaction';
 
 const CATCHUP_DAYS = 366;
 const CREATE_CONCURRENCY = 6;
 
 const dateOnly = (date: string): string => date.slice(0, 10);
 
-const mapRecord = (record: RecordModel): Transaction => ({
-  id: record.id,
-  userId: record.userId,
-  type: record.type,
-  amount: record.amount,
-  currency: record.currency,
-  categoryId: record.categoryId,
-  categoryName: record.categoryName,
-  paymentMethod: record.paymentMethod,
-  note: record.note,
-  date: record.date,
-  isRecurring: record.isRecurring,
-  recurrencePattern: record.recurrencePattern,
-  recurrenceEndDate: record.recurrenceEndDate || undefined,
-  parentTransactionId: record.parentTransactionId || undefined,
-  createdAt: record.created,
-  updatedAt: record.updated,
-  deletedAt: record.deletedAt || undefined,
-});
-
 const fetchUserTransactions = async (userId: string): Promise<Transaction[]> => {
   const records = await pb.collection('transactions').getFullList({
     filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
     sort: 'date',
   });
-  return records.map(mapRecord);
+  return records.map(mapTransactionRecord);
 };
 
 const generations = new Map<string, Promise<Transaction[]>>();
@@ -46,7 +27,7 @@ const isDuplicateInstance = (error: unknown): boolean =>
 
 const createInstance = async (data: Record<string, unknown>): Promise<Transaction | null> => {
   try {
-    return mapRecord(await pb.collection('transactions').create(data));
+    return mapTransactionRecord(await pb.collection('transactions').create(data));
   } catch (error) {
     if (isDuplicateInstance(error)) return null;
     throw error;
@@ -70,7 +51,7 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
       filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
       sort: 'date',
     })
-  ).map(mapRecord);
+  ).map(mapTransactionRecord);
   // Soft-deleted instances in the generation window count as existing so deleted occurrences are not recreated.
   const instances = await pb.collection('transactions').getFullList({
     filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart}", { userId, windowStart }),
@@ -150,7 +131,7 @@ export const recurringService = {
       recurrenceEndDate: input.recurrenceEndDate || '',
       parentTransactionId: '',
     });
-    return mapRecord(record);
+    return mapTransactionRecord(record);
   },
 
   generateInstances: (userId: string): Promise<Transaction[]> => {

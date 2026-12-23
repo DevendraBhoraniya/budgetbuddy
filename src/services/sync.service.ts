@@ -6,8 +6,6 @@ import {
   outboxUpdate,
   idMapGet,
   idMapSet,
-  syncLogAdd,
-  syncLogPrune,
   isOnline,
 } from '@/lib/db';
 import { queryClient } from '@/lib/query';
@@ -15,7 +13,6 @@ import type { OutboxItem } from '@/types';
 import { isPermanentSyncError } from '@/utils/sync';
 
 const MAX_ATTEMPTS = 5;
-const SYNC_LOG_LIMIT = 100;
 
 interface SyncResult {
   success: boolean;
@@ -86,7 +83,6 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
     const result = await mapOutboxToPocketBase(item);
     if (result.success) {
       await outboxRemove(item.id);
-      await syncLogAdd({ status: 'synced' });
       processed++;
       continue;
     }
@@ -95,16 +91,13 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
     const attempts = (item.attempts ?? 0) + 1;
     if (result.permanent || attempts >= MAX_ATTEMPTS) {
       await outboxRemove(item.id);
-      await syncLogAdd({ status: 'error', error: `Dropped after ${attempts} attempt(s): ${result.error}` });
       dropped++;
       lastDropError = result.error ?? '';
     } else {
       await outboxUpdate({ ...item, attempts, lastError: result.error });
-      await syncLogAdd({ status: 'error', error: result.error });
     }
   }
 
-  await syncLogPrune(SYNC_LOG_LIMIT);
   if (processed > 0) void queryClient.invalidateQueries();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('budgetbuddy:outbox-change', {

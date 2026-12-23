@@ -9,7 +9,7 @@ const FIELDS: Record<CollectionName, readonly string[]> = {
     'isRecurring', 'recurrencePattern', 'recurrenceEndDate',
     'deletedAt', 'parentTransactionId',
   ],
-  budgets: ['month', 'totalLimit', 'currency', 'categoryId', 'categoryLimit', 'alertThreshold'],
+  budgets: ['month', 'totalLimit', 'currency', 'categoryId'],
   savings_goals: ['name', 'targetAmount', 'currentAmount', 'currency', 'targetDate'],
   bill_reminders: ['name', 'amount', 'currency', 'isPaid', 'repeatMonthly', 'dueDate'],
 };

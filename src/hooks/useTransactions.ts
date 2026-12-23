@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Transaction, TransactionInput } from '../types';
 import { transactionService, type TransactionPage, type TransactionQuery } from '../services/transaction.service';
@@ -23,7 +23,6 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
     page ?? 0,
     perPage ?? 0,
   ] as const;
-  const [deletedId, setDeletedId] = useState<string | null>(null);
 
   const query = useQuery<TransactionPage>({
     queryKey,
@@ -102,33 +101,15 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<TransactionPage>(queryKey);
-      setDeletedId(id);
       queryClient.setQueryData<TransactionPage>(queryKey, (old = EMPTY_PAGE) => ({
         ...old,
         items: old.items.filter((t) => t.id !== id),
         totalItems: Math.max(0, old.totalItems - 1),
       }));
-      return { previous, id };
+      return { previous };
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      setDeletedId(null);
-    },
-    onSettled: invalidate,
-  });
-
-  const undoMutation = useMutation({
-    networkMode: 'always',
-    mutationFn: (id: string) => transactionService.undoDelete(id),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<TransactionPage>(queryKey);
-      setDeletedId(null);
-      return { previous, id };
-    },
-    onError: (_err, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      if (context?.id) setDeletedId(context.id);
     },
     onSettled: invalidate,
   });
@@ -149,11 +130,6 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
 
   const remove = useCallback((id: string) => deleteMutation.mutateAsync(id), [deleteMutation]);
 
-  const undo = useCallback(async () => {
-    if (!deletedId) return;
-    await undoMutation.mutateAsync(deletedId);
-  }, [deletedId, undoMutation]);
-
   const sum = (items: Transaction[]) => sumConverted(items.map((t) => convert(t.amount, t.currency)));
   const balance = sum(transactions);
   const income = sum(transactions.filter((t) => t.type === 'income'));
@@ -167,16 +143,13 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
       query.isLoading ||
       createMutation.isPending ||
       updateMutation.isPending ||
-      deleteMutation.isPending ||
-      undoMutation.isPending,
+      deleteMutation.isPending,
     isFetching: query.isFetching,
     error: query.error,
     refresh,
     add,
     update,
     remove,
-    undo,
-    deletedId,
     balance,
     income,
     expense,

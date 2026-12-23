@@ -148,12 +148,4 @@ export const authService = {
     persistSession(user);
     return user;
   },
-
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await pb.collection('users').update(pb.authStore.record?.id || '', {
-      password: newPassword,
-      passwordConfirm: newPassword,
-      oldPassword: currentPassword,
-    });
-  },
 };

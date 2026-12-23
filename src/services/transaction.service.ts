@@ -1,8 +1,8 @@
-import type { RecordModel } from 'pocketbase';
 import { Transaction, TransactionInput, TxnType } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { mapTransactionRecord } from '@/utils/transaction';
 
 const nowISO = (): string => new Date().toISOString();
 
@@ -19,26 +19,6 @@ const resolveCategoryName = async (
   }
   return category.name;
 };
-
-const mapRecord = (record: RecordModel): Transaction => ({
-  id: record.id,
-  userId: record.userId,
-  type: record.type,
-  amount: record.amount,
-  currency: record.currency,
-  categoryId: record.categoryId,
-  categoryName: record.categoryName,
-  paymentMethod: record.paymentMethod,
-  note: record.note,
-  date: record.date,
-  isRecurring: record.isRecurring,
-  recurrencePattern: record.recurrencePattern,
-  recurrenceEndDate: record.recurrenceEndDate,
-  parentTransactionId: record.parentTransactionId,
-  createdAt: record.created,
-  updatedAt: record.updated,
-  deletedAt: record.deletedAt,
-});
 
 const buildTransactionData = (
   userId: string,
@@ -104,7 +84,7 @@ export const transactionService = {
     const records = query.limit
       ? (await pb.collection('transactions').getList(1, query.limit, options)).items
       : await pb.collection('transactions').getFullList(options);
-    return records.map(mapRecord);
+    return records.map(mapTransactionRecord);
   },
 
   getPage: async (userId: string, query: TransactionQuery = {}): Promise<TransactionPage> => {
@@ -112,7 +92,7 @@ export const transactionService = {
       .collection('transactions')
       .getList(query.page ?? 1, query.perPage ?? 20, buildListOptions(userId, query));
     return {
-      items: result.items.map(mapRecord),
+      items: result.items.map(mapTransactionRecord),
       totalItems: result.totalItems,
       totalPages: result.totalPages,
     };
@@ -129,7 +109,7 @@ export const transactionService = {
     }
 
     const record = await pb.collection('transactions').create(data);
-    return mapRecord(record);
+    return mapTransactionRecord(record);
   },
 
   update: async (id: string, updates: Partial<TransactionInput>): Promise<Transaction> => {
@@ -164,20 +144,11 @@ export const transactionService = {
     };
 
     const record = await pb.collection('transactions').update(id, updateData);
-    return mapRecord(record);
+    return mapTransactionRecord(record);
   },
 
   delete: async (id: string): Promise<void> => {
     const updateData = { deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-    if (!isOnline() || id.startsWith('temp-')) {
-      await syncService.addToOutbox('update', 'transactions', { id, ...updateData });
-      return;
-    }
-    await pb.collection('transactions').update(id, updateData);
-  },
-
-  undoDelete: async (id: string): Promise<void> => {
-    const updateData = { deletedAt: '', updatedAt: new Date().toISOString() };
     if (!isOnline() || id.startsWith('temp-')) {
       await syncService.addToOutbox('update', 'transactions', { id, ...updateData });
       return;

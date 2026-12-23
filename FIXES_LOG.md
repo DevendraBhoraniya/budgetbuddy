@@ -621,3 +621,8 @@ pm run build\ pass.
 
 - Files: src/pages/Bills.tsx, src/pages/SavingsGoals.tsx, src/pages/Dashboard.tsx, src/pages/Backup.tsx
 - Replaced remaining user.currency/INR defaults with the current preferred currency from CurrencyContext across new bill reminders, savings goal creation (SavingsGoals and Dashboard), and legacy-backup goal currency fallback; transaction, budget, recurring and bill forms already defaulted to preferredCurrency.
+
+### Audit 2 - Nice-to-have 18: dead code and duplicated mappers removed (list approved by user first)
+
+- Files: src/constants/index.ts, src/components/data-display/stat-card.tsx (deleted), src/services/transaction.service.ts, src/hooks/useTransactions.ts, src/services/auth.service.ts, src/services/budget.service.ts, src/hooks/useBudgets.ts, src/lib/db.ts, src/services/sync.service.ts, src/types/index.ts, src/utils/backup.ts, src/utils/transaction.ts, src/services/recurring.service.ts
+- Removed the unused CATEGORIES constant, unreferenced StatCard component, dead undo flow (undoDelete/deletedId/undoMutation/undo), unused changePassword and getForMonth, write-only syncLog writes and IndexedDB store (DB version 3 drops the old store), unused categoryLimit/alertThreshold fields from the budget model/service/hook/backup whitelist, and extracted the duplicated transaction record mapper into src/utils/transaction.ts; duplicate formatDate had already been removed in the earlier pass (only dateHelpers.formatDate remains).

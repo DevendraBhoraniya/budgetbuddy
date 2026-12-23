@@ -29,7 +29,6 @@ export const useBudgets = (userId: string) => {
         month,
         totalLimit,
         currency,
-        alertThreshold: 0.8,
         createdAt: new Date().toISOString(),
       };
       queryClient.setQueryData<Budget[]>(queryKey, (old = []) => [optimistic, ...old]);
@@ -95,7 +94,6 @@ export const useBudgets = (userId: string) => {
   );
 
   const remove = useCallback((id: string) => deleteMutation.mutateAsync(id), [deleteMutation]);
-  const getForMonth = useCallback((month: string) => budgetService.getForMonth(userId, month), [userId]);
 
   return {
     budgets,
@@ -106,6 +104,5 @@ export const useBudgets = (userId: string) => {
     add,
     update,
     remove,
-    getForMonth,
   };
 };

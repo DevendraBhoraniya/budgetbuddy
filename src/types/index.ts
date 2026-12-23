@@ -65,8 +65,6 @@ export interface Budget {
   totalLimit: number;
   currency: Currency;
   categoryId?: string;
-  categoryLimit?: number;
-  alertThreshold: number;
   createdAt: string;
 }
 
