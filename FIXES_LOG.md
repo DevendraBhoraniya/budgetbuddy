@@ -541,3 +541,8 @@ pm run build\ pass.
 
 - Files: pocketbase/pb_migrations/1797663100_owner_only_data_rules.js, src/pages/Admin.tsx
 - Verified list/view/update/delete rules for transactions, categories, budgets, savings_goals and bill_reminders are already owner-only, Admin has no raw transaction aggregation/balance columns, and the API check confirms a role=admin user cannot read or modify another user's records. No code change was needed beyond this verification.
+
+### Audit 2 - Must-fix 2: deactivated accounts rejected on existing tokens
+
+- Files: pocketbase/pb_hooks/main.pb.js
+- Verified the existing routerUse middleware loads the auth record for each request and returns 403 when isActive is false, and the API check confirms a deactivated user's previously issued token cannot list or create records.
