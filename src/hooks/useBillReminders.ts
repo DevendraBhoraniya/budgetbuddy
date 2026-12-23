@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BillReminder } from '../types';
 import { billReminderService } from '../services/billReminder.service';
+import { addMonths } from '@/utils/dateHelpers';
 
 export const useBillReminders = (userId: string) => {
   const queryClient = useQueryClient();
@@ -87,7 +88,12 @@ export const useBillReminders = (userId: string) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<BillReminder[]>(queryKey);
       queryClient.setQueryData<BillReminder[]>(queryKey, (old = []) =>
-        old.map((r) => (r.id === id ? { ...r, isPaid: !r.isPaid } : r))
+        old.map((r) => {
+          if (r.id !== id) return r;
+          return !r.isPaid && r.repeatMonthly
+            ? { ...r, dueDate: addMonths(r.dueDate, 1) }
+            : { ...r, isPaid: !r.isPaid };
+        })
       );
       return { previous };
     },

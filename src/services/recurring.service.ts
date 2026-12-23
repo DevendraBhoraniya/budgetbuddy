@@ -1,6 +1,7 @@
 import { ClientResponseError } from 'pocketbase';
 import { Transaction, RecurrencePattern } from '../types';
 import { pb } from '@/lib/pocketbase';
+import { addMonths } from '@/utils/dateHelpers';
 
 const CATCHUP_DAYS = 366;
 const CREATE_CONCURRENCY = 6;
@@ -10,16 +11,6 @@ const dateOnly = (date: string): string => date.slice(0, 10);
 const addDays = (date: string, days: number): string => {
   const value = new Date(`${dateOnly(date)}T00:00:00Z`);
   value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
-};
-
-const addMonths = (date: string, months: number): string => {
-  const value = new Date(`${dateOnly(date)}T00:00:00Z`);
-  const day = value.getUTCDate();
-  value.setUTCDate(1);
-  value.setUTCMonth(value.getUTCMonth() + months);
-  const lastDay = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 0)).getUTCDate();
-  value.setUTCDate(Math.min(day, lastDay));
   return value.toISOString().slice(0, 10);
 };
 
