@@ -6,6 +6,7 @@ import { useExport } from '@/hooks/useExport';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileSpreadsheet, FileText } from '@/components/ui/icon';
+import { Toast } from '@/components/overlays/toast-provider';
 
 export const Export = () => {
   const { user } = useAuth();
@@ -14,6 +15,19 @@ export const Export = () => {
   const [exporting, setExporting] = useState(false);
 
   if (!user) return null;
+
+  const handleExport = async (format: 'csv' | 'excel') => {
+    setExporting(true);
+    try {
+      const filename = `budgetbuddy-transactions-${todayISO()}.${format}`;
+      if (format === 'csv') await exportToCSV(transactions, filename);
+      else await exportToExcel(transactions, filename);
+    } catch (err) {
+      Toast.error(err instanceof Error ? err.message : 'Export failed. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -33,25 +47,11 @@ export const Export = () => {
             Export {transactions.length} transaction(s) to CSV or Excel format.
           </p>
           <div className="flex gap-3">
-            <Button
-              onClick={() => {
-                setExporting(true);
-                exportToCSV(transactions, `budgetbuddy-transactions-${todayISO()}.csv`);
-                setExporting(false);
-              }}
-              disabled={exporting}
-            >
+            <Button onClick={() => void handleExport('csv')} disabled={exporting}>
               <FileText className="h-4 w-4 mr-2" />
               {exporting ? 'Exporting...' : 'Export CSV'}
             </Button>
-            <Button
-              onClick={() => {
-                setExporting(true);
-                exportToExcel(transactions, `budgetbuddy-transactions-${todayISO()}.xlsx`);
-                setExporting(false);
-              }}
-              disabled={exporting}
-            >
+            <Button onClick={() => void handleExport('excel')} disabled={exporting}>
               <FileSpreadsheet className="h-4 w-4 mr-2" />
               {exporting ? 'Exporting...' : 'Export Excel'}
             </Button>
