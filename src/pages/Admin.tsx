@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { pb } from '@/lib/pocketbase';
 import { mapUser } from '@/utils/user';
 import type { User } from '@/types';
+import { StatusBanner } from '@/components/data-display/status-banner';
+import { TableSkeleton } from '@/components/data-display/skeleton';
 
 const USERS_PER_PAGE = 20;
 
@@ -31,6 +33,19 @@ export const Admin = () => {
     },
   });
 
+  const countUsers = async (filter?: string) =>
+    (await pb.collection('users').getList(1, 1, filter ? { filter } : {})).totalItems;
+
+  const totalUsersQuery = useQuery({
+    queryKey: ['admin-user-counts'],
+    enabled: isAdmin,
+    queryFn: async () => ({
+      total: await countUsers(),
+      active: await countUsers("isActive = true"),
+      admins: await countUsers("role = 'admin'"),
+    }),
+  });
+
   const users: User[] = usersQuery.data?.items ?? [];
   const totalItems = usersQuery.data?.totalItems ?? 0;
   const totalPages = usersQuery.data?.totalPages ?? 0;
@@ -48,7 +63,7 @@ export const Admin = () => {
   if (!user || user.role !== 'admin') {
     return (
       <div className="text-center">
-        <h1 className="text-h1 font-bold tracking-tight">Admin access required</h1>
+        <h1 className="text-h1 text-foreground">Admin access required</h1>
         <p className="text-body text-muted mt-2">Please log in as an admin to manage users.</p>
       </div>
     );
@@ -64,11 +79,22 @@ export const Admin = () => {
         <p className="text-body text-muted mt-1">Manage users and system settings</p>
       </div>
 
-      {message && (
-        <div className="p-3 rounded-lg bg-info-light border border-info/20 text-info-foreground text-sm" role="status">
-          {message}
-        </div>
-      )}
+      {message && <StatusBanner variant="info">{message}</StatusBanner>}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          { label: 'Users', value: totalUsersQuery.data?.total },
+          { label: 'Active', value: totalUsersQuery.data?.active },
+          { label: 'Administrators', value: totalUsersQuery.data?.admins },
+        ].map((stat) => (
+          <Card key={stat.label}>
+            <CardContent className="p-5">
+              <p className="text-caption text-muted">{stat.label}</p>
+              <p className="mt-1 text-h2 text-mono text-foreground">{stat.value ?? '—'}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       <Card>
         <CardHeader>
@@ -77,7 +103,7 @@ export const Admin = () => {
         </CardHeader>
         <CardContent>
           {usersQuery.isLoading ? (
-            <p className="text-body text-muted py-6 text-center">Loading users…</p>
+            <TableSkeleton rows={6} />
           ) : usersQuery.error ? (
             <p className="text-body text-error py-6 text-center" role="alert">
               Failed to load users. Please refresh the page.

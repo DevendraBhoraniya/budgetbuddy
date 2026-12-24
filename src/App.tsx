@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useRealtime } from '@/hooks/useRealtime';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { NavigationProvider, useNavigation } from '@/contexts/NavigationContext';
@@ -7,12 +8,15 @@ import { AppShell } from '@/components/layout/app-shell';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/query';
 import { Toast, ToastProvider } from '@/components/overlays/toast-provider';
+import { CardSkeleton, PageSkeleton, Skeleton } from '@/components/data-display/skeleton';
 import { registerSyncHandlers } from '@/services/sync.service';
 import { recurringService } from '@/services/recurring.service';
+import { applyTheme, getThemePreference } from '@/lib/theme';
 
 const lazyPage = <T extends Record<string, React.ComponentType>>(loader: () => Promise<T>, name: keyof T) =>
   lazy(() => loader().then((module) => ({ default: module[name] })));
 
+const Landing = lazyPage(() => import('./pages/Landing'), 'Landing');
 const Login = lazyPage(() => import('./pages/Login'), 'Login');
 const Dashboard = lazyPage(() => import('./pages/Dashboard'), 'Dashboard');
 const Transactions = lazyPage(() => import('./pages/Transactions'), 'Transactions');
@@ -34,7 +38,10 @@ const Routes = () => {
 
   const renderPage = () => {
     if (!isAuthenticated) {
-      return <Login />;
+      switch (path) {
+        case '/login': return <Login />;
+        default: return <Landing />;
+      }
     }
     switch (path) {
       case '/':
@@ -55,7 +62,18 @@ const Routes = () => {
   };
 
   const page = (
-    <Suspense fallback={<p className="py-12 text-center text-body text-muted">Loading...</p>}>
+    <Suspense
+      fallback={
+        isAuthenticated ? (
+          <PageSkeleton />
+        ) : (
+          <div className="w-full max-w-md space-y-4" role="status" aria-label="Loading">
+            <Skeleton className="mx-auto h-9 w-48" />
+            <CardSkeleton />
+          </div>
+        )
+      }
+    >
       {renderPage()}
     </Suspense>
   );
@@ -75,6 +93,11 @@ const Routes = () => {
 
 const AppContent = () => {
   const { user } = useAuth();
+  useRealtime();
+
+  useEffect(() => {
+    applyTheme(getThemePreference());
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;

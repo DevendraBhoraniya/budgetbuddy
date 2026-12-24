@@ -3,7 +3,8 @@ import { Progress } from '@/components/ui/progress';
 import { formatConverted } from '@/utils/formatters';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useState } from 'react';
-import { Target, Plus } from '@/components/ui/icon';
+import { Plus } from '@/components/ui/icon';
+import { formatDate } from '@/utils/dateHelpers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,8 @@ interface GoalCardProps {
   currency: string;
   targetDate: string;
   onAddAmount?: (id: string, amount: number) => Promise<unknown>;
+  /** Flat, borderless row for use inside another card; default is a boxed card. */
+  embedded?: boolean;
 }
 
 export const GoalCard = ({
@@ -34,6 +37,7 @@ export const GoalCard = ({
   currency,
   targetDate,
   onAddAmount,
+  embedded = false,
 }: GoalCardProps) => {
   const { currency: appCurrency, convert } = useCurrency();
   const convertedCurrent = convert(current, currency);
@@ -63,43 +67,42 @@ export const GoalCard = ({
     }
   };
 
-  return (
-    <Card className={isComplete ? 'border-success/30 bg-success-light/20' : ''}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-accent-light text-accent">
-              <Target className="h-4 w-4" />
-            </div>
-            <h4 className="text-body font-semibold">{name}</h4>
-          </div>
-          {isComplete && <Badge variant="success" className="shrink-0">Complete</Badge>}
-        </div>
+  const body = (
+    <>
+      <div className="flex items-start justify-between mb-3">
+        <p className="text-body font-medium">{name}</p>
+        {isComplete && <Badge variant="success" className="shrink-0">Complete</Badge>}
+      </div>
 
-        <div className="flex justify-between mb-2">
-          <span className="text-body text-mono text-foreground">
-            {formatConverted(convertedCurrent, appCurrency)}
-          </span>
-          <span className="text-body text-mono text-muted">
-            {formatConverted(convertedTarget, appCurrency)}
-          </span>
-        </div>
+      <div className="flex justify-between mb-2">
+        <span className="text-body text-mono text-foreground">
+          {formatConverted(convertedCurrent, appCurrency)}
+        </span>
+        <span className="text-body text-mono text-muted">
+          {formatConverted(convertedTarget, appCurrency)}
+        </span>
+      </div>
 
-        <Progress value={Math.min(progress, 100)} className="h-2.5 mb-3" />
+      <Progress value={Math.min(progress, 100)} className="mb-3" />
 
-        <div className="flex justify-between text-caption text-muted">
-          <span>{Math.min(progress, 100).toFixed(0)}% complete</span>
-          <span>Due: {targetDate}</span>
-        </div>
+      <div className="flex justify-between text-caption text-muted">
+        <span>{Math.min(progress, 100).toFixed(0)}% complete</span>
+        <span>Due {formatDate(targetDate)}</span>
+      </div>
 
-        {!isComplete && onAddAmount && (
-          <Button variant="outline" size="sm" className="w-full mt-3" onClick={() => setAddAmountOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" /> Add Amount
-          </Button>
-        )}
+      {!isComplete && onAddAmount && (
+        <Button
+          variant={embedded ? 'ghost' : 'outline'}
+          size="sm"
+          className={embedded ? 'mt-2 h-7 px-2' : 'w-full mt-3'}
+          onClick={() => setAddAmountOpen(true)}
+        >
+          <Plus className="h-4 w-4" /> Add Amount
+        </Button>
+      )}
 
-        {onAddAmount && (
-          <Dialog open={addAmountOpen} onOpenChange={setAddAmountOpen}>
+      {onAddAmount && (
+        <Dialog open={addAmountOpen} onOpenChange={setAddAmountOpen}>
           <DialogContent className="max-w-sm">
             <DialogHeader>
               <DialogTitle>Add to "{name}"</DialogTitle>
@@ -121,14 +124,21 @@ export const GoalCard = ({
               {addError && <p className="text-sm text-error" role="alert">{addError}</p>}
               <DialogFooter>
                 <Button type="submit" className="w-full" disabled={adding}>
-                  {adding ? 'Adding...' : 'Add Amount'}
+                  {adding ? 'Adding…' : 'Add Amount'}
                 </Button>
               </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
-        )}
-      </CardContent>
+      )}
+    </>
+  );
+
+  if (embedded) return <div className="py-3 first:pt-0 last:pb-0">{body}</div>;
+
+  return (
+    <Card className={isComplete ? 'border-success/30 bg-success-light' : ''}>
+      <CardContent className="p-5">{body}</CardContent>
     </Card>
   );
 };

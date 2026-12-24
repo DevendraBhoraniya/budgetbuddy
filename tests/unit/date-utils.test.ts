@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, currentMonthISO, parseLocalDate, toDateKey, todayISO } from '@/utils/dateHelpers';
+import { addMonths, currentMonthISO, formatMonthShort, monthKeyOffset, parseLocalDate, toDateKey, todayISO } from '@/utils/dateHelpers';
 
 describe('date helpers', () => {
   it('formats local calendar dates without UTC shifting', () => {
@@ -11,6 +11,13 @@ describe('date helpers', () => {
   it('parses date-only strings as local midnight', () => {
     const date = parseLocalDate('2026-12-23');
     expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([2026, 11, 23, 0]);
+  });
+
+  it('offsets month keys across year boundaries', () => {
+    expect(monthKeyOffset('2026-12', -1)).toBe('2026-11');
+    expect(monthKeyOffset('2026-01', -1)).toBe('2025-12');
+    expect(monthKeyOffset('2026-12', 2)).toBe('2027-02');
+    expect(formatMonthShort('2026-12')).toMatch(/Dec/);
   });
 
   it('adds months while clamping to the last day of the month', () => {

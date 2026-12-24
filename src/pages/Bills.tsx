@@ -5,6 +5,8 @@ import { BillReminder } from '@/types';
 import { BillReminderRow } from '@/components/lists/bill-reminder-row';
 import { BillReminderForm } from '@/components/forms/bill-reminder-form';
 import { Card, CardContent } from '@/components/ui/card';
+import { EmptyState } from '@/components/data-display/empty-state';
+import { TableSkeleton } from '@/components/data-display/skeleton';
 import { Button } from '@/components/ui/button';
 import { Plus } from '@/components/ui/icon';
 import {
@@ -20,7 +22,7 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 export const Bills = () => {
   const { user } = useAuth();
   const { currency: preferredCurrency } = useCurrency();
-  const { reminders, add, update, remove, togglePaid } = useBillReminders(user?.id ?? '');
+  const { reminders, add, update, remove, togglePaid, loading } = useBillReminders(user?.id ?? '');
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<BillReminder | null>(null);
@@ -35,21 +37,22 @@ export const Bills = () => {
           <p className="text-body text-muted mt-1">Track upcoming payments and recurring bills</p>
         </div>
         <Button onClick={() => { setEditing(null); setOpen(true); }}>
-          <Plus className="h-4 w-4 mr-2" /> Add Bill
+          <Plus className="h-4 w-4" /> Add Bill
         </Button>
       </div>
 
-      {reminders.length === 0 ? (
+      {loading && reminders.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-light text-primary">
-              <Plus className="h-8 w-8" />
-            </div>
-            <h3 className="text-h3 font-semibold mb-2">No bill reminders yet</h3>
-            <p className="text-body text-muted mb-6">Set up bill reminders to track upcoming payments.</p>
-            <Button onClick={() => { setEditing(null); setOpen(true); }}>Add Bill</Button>
+          <CardContent className="p-0">
+            <TableSkeleton rows={4} />
           </CardContent>
         </Card>
+      ) : reminders.length === 0 ? (
+        <EmptyState
+          title="No bill reminders yet"
+          description="Set up bill reminders to track upcoming payments"
+          action={{ label: 'Add Bill', onClick: () => { setEditing(null); setOpen(true); } }}
+        />
       ) : (
         <Card>
           <CardContent className="p-0">

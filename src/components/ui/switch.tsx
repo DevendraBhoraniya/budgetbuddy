@@ -9,9 +9,9 @@ const Switch = React.forwardRef<
   <SwitchPrimitive.Root
     className={cn(
       'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-border',
-      'bg-neutral-300 dark:bg-neutral-600',
-      'peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2',
-      'peer-aria-disabled:opacity-50 peer-aria-disabled:cursor-not-allowed',
+      'bg-light',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+      'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed',
       'data-[state=checked]:bg-primary data-[state=checked]:border-primary',
       className
     )}

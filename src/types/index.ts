@@ -65,8 +65,11 @@ export interface Budget {
   totalLimit: number;
   currency: Currency;
   categoryId?: string;
+  alertThreshold: number;
   createdAt: string;
 }
+
+export const DEFAULT_ALERT_THRESHOLD = 0.8;
 
 export interface SavingsGoal {
   id: string;

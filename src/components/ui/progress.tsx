@@ -14,12 +14,12 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={max}
-      className={cn('relative h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700', className)}
+      className={cn('relative h-2 w-full overflow-hidden rounded-full bg-light', className)}
       {...props}
     >
       <div
-        className="h-full bg-primary transition-all duration-300 ease-out"
-        style={{ width: value !== undefined ? `${Math.min((value / max) * 100, 100)}%` : undefined }}
+        className="h-full w-full origin-left bg-primary transition-transform duration-300 ease-out"
+        style={{ transform: `scaleX(${value !== undefined ? Math.min(value / max, 1) : 0})` }}
       />
     </div>
   )

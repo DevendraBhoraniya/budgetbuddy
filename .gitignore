@@ -16,3 +16,5 @@ test-results/
 playwright-report/
 # Accidental Windows null-device output file
 nul
+
+.hallmark/

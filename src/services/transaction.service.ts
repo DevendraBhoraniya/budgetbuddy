@@ -57,7 +57,7 @@ export interface TransactionPage {
 }
 
 const buildListOptions = (userId: string, query: TransactionQuery) => {
-  const clauses = ["userId = {:userId}", "deletedAt = ''"];
+  const clauses = ["userId = {:userId}", "deletedAt = ''", "isRecurring = false"];
   const params: Record<string, string> = { userId };
   if (query.from) {
     clauses.push('date >= {:from}');
@@ -145,6 +145,15 @@ export const transactionService = {
 
     const record = await pb.collection('transactions').update(id, updateData);
     return mapTransactionRecord(record);
+  },
+
+  restore: async (id: string): Promise<void> => {
+    const updateData = { deletedAt: '', updatedAt: new Date().toISOString() };
+    if (!isOnline() || id.startsWith('temp-')) {
+      await syncService.addToOutbox('update', 'transactions', { id, ...updateData });
+      return;
+    }
+    await pb.collection('transactions').update(id, updateData);
   },
 
   delete: async (id: string): Promise<void> => {

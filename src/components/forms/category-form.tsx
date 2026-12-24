@@ -62,7 +62,7 @@ export const CategoryForm = ({ onSubmit, defaultValues }: CategoryFormProps) => 
       </div>
       {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting}>
-        {submitting ? 'Saving...' : 'Save Category'}
+        {submitting ? 'Saving…' : 'Save Category'}
       </Button>
     </form>
   );

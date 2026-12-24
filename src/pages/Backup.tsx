@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { useBackup } from '@/hooks/useBackup';
 import { Download } from '@/components/ui/icon';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { StatusBanner } from '@/components/data-display/status-banner';
 
 export const Backup = () => {
   const { user } = useAuth();
@@ -29,9 +30,9 @@ export const Backup = () => {
           <p className="text-body text-muted">
             Download a JSON backup of all your data (transactions, categories, budgets, savings goals, bill reminders).
           </p>
-          <Button onClick={() => void exportBackup()} disabled={exporting || importing}>
-            <Download className="h-4 w-4 mr-2" />
-            {exporting ? 'Exporting...' : 'Export Backup'}
+          <Button onClick={() => void exportBackup()} disabled={exporting || importing} className="min-w-40">
+            <Download className="h-4 w-4" />
+            {exporting ? 'Exporting…' : 'Export Backup'}
           </Button>
         </CardContent>
       </Card>
@@ -55,21 +56,12 @@ export const Backup = () => {
                 e.target.value = '';
               }}
             />
-            {importing && <span className="text-sm text-muted">Importing...</span>}
+            {importing && <span className="text-sm text-muted">Importing…</span>}
           </div>
         </CardContent>
       </Card>
 
-      {message && (
-        <div
-          className={isError
-            ? 'p-3 rounded-lg bg-error-light border border-error/20 text-error-foreground text-sm'
-            : 'p-3 rounded-lg bg-success-light border border-success/20 text-success-foreground text-sm'}
-          role={isError ? 'alert' : 'status'}
-        >
-          {message}
-        </div>
-      )}
+      {message && <StatusBanner variant={isError ? 'error' : 'success'}>{message}</StatusBanner>}
     </div>
   );
 };

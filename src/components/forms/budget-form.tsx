@@ -66,7 +66,7 @@ export const BudgetForm = ({ onSubmit, defaultValues }: BudgetFormProps) => {
       </div>
       {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting}>
-        {submitting ? 'Saving...' : 'Save Budget'}
+        {submitting ? 'Saving…' : 'Save Budget'}
       </Button>
     </form>
   );

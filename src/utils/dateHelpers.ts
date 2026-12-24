@@ -14,6 +14,15 @@ export const parseLocalDate = (value: string): Date =>
 export const formatDate = (iso: string): string =>
   parseLocalDate(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
+export const formatMonth = (month: string): string =>
+  parseLocalDate(`${month}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+export const formatMonthShort = (month: string): string =>
+  parseLocalDate(`${month}-01`).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+
+export const monthKeyOffset = (month: string, offset: number): string =>
+  addMonths(`${month}-01`, offset).slice(0, 7);
+
 export const addMonths = (date: string, months: number): string => {
   const value = new Date(`${date.slice(0, 10)}T00:00:00Z`);
   const day = value.getUTCDate();

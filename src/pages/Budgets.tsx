@@ -5,12 +5,14 @@ import { useTransactions } from '@/hooks/useTransactions';
 import { BudgetForm } from '@/components/forms/budget-form';
 import { BudgetProgress } from '@/components/lists/budget-progress';
 import { Card, CardContent } from '@/components/ui/card';
+import { EmptyState } from '@/components/data-display/empty-state';
+import { CardSkeleton } from '@/components/data-display/skeleton';
 import { Button } from '@/components/ui/button';
 import { Plus } from '@/components/ui/icon';
 import { formatConverted } from '@/utils/formatters';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { spentForBudget } from '@/utils/budget';
-import { addMonths, currentMonthISO } from '@/utils/dateHelpers';
+import { addMonths, currentMonthISO, formatMonth } from '@/utils/dateHelpers';
 import {
   Dialog,
   DialogContent,
@@ -43,23 +45,22 @@ export const Budgets = () => {
           <p className="text-body text-muted mt-1">Track your monthly spending limits</p>
         </div>
         <Button onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" /> Add Budget
+          <Plus className="h-4 w-4" /> Add Budget
         </Button>
       </div>
 
-      {loading && <p className="text-body text-muted" role="status">Loading budgets…</p>}
-
-      {!loading && budgets.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-light text-primary">
-              <Plus className="h-8 w-8" />
-            </div>
-            <h3 className="text-h3 font-semibold mb-2">No budgets yet</h3>
-            <p className="text-body text-muted mb-6">Set monthly spending limits to track your budget.</p>
-            <Button onClick={() => setOpen(true)}>Add Budget</Button>
-          </CardContent>
-        </Card>
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading budgets">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+      ) : budgets.length === 0 ? (
+        <EmptyState
+          title="No budgets yet"
+          description="Set monthly spending limits to track your budget"
+          action={{ label: 'Add Budget', onClick: () => setOpen(true) }}
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {budgets.map((b) => {
@@ -68,8 +69,8 @@ export const Budgets = () => {
               <Card key={b.id} className="p-5">
                 <CardContent className="p-0 space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-h3 font-semibold">{b.month}</span>
-                    <span className="text-h3 font-bold text-mono">
+                    <span className="text-h3">{formatMonth(b.month)}</span>
+                    <span className="text-h3 text-mono">
                       {formatConverted(limit, appCurrency)}
                     </span>
                   </div>
@@ -77,6 +78,7 @@ export const Budgets = () => {
                     category="Monthly Limit"
                     spent={spentForBudget(transactions, b.month, b.categoryId, convert)}
                     limit={limit}
+                    alertThreshold={b.alertThreshold}
                   />
                   <Button
                     variant="outline"

@@ -114,6 +114,29 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
     onSettled: invalidate,
   });
 
+  const restoreMutation = useMutation({
+    networkMode: 'always',
+    mutationFn: async ({ id }: { id: string; txn?: Transaction }) => {
+      await transactionService.restore(id);
+    },
+    onMutate: async ({ id, txn }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<TransactionPage>(queryKey);
+      if (txn) {
+        queryClient.setQueryData<TransactionPage>(queryKey, (old = EMPTY_PAGE) =>
+          old.items.some((t) => t.id === id)
+            ? old
+            : { ...old, items: [txn, ...old.items], totalItems: old.totalItems + 1 }
+        );
+      }
+      return { previous };
+    },
+    onError: (_err, _input, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+    },
+    onSettled: invalidate,
+  });
+
   const refresh = useCallback(async () => {
     await query.refetch();
   }, [query]);
@@ -129,6 +152,11 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
   );
 
   const remove = useCallback((id: string) => deleteMutation.mutateAsync(id), [deleteMutation]);
+
+  const restore = useCallback(
+    (id: string, txn?: Transaction) => restoreMutation.mutateAsync({ id, txn }),
+    [restoreMutation]
+  );
 
   const sum = (items: Transaction[]) => sumConverted(items.map((t) => convert(t.amount, t.currency)));
   const balance = sum(transactions);
@@ -150,6 +178,7 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
     add,
     update,
     remove,
+    restore,
     balance,
     income,
     expense,

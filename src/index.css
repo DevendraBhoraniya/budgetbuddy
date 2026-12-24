@@ -88,6 +88,10 @@
     --light-hover: var(--light-300);
     --light-foreground: var(--primary-800);
 
+    /* Display accent: accent words in large headlines only. Steel-blue step that
+       stays distinct from the navy foreground and legible on both themes. */
+    --display-accent: var(--accent-600);
+
     /* Referenced by tailwind.config.js — aliased onto the existing scales */
     --foreground: var(--primary-800);
     --neutral-100: var(--light-100);
@@ -96,20 +100,20 @@
 
     /* ===== SEMANTIC COLORS ===== */
     --success: 142 71% 42%;
-    --success-light: 142 71% 92%;
-    --success-foreground: 142 71% 12%;
+    --success-light: 142 71% 88%;
+    --success-foreground: 142 71% 22%;
 
     --warning: 38 92% 48%;
-    --warning-light: 38 92% 93%;
-    --warning-foreground: 38 92% 12%;
+    --warning-light: 38 92% 88%;
+    --warning-foreground: 38 92% 22%;
 
     --error: 0 72% 47%;
-    --error-light: 0 72% 93%;
-    --error-foreground: 0 72% 12%;
+    --error-light: 0 72% 88%;
+    --error-foreground: 0 72% 22%;
 
     --info: 199 89% 46%;
-    --info-light: 199 89% 93%;
-    --info-foreground: 199 89% 12%;
+    --info-light: 199 89% 88%;
+    --info-foreground: 199 89% 22%;
 
     /* ===== SURFACE & OVERLAY ===== */
     --background: var(--bg-50);
@@ -122,9 +126,10 @@
     /* ===== TYPOGRAPHY ===== */
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
 
-    --text-display: clamp(2.5rem, 5vw, 3.5rem);
-    --text-h1: clamp(1.875rem, 3vw, 2.25rem);
+    --text-display: clamp(2.75rem, 5.5vw, 4.25rem);
+    --text-h1: clamp(1.9rem, 3.5vw, 2.6rem);
     --text-h2: clamp(1.5rem, 2.5vw, 1.75rem);
     --text-h3: 1.125rem;
     --text-body-lg: 1.125rem;
@@ -132,8 +137,8 @@
     --text-body-sm: 0.875rem;
     --text-caption: 0.75rem;
 
-    --leading-tight: 1.1;
-    --leading-snug: 1.2;
+    --leading-tight: 1.04;
+    --leading-snug: 1.08;
     --leading-normal: 1.5;
     --leading-relaxed: 1.6;
 
@@ -167,9 +172,10 @@
     --shadow-xl: 0 20px 25px -5px rgb(11 31 59 / 0.1);
 
     /* ===== TRANSITIONS ===== */
-    --transition-fast: 150ms ease;
-    --transition-normal: 200ms ease;
-    --transition-slow: 300ms ease;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    --transition-normal: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    --transition-slow: 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dark {
@@ -249,6 +255,7 @@
     --accent-hover: var(--accent-400);
     --accent-light: var(--accent-800);
     --accent-foreground: var(--primary-950);
+    --display-accent: var(--accent-700);
 
     --light: var(--light-200);
     --light-hover: var(--light-300);
@@ -261,20 +268,20 @@
     --neutral-900: var(--primary-800);
 
     --success: 142 76% 45%;
-    --success-light: 142 76% 10%;
-    --success-foreground: 142 76% 90%;
+    --success-light: 142 76% 18%;
+    --success-foreground: 142 76% 85%;
 
     --warning: 38 92% 54%;
-    --warning-light: 38 92% 10%;
-    --warning-foreground: 38 92% 90%;
+    --warning-light: 38 92% 18%;
+    --warning-foreground: 38 92% 85%;
 
     --error: 0 72% 55%;
-    --error-light: 0 72% 10%;
-    --error-foreground: 0 72% 90%;
+    --error-light: 0 72% 18%;
+    --error-foreground: 0 72% 85%;
 
     --info: 199 89% 52%;
-    --info-light: 199 89% 10%;
-    --info-foreground: 199 89% 90%;
+    --info-light: 199 89% 18%;
+    --info-foreground: 199 89% 85%;
 
     /* Surface & Overlay (dark) */
     --background: var(--bg-50);
@@ -340,32 +347,123 @@
   }
 }
 
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes draw-line {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes icon-swap {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.75); }
+  to { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+
+@keyframes list-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Offline-sync explainer: one 6.5s state machine, all parts share the timing.
+   Base styles are the final synced frame, so reduced-motion (global guard
+   collapses durations and reverts to base) resolves to the synced state. */
+@keyframes sync-fade-loop {
+  0% { opacity: 0.4; }
+  8% { opacity: 1; }
+  86% { opacity: 1; }
+  96%, 100% { opacity: 0.4; }
+}
+
+@keyframes sync-banner-offline {
+  0%, 40% { opacity: 1; }
+  44%, 100% { opacity: 0; }
+}
+
+@keyframes sync-banner-online {
+  0%, 40% { opacity: 0; }
+  44%, 100% { opacity: 1; }
+}
+
+@keyframes sync-row-coffee {
+  0%, 12% { opacity: 0; transform: translateY(6px); }
+  14%, 100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sync-row-lunch {
+  0%, 24% { opacity: 0; transform: translateY(6px); }
+  26%, 100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sync-pending-coffee {
+  0%, 13% { opacity: 0; }
+  15%, 52% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+
+@keyframes sync-synced-coffee {
+  0%, 53% { opacity: 0; transform: scale(0.8); }
+  57%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes sync-pending-lunch {
+  0%, 25% { opacity: 0; }
+  27%, 64% { opacity: 1; }
+  67%, 100% { opacity: 0; }
+}
+
+@keyframes sync-synced-lunch {
+  0%, 65% { opacity: 0; transform: scale(0.8); }
+  69%, 100% { opacity: 1; transform: scale(1); }
+}
+
 @layer utilities {
   /* ===== TYPOGRAPHY UTILITIES ===== */
   .text-display {
     font-size: var(--text-display);
     line-height: var(--leading-tight);
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-medium);
     letter-spacing: -0.02em;
   }
 
   .text-h1 {
     font-size: var(--text-h1);
     line-height: var(--leading-snug);
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-medium);
     letter-spacing: -0.01em;
   }
 
   .text-h2 {
     font-size: var(--text-h2);
     line-height: var(--leading-snug);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
   }
 
   .text-h3 {
     font-size: var(--text-h3);
     line-height: var(--leading-normal);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
   }
 
   .text-body-lg {
@@ -493,12 +591,24 @@
   .bg-error-light { background-color: hsl(var(--error-light)); }
   .text-error { color: hsl(var(--error)); }
   .text-error-foreground { color: hsl(var(--error-foreground)); }
+  .border-error { border-color: hsl(var(--error)); }
+  .border-error-light { border-color: hsl(var(--error-light)); }
 
   /* Info */
   .bg-info { background-color: hsl(var(--info)); }
   .bg-info-light { background-color: hsl(var(--info-light)); }
   .text-info { color: hsl(var(--info)); }
   .text-info-foreground { color: hsl(var(--info-foreground)); }
+  .border-info { border-color: hsl(var(--info)); }
+  .border-info-light { border-color: hsl(var(--info-light)); }
+
+  /* Success */
+  .border-success { border-color: hsl(var(--success)); }
+  .border-success-light { border-color: hsl(var(--success-light)); }
+
+  /* Warning */
+  .border-warning { border-color: hsl(var(--warning)); }
+  .border-warning-light { border-color: hsl(var(--warning-light)); }
 
   /* ===== SURFACE UTILITIES ===== */
   .bg-background { background-color: hsl(var(--background)); }
@@ -524,9 +634,40 @@
   .rounded-full { border-radius: var(--radius-full); }
 
   /* ===== TRANSITION UTILITIES ===== */
-  .transition-fast { transition: all var(--transition-fast); }
-  .transition-normal { transition: all var(--transition-normal); }
-  .transition-slow { transition: all var(--transition-slow); }
+  .transition-fast { transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+  .transition-normal { transition: background-color var(--transition-normal), border-color var(--transition-normal), color var(--transition-normal), opacity var(--transition-normal), transform var(--transition-normal), box-shadow var(--transition-normal); }
+  .transition-slow { transition: background-color var(--transition-slow), border-color var(--transition-slow), color var(--transition-slow), opacity var(--transition-slow), transform var(--transition-slow), box-shadow var(--transition-slow); }
+
+  /* ===== ENTRANCE ANIMATIONS (one ease-out curve, transform/opacity only) ===== */
+  .animate-page-in { animation: page-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .animate-fade-in { animation: fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .animate-pop-in { animation: pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .animate-menu-in { animation: menu-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .animate-draw-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .text-display-accent { color: hsl(var(--display-accent)); }
+  .animate-hero-in { animation: hero-in 320ms var(--ease-out) both; }
+  .animate-hero-panel { animation: hero-in 480ms var(--ease-out) 120ms both; }
+  .animate-icon-swap { animation: icon-swap 200ms var(--ease-out) both; }
+  .animate-list-in { animation: list-in 200ms var(--ease-out) both; }
+
+  /* Paper-ledger ruling (UI_UPGRADE_GUIDE §1): confined to hero right field and empty states. */
+  .ledger-ruling {
+    background-image: linear-gradient(to bottom, transparent 31px, hsl(var(--border) / 0.45) 31px, hsl(var(--border) / 0.45) 32px, transparent 32px);
+    background-size: 100% 32px;
+  }
+
+  /* Offline-sync explainer loop (§3). Paused while the card is off-screen. */
+  .sync-fade-loop { animation: sync-fade-loop 6.5s linear infinite; }
+  .sync-banner-offline { animation: sync-banner-offline 6.5s linear infinite; }
+  .sync-banner-online { animation: sync-banner-online 6.5s linear infinite; }
+  .sync-row-coffee { animation: sync-row-coffee 6.5s linear infinite; }
+  .sync-row-lunch { animation: sync-row-lunch 6.5s linear infinite; }
+  .sync-pending-coffee { animation: sync-pending-coffee 6.5s linear infinite; }
+  .sync-synced-coffee { animation: sync-synced-coffee 6.5s linear infinite; }
+  .sync-pending-lunch { animation: sync-pending-lunch 6.5s linear infinite; }
+  .sync-synced-lunch { animation: sync-synced-lunch 6.5s linear infinite; }
+  .sync-demo-paused,
+  .sync-demo-paused * { animation-play-state: paused !important; }
 
   /* ===== COMPONENT PATTERNS ===== */
   .card {
@@ -538,7 +679,7 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 font-medium rounded-md transition-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-primary {
@@ -574,7 +715,7 @@
   }
 
   .input {
-    @apply w-full bg-background border border-border rounded-lg px-3 py-2.5 text-body text-foreground placeholder:text-muted
+    @apply w-full bg-background border border-border rounded-md px-3 py-2 text-body text-foreground placeholder:text-muted
            transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0
            disabled:opacity-50 disabled:pointer-events-none;
   }
@@ -611,5 +752,15 @@
 
   .grid-3col {
     @apply grid gap-6 lg:grid-cols-3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

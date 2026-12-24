@@ -5,7 +5,6 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, TrendingDown } from '@/components/ui/icon';
 
 interface TransactionTableProps {
   transactions: Transaction[];
@@ -34,22 +33,26 @@ export const TransactionTable = ({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {transactions.map((t) => {
+          {transactions.map((t, index) => {
             const amount = convert(t.amount, t.currency);
+            // First six rows stagger in at 40ms once per mount (§9); the rest arrive settled.
             return (
-              <TableRow key={t.id}>
+              <TableRow
+                key={t.id}
+                className={index < 6 ? 'animate-list-in' : undefined}
+                style={index < 6 ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
+              >
                 <TableCell>{formatDate(t.date)}</TableCell>
                 <TableCell>
                   <span className="font-medium capitalize">{t.categoryName}</span>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={t.type === 'income' ? 'success' : 'default'}>
-                    {t.type === 'income' ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
+                  <Badge variant={t.type === 'income' ? 'success' : 'destructive'}>
                     {t.type === 'income' ? 'Income' : 'Expense'}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <span className={`font-mono font-semibold ${t.type === 'income' ? 'text-success-foreground' : 'text-error-foreground'}`}>
+                  <span className={`font-mono ${t.type === 'income' ? 'text-success-foreground' : 'text-error-foreground'}`}>
                     {amount === null
                       ? RATES_UNAVAILABLE
                       : `${t.type === 'income' ? '+' : '-'}${formatCurrency(amount, appCurrency)}`}
@@ -74,7 +77,7 @@ export const TransactionTable = ({
           {transactions.length === 0 && (
             <TableRow>
               <TableCell colSpan={6} className="py-8 text-center text-muted">
-                No transactions found.
+                No transactions found
               </TableCell>
             </TableRow>
           )}

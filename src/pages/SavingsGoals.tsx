@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSavingsGoals } from '@/hooks/useSavingsGoals';
 import { GoalCard } from '@/components/lists/goal-card';
-import { Card, CardContent } from '@/components/ui/card';
+import { EmptyState } from '@/components/data-display/empty-state';
+import { CardSkeleton } from '@/components/data-display/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,7 +20,7 @@ import {
 export const SavingsGoals = () => {
   const { user } = useAuth();
   const { currency: preferredCurrency } = useCurrency();
-  const { goals, add, addAmount } = useSavingsGoals(user?.id ?? '');
+  const { goals, add, addAmount, loading } = useSavingsGoals(user?.id ?? '');
 
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', targetAmount: '', targetDate: '' });
@@ -51,23 +52,22 @@ export const SavingsGoals = () => {
           <p className="text-body text-muted mt-1">Track your savings targets and progress</p>
         </div>
         <Button onClick={() => { setFormData({ name: '', targetAmount: '', targetDate: '' }); setOpen(true); }}>
-          <Plus className="h-4 w-4 mr-2" /> Add Goal
+          <Plus className="h-4 w-4" /> Add Goal
         </Button>
       </div>
 
-      {goals.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-light text-primary">
-              <Plus className="h-8 w-8" />
-            </div>
-            <h3 className="text-h3 font-semibold mb-2">No savings goals yet</h3>
-            <p className="text-body text-muted mb-6">Set savings targets and track your progress.</p>
-            <Button onClick={() => { setFormData({ name: '', targetAmount: '', targetDate: '' }); setOpen(true); }}>
-              Add Goal
-            </Button>
-          </CardContent>
-        </Card>
+      {loading && goals.length === 0 ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading savings goals">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+      ) : goals.length === 0 ? (
+        <EmptyState
+          title="No savings goals yet"
+          description="Set savings targets and track your progress"
+          action={{ label: 'Add Goal', onClick: () => { setFormData({ name: '', targetAmount: '', targetDate: '' }); setOpen(true); } }}
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {goals.map((g) => (
@@ -128,7 +128,7 @@ export const SavingsGoals = () => {
             </div>
             {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
             <DialogFooter>
-              <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Saving...' : 'Save Goal'}</Button>
+              <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Saving…' : 'Save Goal'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

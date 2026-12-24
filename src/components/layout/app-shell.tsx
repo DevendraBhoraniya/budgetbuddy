@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Sidebar } from './sidebar';
 import { TopBar } from './top-bar';
+import { MobileDock } from './mobile-dock';
 import { cn } from '@/lib/utils';
+import { useNavigation } from '@/contexts/NavigationContext';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -9,16 +11,20 @@ export interface AppShellProps {
 
 export const AppShell = ({ children }: AppShellProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { path } = useNavigation();
 
   return (
     <div className={cn('flex h-screen bg-background text-foreground')}>
       <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar onSidebarOpenChange={setSidebarOpen} />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-background p-4 lg:p-6">
-          {children}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <TopBar />
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-background p-4 pb-24 lg:p-6 lg:pb-6">
+          <div key={path} className="animate-page-in mx-auto w-full max-w-[1600px]">
+            {children}
+          </div>
         </main>
       </div>
+      <MobileDock onMore={() => setSidebarOpen(true)} />
     </div>
   );
 };

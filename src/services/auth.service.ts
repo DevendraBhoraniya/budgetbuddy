@@ -137,6 +137,30 @@ export const authService = {
     return pb.authStore.isValid ? session.user : null;
   },
 
+  async changePassword(userId: string, email: string, currentPassword: string, newPassword: string): Promise<void> {
+    await pb.collection('users').update(userId, {
+      oldPassword: currentPassword,
+      password: newPassword,
+      passwordConfirm: newPassword,
+    });
+    // PocketBase may invalidate the current token after a password change: re-authenticate.
+    try {
+      const authData = await pb.collection('users').authWithPassword(email, newPassword);
+      acceptAuthRecord(authData.record);
+    } catch {
+      // password was changed; the stored session may end on next refresh — surface via login
+    }
+  },
+
+  async updateAvatar(userId: string, file: File): Promise<User> {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const record = await pb.collection('users').update(userId, formData);
+    const user = mapUser(record);
+    persistSession(user);
+    return user;
+  },
+
   async updateProfile(userId: string, data: { fullName?: string; email?: string; currency?: string }): Promise<User> {
     const record = await pb.collection('users').update(userId, {
       ...(data.fullName !== undefined ? { name: data.fullName } : {}),

@@ -85,7 +85,7 @@ export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormPr
       </div>
       {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting}>
-        {submitting ? 'Saving...' : 'Save Reminder'}
+        {submitting ? 'Saving…' : 'Save Reminder'}
       </Button>
     </form>
   );

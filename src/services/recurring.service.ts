@@ -71,8 +71,30 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
     const existingDates = existingByTemplate.get(template.id) ?? new Set<string>();
     const endDate = template.recurrenceEndDate ? dateOnly(template.recurrenceEndDate) : '';
     const lastDate = endDate && endDate < today ? endDate : today;
-    let currentDate = dateOnly(template.date);
+    const templateDate = dateOnly(template.date);
 
+    // First occurrence: the template date itself (if <= lastDate and not already existing)
+    if (templateDate <= lastDate && templateDate >= windowStart && !existingDates.has(templateDate)) {
+      pending.push({
+        userId,
+        type: template.type,
+        amount: template.amount,
+        currency: template.currency,
+        categoryId: template.categoryId,
+        categoryName: template.categoryName,
+        paymentMethod: template.paymentMethod,
+        note: template.note,
+        date: templateDate,
+        isRecurring: false,
+        recurrencePattern: 'none',
+        recurrenceEndDate: '',
+        parentTransactionId: template.id,
+      });
+      existingDates.add(templateDate);
+    }
+
+    // Subsequent occurrences
+    let currentDate = templateDate;
     while (true) {
       const nextDate = getNextDate(currentDate, template.recurrencePattern);
       if (!nextDate || nextDate <= currentDate || nextDate > lastDate) break;
@@ -93,6 +115,7 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
           recurrenceEndDate: '',
           parentTransactionId: template.id,
         });
+        existingDates.add(nextDate);
       }
       currentDate = nextDate;
     }

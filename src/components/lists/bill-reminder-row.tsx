@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { Badge } from '@/components/ui/badge';
 import { TableCell } from '@/components/ui/table';
-import { Bell } from '@/components/ui/icon';
-import { parseLocalDate, todayISO } from '@/utils/dateHelpers';
+import { Button } from '@/components/ui/button';
+import { formatDate, parseLocalDate, todayISO } from '@/utils/dateHelpers';
 
 interface BillReminderRowProps {
   reminder: BillReminder;
@@ -25,20 +25,15 @@ export const BillReminderRow = ({
   const isOverdue = !reminder.isPaid && parseLocalDate(reminder.dueDate.slice(0, 10)) < parseLocalDate(todayISO());
 
   return (
-    <tr className={cn('border-b border-border hover:bg-muted/50 transition-colors', reminder.isPaid ? 'opacity-60' : '')}>
+    <tr className={cn(reminder.isPaid ? 'opacity-60' : '')}>
       <TableCell>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-accent-light text-accent">
-            <Bell className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="text-body font-medium">{reminder.name}</p>
-            <p className="text-caption text-muted">{reminder.dueDate}</p>
-          </div>
-        </div>
+        <p className="text-body font-medium">{reminder.name}</p>
       </TableCell>
       <TableCell className="text-right">
-        <span className="text-body font-mono font-semibold">{formatConverted(convertedAmount, appCurrency)}</span>
+        <span className="text-body font-mono">{formatConverted(convertedAmount, appCurrency)}</span>
+      </TableCell>
+      <TableCell>
+        <span className="text-body text-muted">{formatDate(reminder.dueDate)}</span>
       </TableCell>
       <TableCell>
         <Badge variant={reminder.isPaid ? 'success' : isOverdue ? 'destructive' : 'warning'}>
@@ -46,25 +41,14 @@ export const BillReminderRow = ({
         </Badge>
       </TableCell>
       <TableCell className="text-right">
-        <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={() => onEdit(reminder)}
-            className="text-caption font-medium text-primary hover:underline"
-          >
-            Edit
-          </button>
-          <button
-            onClick={() => onTogglePaid(reminder.id)}
-            className="text-caption font-medium text-primary hover:underline"
-          >
-            {reminder.isPaid ? 'Mark Unpaid' : 'Mark Paid'}
-          </button>
-          <button
-            onClick={() => onDelete(reminder.id)}
-            className="text-caption font-medium text-error hover:underline"
-          >
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={() => onEdit(reminder)}>Edit</Button>
+          <Button variant="ghost" size="sm" onClick={() => onTogglePaid(reminder.id)}>
+            {reminder.isPaid ? 'Mark unpaid' : 'Mark paid'}
+          </Button>
+          <Button variant="ghost" size="sm" className="text-error hover:text-error/80" onClick={() => onDelete(reminder.id)}>
             Delete
-          </button>
+          </Button>
         </div>
       </TableCell>
     </tr>

@@ -1,4 +1,5 @@
 import type { Currency, User } from '@/types';
+import { pb } from '@/lib/pocketbase';
 
 // The PocketBase user record as it reaches the app: only `id` is guaranteed.
 export type UserRecord = {
@@ -10,6 +11,9 @@ export type UserRecord = {
   isActive?: boolean;
   avatar?: string;
 };
+
+export const avatarUrl = (user: Pick<User, 'id' | 'avatar'>): string | null =>
+  user.avatar ? `${pb.baseUrl}/api/files/users/${user.id}/${user.avatar}` : null;
 
 // Single source of truth for turning a PocketBase user record into the app's User shape.
 export const mapUser = (record: UserRecord): User => ({

@@ -27,7 +27,7 @@ const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
-      className={cn('text-h2 font-semibold text-foreground', className)}
+      className={cn('text-h2 text-foreground', className)}
       {...props}
     />
   )

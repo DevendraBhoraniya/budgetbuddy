@@ -8,6 +8,10 @@ import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { authService } from '@/services/auth.service';
+import { StatusBanner } from '@/components/data-display/status-banner';
+import { applyTheme, type ThemePreference } from '@/lib/theme';
+import { useTheme } from '@/hooks/useTheme';
+import { avatarUrl } from '@/utils/user';
 import type { Currency } from '@/types';
 
 export const Settings = () => {
@@ -20,6 +24,13 @@ export const Settings = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const { preference } = useTheme();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -44,7 +55,7 @@ export const Settings = () => {
       });
       await setCurrency(selectedCurrency);
       await refreshUser();
-      setMessage('Settings saved successfully.');
+      setMessage('Settings saved');
     } catch (err) {
       setIsError(true);
       setMessage(err instanceof Error ? err.message : 'Failed to save settings.');
@@ -52,6 +63,55 @@ export const Settings = () => {
       setSaving(false);
     }
   };
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordMessage('');
+    setPasswordError(false);
+    if (newPassword !== confirmPassword) {
+      setPasswordError(true);
+      setPasswordMessage('New passwords do not match');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError(true);
+      setPasswordMessage('New password must be at least 8 characters');
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      await authService.changePassword(user.id, user.email, currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordMessage('Password changed');
+    } catch (err) {
+      setPasswordError(true);
+      setPasswordMessage(err instanceof Error ? err.message : 'Failed to change password.');
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
+  const handleAvatarChange = async (file: File | undefined) => {
+    if (!file) return;
+    setMessage('');
+    setIsError(false);
+    try {
+      await authService.updateAvatar(user.id, file);
+      await refreshUser();
+      setMessage('Profile photo updated');
+    } catch (err) {
+      setIsError(true);
+      setMessage(err instanceof Error ? err.message : 'Failed to update profile photo.');
+    }
+  };
+
+  const themeOptions: Array<{ value: ThemePreference; label: string }> = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'system', label: 'System' },
+  ];
 
   return (
     <div className="space-y-6">
@@ -65,6 +125,27 @@ export const Settings = () => {
           <CardTitle>Profile</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex items-center gap-4">
+            {avatarUrl(user) ? (
+              <img src={avatarUrl(user) ?? undefined} alt="" className="h-12 w-12 rounded-full object-cover" />
+            ) : (
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-h3 text-primary">
+                {user.fullName.charAt(0).toUpperCase() || '?'}
+              </div>
+            )}
+            <div className="w-full max-w-xs space-y-1.5">
+              <Label htmlFor="avatar-upload">Profile photo</Label>
+              <Input
+                id="avatar-upload"
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  void handleAvatarChange(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+          </div>
           <form onSubmit={handleSave} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="settings-full-name">Full Name</Label>
@@ -103,21 +184,63 @@ export const Settings = () => {
               </Select>
             </div>
             <Button type="submit" disabled={saving} className="w-full">
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? 'Saving…' : 'Save Changes'}
             </Button>
           </form>
-          {message && (
-            <div
-              className={
-                isError
-                  ? 'p-3 rounded-lg bg-error-light border border-error/20 text-error-foreground text-sm'
-                  : 'p-3 rounded-lg bg-success-light border border-success/20 text-success-foreground text-sm'
-              }
-              role={isError ? 'alert' : 'status'}
-            >
-              {message}
+          {message && <StatusBanner variant={isError ? 'error' : 'success'}>{message}</StatusBanner>}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-body text-muted">Theme</span>
+            <div className="flex gap-1" role="radiogroup" aria-label="Theme">
+              {themeOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={preference === option.value}
+                  size="sm"
+                  variant={preference === option.value ? 'default' : 'outline'}
+                  onClick={() => applyTheme(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
             </div>
-          )}
+          </div>
+          <p className="text-body-sm text-muted">System follows your device appearance. The theme applies everywhere, including the landing page.</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Password</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form onSubmit={handlePasswordChange} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="current-password">Current password</Label>
+              <Input id="current-password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required autoComplete="current-password" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-password">New password</Label>
+              <Input id="new-password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required autoComplete="new-password" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="confirm-password">Confirm new password</Label>
+              <Input id="confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required autoComplete="new-password" />
+            </div>
+            <Button type="submit" disabled={passwordSaving} className="w-full">
+              {passwordSaving ? 'Saving…' : 'Change password'}
+            </Button>
+          </form>
+          {passwordMessage && <StatusBanner variant={passwordError ? 'error' : 'success'}>{passwordMessage}</StatusBanner>}
         </CardContent>
       </Card>
 

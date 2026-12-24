@@ -1,5 +1,5 @@
 import type { RecordModel } from 'pocketbase';
-import { Budget, Currency } from '../types';
+import { Budget, Currency, DEFAULT_ALERT_THRESHOLD } from '../types';
 import { pb } from '@/lib/pocketbase';
 
 const mapRecord = (record: RecordModel): Budget => ({
@@ -9,6 +9,7 @@ const mapRecord = (record: RecordModel): Budget => ({
   totalLimit: record.totalLimit,
   currency: record.currency,
   categoryId: record.categoryId || undefined,
+  alertThreshold: record.alertThreshold ?? DEFAULT_ALERT_THRESHOLD,
   createdAt: record.created,
 });
 
@@ -27,6 +28,7 @@ export const budgetService = {
       month,
       totalLimit,
       currency,
+      alertThreshold: DEFAULT_ALERT_THRESHOLD,
     });
     return mapRecord(record);
   },

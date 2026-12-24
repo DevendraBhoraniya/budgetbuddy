@@ -43,11 +43,11 @@ export const Login = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-md">
-        <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-primary">
+        <div className="mb-2 flex justify-center pt-6 text-primary">
           <Wallet className="h-6 w-6" />
         </div>
         <CardHeader className="flex flex-col space-y-1 text-center pb-2">
-          <CardTitle className="text-h2 font-bold tracking-tight">{mode === 'login' ? 'Welcome back' : 'Create account'}</CardTitle>
+          <CardTitle className="text-h2">{mode === 'login' ? 'Sign in' : 'Create account'}</CardTitle>
           <CardDescription>Manage your income and expenses with BudgetBuddy</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -60,7 +60,7 @@ export const Login = () => {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  placeholder="Enter your full name"
+                  placeholder="Full name"
                 />
               </div>
             )}
@@ -74,7 +74,7 @@ export const Login = () => {
             </div>
             {error && <p className="text-sm text-error" role="alert">{error}</p>}
             <Button type="submit" className="w-full" size="default" disabled={submitting}>
-              {submitting ? (mode === 'login' ? 'Signing in...' : 'Creating account...') : mode === 'login' ? 'Sign in' : 'Create account'}
+              {submitting ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign in' : 'Create account'}
             </Button>
           </form>
           <CardFooter className="flex flex-col gap-2">

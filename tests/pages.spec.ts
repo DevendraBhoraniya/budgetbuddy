@@ -7,8 +7,8 @@ const unique = (prefix: string) => `${prefix} ${Date.now()}-${Math.random().toSt
 
 test.describe('BudgetBuddy Pages', () => {
   test('Login page loads and shows form', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByText('Welcome back')).toBeVisible();
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await expect(page.locator('input[type="email"]')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toBeVisible();
   });
@@ -24,7 +24,7 @@ test.describe('BudgetBuddy Pages', () => {
     page.on('request', (req) => {
       if (req.url().includes('/auth-with-password')) authRequests += 1;
     });
-    await page.goto('/');
+    await page.goto('/login');
     await page.locator('input[type="email"]').fill(account.email);
     await page.locator('input[type="password"]').fill(account.password);
     await page.getByRole('button', { name: 'Sign in' }).dblclick();
@@ -159,6 +159,36 @@ test.describe('BudgetBuddy Add Flows', () => {
 
     await page.reload();
     await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
+  });
+
+  test('Deleting a transaction can be undone from the toast', async ({ page, account }) => {
+    const note = unique('E2E undo transaction');
+    await login(page, account);
+    await page.goto('/transactions');
+    await page.getByRole('button', { name: 'Add Transaction' }).first().click();
+
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('input[name="amount"]').fill('55.25');
+    await dialog.locator('input[name="date"]').fill(TODAY);
+    await dialog.locator('input[name="note"]').fill(note);
+    await dialog.getByRole('combobox').nth(2).click();
+    await page.getByRole('option', { name: 'Food' }).click();
+    await dialog.getByRole('button', { name: 'Save Transaction' }).click();
+    await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
+
+    await page.locator('tr', { hasText: note }).getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText(note, { exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
+  });
+
+  test('Dark mode toggle switches the theme class', async ({ page, account }) => {
+    await login(page, account);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
   });
 
   test('Add transaction with a blank note is saved', async ({ page, account }) => {

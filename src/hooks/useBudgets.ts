@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Budget, Currency } from '../types';
+import { Budget, Currency, DEFAULT_ALERT_THRESHOLD } from '../types';
 import { budgetService } from '../services/budget.service';
 
 export const useBudgets = (userId: string) => {
@@ -29,6 +29,7 @@ export const useBudgets = (userId: string) => {
         month,
         totalLimit,
         currency,
+        alertThreshold: DEFAULT_ALERT_THRESHOLD,
         createdAt: new Date().toISOString(),
       };
       queryClient.setQueryData<Budget[]>(queryKey, (old = []) => [optimistic, ...old]);

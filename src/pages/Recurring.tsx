@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/dialog';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { StatusBanner } from '@/components/data-display/status-banner';
+import { Skeleton } from '@/components/data-display/skeleton';
 
 const RECURRENCE_PATTERNS: { value: 'daily' | 'weekly' | 'monthly' | 'yearly'; label: string }[] = [
   { value: 'daily', label: 'Daily' },
@@ -127,16 +129,16 @@ export const Recurring = () => {
           <p className="text-body text-muted mt-1">Manage recurring income and expense templates</p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => void handleGenerate()} disabled={loading}>
-            {loading ? 'Generating...' : 'Generate Instances'}
+          <Button onClick={() => void handleGenerate()} disabled={loading} className="min-w-44">
+            {loading ? 'Generating…' : 'Generate Instances'}
           </Button>
           <Button onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" /> Add Recurring
+            <Plus className="h-4 w-4" /> Add Recurring
           </Button>
         </div>
       </div>
 
-      {actionError && <p className="p-3 rounded-lg bg-error-light border border-error/20 text-error-foreground text-sm" role="alert">{actionError}</p>}
+      {actionError && <StatusBanner variant="error">{actionError}</StatusBanner>}
 
       <Card>
         <CardHeader>
@@ -161,21 +163,28 @@ export const Recurring = () => {
                   <TableRow key={t.id}>
                     <TableCell><span className="capitalize">{t.recurrencePattern}</span></TableCell>
                     <TableCell>
-                      <Badge variant={t.type === 'income' ? 'success' : 'default'}>{t.type}</Badge>
+                      <Badge variant={t.type === 'income' ? 'success' : 'destructive'}>{t.type}</Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono">{formatConverted(convert(t.amount, t.currency), appCurrency)}</TableCell>
                     <TableCell className="capitalize">{t.categoryName}</TableCell>
                     <TableCell className="text-muted">{formatDate(t.date)}</TableCell>
-                    <TableCell className="text-muted">{t.recurrenceEndDate || '—'}</TableCell>
+                    <TableCell className="text-muted">{t.recurrenceEndDate ? formatDate(t.recurrenceEndDate) : '—'}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="sm" className="text-error" onClick={() => void handleDelete(t.id)}>Delete</Button>
                     </TableCell>
                   </TableRow>
                 ))}
-                {templates.length === 0 && (
+                {loading && templates.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7}>
+                      <Skeleton className="h-8 w-full" />
+                    </TableCell>
+                  </TableRow>
+                )}
+                {!loading && templates.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} className="py-8 text-center text-muted">
-                      No recurring templates yet.
+                      No recurring templates yet
                     </TableCell>
                   </TableRow>
                 )}
@@ -205,16 +214,16 @@ export const Recurring = () => {
                   <TableRow key={t.id}>
                     <TableCell className="text-muted">{formatDate(t.date)}</TableCell>
                     <TableCell>
-                      <Badge variant={t.type === 'income' ? 'success' : 'default'}>{t.type}</Badge>
+                      <Badge variant={t.type === 'income' ? 'success' : 'destructive'}>{t.type}</Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono">{formatConverted(convert(t.amount, t.currency), appCurrency)}</TableCell>
                     <TableCell className="capitalize">{t.categoryName}</TableCell>
                   </TableRow>
                 ))}
-                {instances.filter((t) => t.parentTransactionId).length === 0 && (
+                {!loading && instances.filter((t) => t.parentTransactionId).length === 0 && (
                   <TableRow>
                     <TableCell colSpan={4} className="py-8 text-center text-muted">
-                      No instances generated yet.
+                      No instances generated yet
                     </TableCell>
                   </TableRow>
                 )}
@@ -327,7 +336,7 @@ export const Recurring = () => {
             </div>
             {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
             <DialogFooter>
-              <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Saving...' : 'Add Recurring'}</Button>
+              <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Saving…' : 'Add Recurring'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

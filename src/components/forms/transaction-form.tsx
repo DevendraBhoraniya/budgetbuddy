@@ -202,7 +202,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
       </div>
       {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting || form.formState.isSubmitting}>
-        {submitting || form.formState.isSubmitting ? 'Saving...' : 'Save Transaction'}
+        {submitting || form.formState.isSubmitting ? 'Saving…' : 'Save Transaction'}
       </Button>
     </form>
   );

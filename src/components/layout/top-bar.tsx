@@ -6,38 +6,33 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigation } from '@/contexts/NavigationContext';
 import {
   User,
-  Menu as MenuIcon,
   RefreshCw,
   ChevronRight,
+  Moon,
+  Sun,
 } from '@/components/ui/icon';
+import { toggleTheme } from '@/lib/theme';
+import { useTheme } from '@/hooks/useTheme';
+import { avatarUrl } from '@/utils/user';
 
-export interface TopBarProps {
-  onSidebarOpenChange: (open: boolean) => void;
-}
-
-export const TopBar = ({ onSidebarOpenChange }: TopBarProps) => {
+export const TopBar = () => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { user, logout } = useAuth();
   const { navigate } = useNavigation();
+  const { resolved } = useTheme();
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center justify-between px-3 lg:px-4 bg-background/80 backdrop-blur-sm border-b border-border shrink-0">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => onSidebarOpenChange(true)}
-          className="lg:hidden p-1.5 text-muted hover:bg-muted rounded-md"
-          aria-label="Open menu"
-        >
-          <MenuIcon className="h-5 w-5 flex-shrink-0" />
-        </button>
-        <span className="text-xl font-bold text-primary tracking-tighter hidden sm:inline truncate">BudgetBuddy</span>
-      </div>
-      <div className="flex items-center gap-1.5">
+    <header className="sticky top-0 z-40 flex h-14 items-center border-b border-border bg-background/80 px-3 backdrop-blur-sm lg:px-4 shrink-0">
+      <div className="ml-auto flex items-center gap-1.5">
         <SyncStatus />
         <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex items-center gap-2 px-2 md:px-3 py-1.5">
-              <User className="h-4 w-4 flex-shrink-0" />
+              {user && avatarUrl(user) ? (
+                <img src={avatarUrl(user) ?? undefined} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+              ) : (
+                <User className="h-4 w-4 flex-shrink-0" />
+              )}
               <span className="hidden sm:inline text-sm">{user?.fullName || 'Account'}</span>
               <ChevronRight className="ml-1 h-3 w-3 flex-shrink-0" />
             </Button>
@@ -50,8 +45,15 @@ export const TopBar = ({ onSidebarOpenChange }: TopBarProps) => {
           </DropdownMenuContent>
         </DropdownMenu>
         <button
+          onClick={() => toggleTheme()}
+          className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-muted"
+          aria-label={resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          {resolved === 'dark' ? <Sun className="h-4 w-4 flex-shrink-0" /> : <Moon className="h-4 w-4 flex-shrink-0" />}
+        </button>
+        <button
           onClick={() => window.location.reload()}
-          className="p-1.5 text-muted hover:bg-muted rounded-md"
+          className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-muted"
           aria-label="Refresh"
         >
           <RefreshCw className="h-4 w-4 flex-shrink-0" />

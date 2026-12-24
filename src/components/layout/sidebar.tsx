@@ -26,17 +26,21 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Transactions', href: '/transactions', icon: List },
-  { name: 'Budgets', href: '/budgets', icon: Wallet },
-  { name: 'Goals', href: '/savings-goals', icon: Target },
-  { name: 'Bills', href: '/bills', icon: Bell },
-  { name: 'Recurring', href: '/recurring', icon: ShieldCheck },
-  { name: 'Categories', href: '/categories', icon: Table },
-  { name: 'Analytics', href: '/analytics', icon: TrendingUp },
-  { name: 'Export', href: '/export', icon: Download },
-  { name: 'Backup', href: '/backup', icon: Cloud },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, group: 'Overview' },
+  { name: 'Transactions', href: '/transactions', icon: List, group: 'Overview' },
+  { name: 'Analytics', href: '/analytics', icon: TrendingUp, group: 'Overview' },
+  { name: 'Budgets', href: '/budgets', icon: Wallet, group: 'Plan' },
+  { name: 'Goals', href: '/savings-goals', icon: Target, group: 'Plan' },
+  { name: 'Bills', href: '/bills', icon: Bell, group: 'Plan' },
+  { name: 'Recurring', href: '/recurring', icon: ShieldCheck, group: 'Plan' },
+  { name: 'Categories', href: '/categories', icon: Table, group: 'Plan' },
+  { name: 'Export', href: '/export', icon: Download, group: 'Data' },
+  { name: 'Backup', href: '/backup', icon: Cloud, group: 'Data' },
 ];
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+}
 
 const adminItems = [
   { name: 'Admin', href: '/admin', icon: ShieldCheck, adminOnly: true },
@@ -68,6 +72,17 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, onOpenChange]);
 
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
   const offScreen = !open && !isDesktop;
 
   const handleNavClick = (href: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -93,17 +108,17 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
       <aside
         aria-hidden={offScreen || undefined}
         className={cn(
-          'fixed left-0 top-0 z-50 h-screen w-64 border-r border-border bg-surface transition-transform duration-300',
+          'fixed left-0 top-0 z-50 h-screen w-64 border-r border-border bg-surface transition-transform duration-200 ease-out',
           open ? 'translate-x-0' : '-translate-x-full',
           'lg:relative lg:translate-x-0 lg:border-r lg:border-border'
         )}
       >
       <div className="flex h-full flex-col">
         <div className="flex h-14 items-center justify-between px-3 border-b border-border shrink-0">
-          <span className="text-xl font-bold text-primary tracking-tighter truncate">BudgetBuddy</span>
+          <span className="truncate text-h3 text-foreground">BudgetBuddy</span>
           <button
             onClick={handleClose}
-            className="lg:hidden p-1 text-muted hover:bg-muted rounded-md"
+            className="flex h-10 w-10 items-center justify-center lg:hidden rounded-md text-muted hover:bg-muted"
             aria-label="Close sidebar"
             tabIndex={offScreen ? -1 : undefined}
           >
@@ -111,23 +126,27 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
           </button>
         </div>
         <nav className="flex-1 min-h-0 overflow-y-auto p-1.5 space-y-0.5" role="navigation" aria-label="Main navigation">
-          {navItems.map((item) => (
-            <a
-              key={item.name}
-              href={item.href}
-              onClick={handleNavClick(item.href)}
-              tabIndex={offScreen ? -1 : undefined}
-              className={cn(
-                'flex items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
-                'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background',
-                item.href === path
-                  ? 'bg-primary-light text-primary dark:bg-primary-800 dark:text-primary-foreground'
-                  : 'hover:bg-muted hover:text-foreground'
+          {navItems.map((item, index) => (
+            <div key={item.name}>
+              {(index === 0 || navItems[index - 1].group !== item.group) && (
+                <p className="px-2 pb-1 pt-3 text-caption text-muted first:pt-1">{item.group}</p>
               )}
-            >
-              <item.icon className={cn('h-4 w-4 flex-shrink-0', item.href === path && 'text-primary dark:text-primary-foreground')} />
-              <span className="truncate">{item.name}</span>
-            </a>
+              <a
+                href={item.href}
+                onClick={handleNavClick(item.href)}
+                tabIndex={offScreen ? -1 : undefined}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
+                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background',
+                  item.href === path
+                    ? 'bg-primary-light text-primary'
+                    : 'hover:bg-muted hover:text-foreground'
+                )}
+              >
+                <item.icon className={cn('h-4 w-4 shrink-0', item.href === path && 'text-primary')} />
+                <span className="truncate">{item.name}</span>
+              </a>
+            </div>
           ))}
           {user && (
             <>
@@ -155,14 +174,28 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
             </>
           )}
         </nav>
-        <div className="p-3 border-t border-border shrink-0">
+        <div className="space-y-2 p-3 border-t border-border shrink-0">
+          {installPrompt && (
+            <Button
+              variant="secondary"
+              className="w-full py-1.5"
+              tabIndex={offScreen ? -1 : undefined}
+              onClick={() => {
+                void installPrompt.prompt();
+                setInstallPrompt(null);
+              }}
+            >
+              <Download className="h-4 w-4 flex-shrink-0" />
+              Install app
+            </Button>
+          )}
           <Button
             variant="outline"
             className="w-full py-1.5"
             onClick={handleLogout}
             tabIndex={offScreen ? -1 : undefined}
           >
-            <LogOut className="h-4 w-4 mr-2 flex-shrink-0" />
+            <LogOut className="h-4 w-4 flex-shrink-0" />
             Logout
           </Button>
         </div>

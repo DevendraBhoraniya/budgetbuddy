@@ -7,20 +7,22 @@ import { useBillReminders } from '@/hooks/useBillReminders';
 import { useCategories } from '@/hooks/useCategories';
 import { BalanceCard } from '@/components/BalanceCard';
 import { ChartPanel } from '@/components/charts/chart-panel';
-import { TransactionTable } from '@/components/lists/transaction-table';
 import { GoalCard } from '@/components/lists/goal-card';
+import { StatusBanner } from '@/components/data-display/status-banner';
+import { ChangeCaption } from '@/components/data-display/change-caption';
+import { CardSkeleton, Skeleton } from '@/components/data-display/skeleton';
 import { TransactionForm } from '@/components/forms/transaction-form';
 import type { TransactionFormData } from '@/utils/validators';
 import { RATES_UNAVAILABLE, formatCurrency, formatConverted } from '@/utils/formatters';
-import { currentMonthISO, toDateKey, todayISO } from '@/utils/dateHelpers';
+import { currentMonthISO, formatDate, formatMonth, monthKeyOffset, toDateKey, todayISO } from '@/utils/dateHelpers';
 import { spentForBudget } from '@/utils/budget';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { sumConverted } from '@/lib/currency';
+import { cn } from '@/lib/utils';
 import { Bell, ArrowRight, Plus } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -39,7 +41,7 @@ export const Dashboard = () => {
   const { currency: appCurrency, convert } = useCurrency();
   const { transactions, add: addTransaction, loading: transactionsLoading, error: transactionsError } = useTransactions(user?.id ?? '');
   const { budgets, loading: budgetsLoading, error: budgetsError } = useBudgets(user?.id ?? '');
-  const { goals, add: addGoal, loading: goalsLoading, error: goalsError } = useSavingsGoals(user?.id ?? '');
+  const { goals, add: addGoal, addAmount, loading: goalsLoading, error: goalsError } = useSavingsGoals(user?.id ?? '');
   const { reminders: bills, loading: billsLoading, error: billsError } = useBillReminders(user?.id ?? '');
   const { categories } = useCategories(user?.id ?? '');
 
@@ -68,6 +70,10 @@ export const Dashboard = () => {
     const month = convertedTransactions.filter((x) => x.day.startsWith(currentMonth));
     const income = sum(month.filter((x) => x.transaction.type === 'income'));
     const expense = sum(month.filter((x) => x.transaction.type === 'expense'));
+    const previousMonth = monthKeyOffset(currentMonth, -1);
+    const previous = convertedTransactions.filter((x) => x.day.startsWith(previousMonth));
+    const prevIncome = sum(previous.filter((x) => x.transaction.type === 'income'));
+    const prevExpense = sum(previous.filter((x) => x.transaction.type === 'expense'));
     return {
       allIncome,
       allExpense,
@@ -75,8 +81,13 @@ export const Dashboard = () => {
       income,
       expense,
       netFlow: income === null || expense === null ? null : income - expense,
+      prevIncome,
+      prevExpense,
+      prevNetFlow: prevIncome === null || prevExpense === null ? null : prevIncome - prevExpense,
     };
   }, [convertedTransactions, currentMonth]);
+
+  const previousMonth = monthKeyOffset(currentMonth, -1);
 
   const chartData = useMemo(() => {
     const byDate: Record<string, { income: number; expense: number }> = {};
@@ -149,15 +160,14 @@ export const Dashboard = () => {
   if (!user) return null;
 
   return (
-    <div className="container-page py-6 space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-h1 text-foreground">Dashboard</h1>
-          <p className="text-body-sm text-muted mt-1">Welcome back, {user.fullName.split(' ')[0]}</p>
+          <p className="text-body-sm text-muted mt-1">{formatMonth(currentMonth)}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="secondary">Current month: {currentMonth}</Badge>
-          <Button variant="secondary" size="sm" onClick={() => setTransactionDialogOpen(true)}>
+          <Button onClick={() => setTransactionDialogOpen(true)}>
             <Plus className="h-4 w-4" />
             Add Transaction
           </Button>
@@ -165,31 +175,100 @@ export const Dashboard = () => {
       </div>
 
       {firstError && (
-        <div className="p-3 rounded-lg bg-error-light border border-error/20 text-error-foreground text-sm" role="alert">
-          Some dashboard data could not be loaded. Please refresh the page.
-        </div>
+        <StatusBanner variant="error">Some dashboard data could not be loaded. Please refresh the page.</StatusBanner>
       )}
       {isLoading && (
-        <p className="text-body-sm text-muted" role="status">Loading your dashboard…</p>
+        <div className="grid gap-4 sm:grid-cols-3" role="status" aria-label="Loading your dashboard">
+          <CardSkeleton className="sm:col-span-3" />
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
       )}
 
+      {!isLoading && <>
       <BalanceCard
         balance={totals.allBalance}
         income={totals.allIncome}
         expense={totals.allExpense}
       />
 
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          { label: 'Income this month', value: totals.income, prev: totals.prevIncome, goodWhenDown: false, signed: false },
+          { label: 'Expense this month', value: totals.expense, prev: totals.prevExpense, goodWhenDown: true, signed: false },
+          { label: 'Net this month', value: totals.netFlow, prev: totals.prevNetFlow, goodWhenDown: false, signed: true },
+        ].map((row) => (
+            <Card key={row.label}>
+              <CardContent className="p-5">
+                <p className="text-caption text-muted">{row.label}</p>
+                <p className="mt-1 text-h3 text-mono text-foreground">
+                  {row.signed && row.value !== null && row.value >= 0 ? '+' : ''}
+                  {formatConverted(row.value, appCurrency)}
+                </p>
+                <ChangeCaption value={row.value} previous={row.prev} previousLabel={formatMonth(previousMonth)} goodWhenDown={row.goodWhenDown} />
+              </CardContent>
+            </Card>
+          ))}
+      </div>
+      </>}
+
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
             <CardTitle>Spending Overview</CardTitle>
           </CardHeader>
-          <CardContent className="p-0 h-[350px]">
-            <ChartPanel title="" data={chartData} currency={appCurrency} />
+          <CardContent className="p-0 pt-2">
+            {isLoading ? <div className="h-72 p-5"><Skeleton className="h-full w-full" /></div> : <ChartPanel data={chartData} currency={appCurrency} className="h-72 w-full" />}
           </CardContent>
         </Card>
 
         <Card className="lg:col-span-5">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Recent Transactions</CardTitle>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/transactions')}>
+              View all <ArrowRight className="h-4 w-4" />
+            </Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            {transactionsLoading ? (
+              <div className="space-y-3 p-5" role="status" aria-label="Loading transactions">
+                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+              </div>
+            ) : transactions.length === 0 ? (
+              <p className="py-8 text-center text-body text-muted">No transactions yet</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {transactions.slice(0, 4).map((t, index) => {
+                  const amount = convert(t.amount, t.currency);
+                  return (
+                    <li
+                      key={t.id}
+                      className={cn('flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-surface-hover', index < 6 && 'animate-list-in')}
+                      style={index < 6 ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-body-sm font-medium text-foreground">{t.categoryName}</p>
+                        <p className="truncate text-caption text-muted">
+                          {formatDate(t.date)}{t.note ? ` · ${t.note}` : ''}
+                        </p>
+                      </div>
+                      <span className={`shrink-0 text-body-sm text-mono ${t.type === 'income' ? 'text-success-foreground' : 'text-error-foreground'}`}>
+                        {amount === null
+                          ? RATES_UNAVAILABLE
+                          : `${t.type === 'income' ? '+' : '-'}${formatCurrency(amount, appCurrency)}`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Budget Progress</CardTitle>
             <Button variant="ghost" size="sm" onClick={() => navigate('/budgets')}>
@@ -197,7 +276,16 @@ export const Dashboard = () => {
             </Button>
           </CardHeader>
           <CardContent className="space-y-4">
-            {budgetRows.length === 0 ? (
+            {budgetsLoading ? (
+              <div className="space-y-4" role="status" aria-label="Loading budgets">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-2 w-full rounded-full" />
+                  </div>
+                ))}
+              </div>
+            ) : budgetRows.length === 0 ? (
               <div className="py-6 text-center">
                 <p className="text-body text-muted mb-4">No budgets for this month.</p>
                 <Button variant="outline" onClick={() => navigate('/budgets')}>Add Budget</Button>
@@ -207,11 +295,11 @@ export const Dashboard = () => {
                 const hasAmounts = spent !== null && limit !== null;
                 const progress = hasAmounts && limit > 0 ? (spent / limit) * 100 : 0;
                 const isOver = hasAmounts && spent > limit;
-                const isNear = !isOver && progress > 80;
+                const isNear = !isOver && progress > budget.alertThreshold * 100;
                 return (
                   <div key={budget.id} className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-body-sm font-medium">{categoryName ?? budget.month}</span>
+                      <span className="text-body-sm font-medium">{categoryName ?? formatMonth(budget.month)}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-body-sm text-mono text-foreground">
                           {hasAmounts
@@ -219,14 +307,17 @@ export const Dashboard = () => {
                             : RATES_UNAVAILABLE}
                         </span>
                         {(isOver || isNear) && (
-                          <Badge variant={isOver ? 'destructive' : 'warning'}>{isOver ? 'Over' : 'Near Limit'}</Badge>
+                          <span className={`flex items-center gap-1.5 font-mono text-caption ${isOver ? 'text-error-foreground' : 'text-warning-foreground'}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${isOver ? 'bg-error' : 'bg-warning'}`} aria-hidden="true" />
+                            {isOver ? 'Over' : 'Near limit'}
+                          </span>
                         )}
                       </div>
                     </div>
-                    <div className="h-2 bg-neutral-200 dark:bg-neutral-700 rounded-full overflow-hidden">
+                    <div className="h-2 overflow-hidden rounded-full bg-light">
                       <div
-                        className={`h-full transition-all duration-500 ${isOver ? 'bg-error' : isNear ? 'bg-warning' : 'bg-primary'}`}
-                        style={{ width: `${Math.min(progress, 100)}%` }}
+                        className={`h-full w-full origin-left transition-transform duration-300 ${isOver ? 'bg-error' : isNear ? 'bg-warning' : 'bg-primary'}`}
+                        style={{ transform: `scaleX(${Math.min(progress, 100) / 100})` }}
                       />
                     </div>
                   </div>
@@ -235,82 +326,76 @@ export const Dashboard = () => {
             )}
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2 min-w-0">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recent Transactions</CardTitle>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/transactions')}>
-              View all <ArrowRight className="h-4 w-4" />
-            </Button>
-          </CardHeader>
-          <CardContent className="p-0">
-            <TransactionTable transactions={transactions.slice(0, 8)} />
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Savings Goals</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {goals.length === 0 ? (
-                <p className="text-body text-muted text-center py-4">No savings goals yet.</p>
-              ) : (
-                goals.slice(0, 3).map((g) => (
-                  <GoalCard
-                    key={g.id}
-                    id={g.id}
-                    name={g.name}
-                    current={g.currentAmount}
-                    target={g.targetAmount}
-                    currency={g.currency}
-                    targetDate={g.targetDate}
-                  />
-                ))
-              )}
-              <Button variant="outline" className="w-full mt-2" onClick={() => { setGoalError(''); setGoalDialogOpen(true); }}>
-                Add Goal
+              <Button variant="ghost" size="sm" onClick={() => { setGoalError(''); setGoalDialogOpen(true); }}>
+                <Plus className="h-4 w-4" /> Add goal
               </Button>
+            </CardHeader>
+            <CardContent>
+              {goalsLoading ? (
+                <div className="space-y-3" role="status" aria-label="Loading savings goals">
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                </div>
+              ) : goals.length === 0 ? (
+                <p className="text-body text-muted text-center py-4">No savings goals yet</p>
+              ) : (
+                <div className="divide-y divide-border">
+                  {goals.slice(0, 3).map((g) => (
+                    <GoalCard
+                      key={g.id}
+                      embedded
+                      id={g.id}
+                      name={g.name}
+                      current={g.currentAmount}
+                      target={g.targetAmount}
+                      currency={g.currency}
+                      targetDate={g.targetDate}
+                      onAddAmount={addAmount}
+                    />
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Upcoming Bills</CardTitle>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/bills')}>
+                View all <ArrowRight className="h-4 w-4" />
+              </Button>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {upcomingBills.length === 0 ? (
-                <p className="text-body text-muted text-center py-4">No upcoming unpaid bills.</p>
+            <CardContent>
+              {billsLoading ? (
+                <div className="space-y-3" role="status" aria-label="Loading bills">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : upcomingBills.length === 0 ? (
+                <p className="text-body text-muted text-center py-4">No upcoming unpaid bills</p>
               ) : (
-                upcomingBills.map((b) => (
-                  <div key={b.id} className="flex items-center justify-between p-3 rounded-lg bg-muted">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-primary-light text-primary">
-                        <Bell className="h-4 w-4" />
+                <ul className="divide-y divide-border">
+                  {upcomingBills.map((b) => (
+                    <li key={b.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Bell className="h-4 w-4 shrink-0 text-muted" />
+                        <div className="min-w-0">
+                          <p className="truncate text-body-sm font-medium">{b.name}</p>
+                          <p className="text-caption text-muted">{dayKey(b.dueDate)}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-body-sm font-medium">{b.name}</p>
-                        <p className="text-caption text-muted">{dayKey(b.dueDate)}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-body font-mono font-semibold">
+                      <span className="shrink-0 text-body-sm text-mono text-foreground">
                         {formatConverted(convert(b.amount, b.currency), appCurrency)}
                       </span>
-                      <Badge variant="warning">Pending</Badge>
-                    </div>
-                  </div>
-                ))
+                    </li>
+                  ))}
+                </ul>
               )}
-              <Button variant="outline" className="w-full mt-2" onClick={() => navigate('/bills')}>
-                View All Bills
-              </Button>
             </CardContent>
           </Card>
-        </div>
       </div>
 
       <Dialog open={transactionDialogOpen} onOpenChange={setTransactionDialogOpen}>
@@ -363,7 +448,7 @@ export const Dashboard = () => {
             {goalError && <p className="text-sm text-error" role="alert">{goalError}</p>}
             <DialogFooter>
               <Button type="submit" className="w-full" disabled={goalSubmitting}>
-                {goalSubmitting ? 'Saving...' : 'Save Goal'}
+                {goalSubmitting ? 'Saving…' : 'Save Goal'}
               </Button>
             </DialogFooter>
           </form>

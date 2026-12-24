@@ -12,9 +12,9 @@ export const test = base.extend<{}, { account: E2EAccount }>({
 
       const context = await browser.newContext();
       const page = await context.newPage();
-      await page.goto('/');
+      await page.goto('/login');
       await page.getByRole('button', { name: 'Sign up' }).click();
-      await page.getByPlaceholder('Enter your full name').fill(`E2E Worker ${workerInfo.workerIndex}`);
+      await page.getByPlaceholder('Full name').fill(`E2E Worker ${workerInfo.workerIndex}`);
       await page.locator('input[type="email"]').fill(email);
       await page.locator('input[type="password"]').fill(password);
       await page.getByRole('button', { name: 'Create account' }).click();
@@ -28,7 +28,7 @@ export const test = base.extend<{}, { account: E2EAccount }>({
 });
 
 export const login = async (page: Page, account: E2EAccount) => {
-  await page.goto('/');
+  await page.goto('/login');
   await page.locator('input[type="email"]').fill(account.email);
   await page.locator('input[type="password"]').fill(account.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
