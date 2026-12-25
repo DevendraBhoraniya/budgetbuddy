@@ -9,14 +9,14 @@ const LOCALES: Record<string, string> = {
   GBP: 'en-GB',
 };
 
-export const formatCurrency = (amount: number, currency: Currency | string = 'USD'): string => {
-  return new Intl.NumberFormat(LOCALES[currency] ?? 'en-US', {
+export const formatCurrency = (amount: number, currency: Currency | string = 'INR'): string => {
+  return new Intl.NumberFormat(LOCALES[currency] ?? 'en-IN', {
     style: 'currency',
     currency,
   }).format(amount);
 };
 
-export const formatConverted = (amount: number | null, currency: Currency | string = 'USD'): string =>
+export const formatConverted = (amount: number | null, currency: Currency | string = 'INR'): string =>
   amount === null ? RATES_UNAVAILABLE : formatCurrency(amount, currency);
 
 export const percentChange = (value: number | null, previous: number | null): number | null =>

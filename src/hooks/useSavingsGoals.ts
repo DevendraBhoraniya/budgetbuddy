@@ -1,84 +1,21 @@
 import { useCallback } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Currency, SavingsGoal } from '../types';
 import { savingsGoalService } from '../services/savingsGoal.service';
+import { useCrud } from './useCrud';
+
+const savingsGoalCrudService = {
+  getAll: (userId: string) => savingsGoalService.getAll(userId),
+  create: (userId: string, input: { name: string; targetAmount: number; targetDate: string; currency: Currency }) =>
+    savingsGoalService.create(userId, input.name, input.targetAmount, input.targetDate, input.currency),
+  update: (id: string, updates: Partial<SavingsGoal>) => savingsGoalService.update(id, updates),
+  delete: (id: string) => savingsGoalService.delete(id),
+};
 
 export const useSavingsGoals = (userId: string) => {
   const queryClient = useQueryClient();
   const queryKey = ['savings_goals', userId] as const;
-  const query = useQuery<SavingsGoal[]>({
-    queryKey,
-    queryFn: () => savingsGoalService.getAll(userId),
-    enabled: Boolean(userId),
-  });
-  const goals = query.data ?? [];
-
-  const invalidate = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey });
-  }, [queryClient, queryKey]);
-
-  const createMutation = useMutation({
-    mutationFn: (input: { name: string; targetAmount: number; targetDate: string; currency: Currency }) =>
-      savingsGoalService.create(userId, input.name, input.targetAmount, input.targetDate, input.currency),
-    onMutate: async ({ name, targetAmount, targetDate, currency }) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<SavingsGoal[]>(queryKey);
-      const optimistic: SavingsGoal = {
-        id: `temp-${Date.now()}`,
-        userId,
-        name,
-        targetAmount,
-        currentAmount: 0,
-        currency,
-        targetDate,
-        createdAt: new Date().toISOString(),
-      };
-      queryClient.setQueryData<SavingsGoal[]>(queryKey, (old = []) => [...old, optimistic]);
-      return { previous, optimistic };
-    },
-    onError: (_err, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-    },
-    onSuccess: (created, _input, context) => {
-      if (context?.optimistic) {
-        queryClient.setQueryData<SavingsGoal[]>(queryKey, (old = []) =>
-          old.map((g) => (g.id === context.optimistic.id ? created : g))
-        );
-      }
-    },
-    onSettled: invalidate,
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, updates }: { id: string; updates: Partial<SavingsGoal> }) =>
-      savingsGoalService.update(id, updates),
-    onMutate: async ({ id, updates }) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<SavingsGoal[]>(queryKey);
-      queryClient.setQueryData<SavingsGoal[]>(queryKey, (old = []) =>
-        old.map((g) => (g.id === id ? { ...g, ...updates } : g))
-      );
-      return { previous };
-    },
-    onError: (_err, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-    },
-    onSettled: invalidate,
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => savingsGoalService.delete(id),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<SavingsGoal[]>(queryKey);
-      queryClient.setQueryData<SavingsGoal[]>(queryKey, (old = []) => old.filter((g) => g.id !== id));
-      return { previous };
-    },
-    onError: (_err, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-    },
-    onSettled: invalidate,
-  });
+  const { items: goals, ...crud } = useCrud(savingsGoalCrudService, queryKey, userId);
 
   const addAmountMutation = useMutation({
     mutationFn: ({ id, amount }: { id: string; amount: number }) =>
@@ -94,45 +31,16 @@ export const useSavingsGoals = (userId: string) => {
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
     },
-    onSettled: invalidate,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey });
+    },
   });
-
-  const refresh = useCallback(async () => {
-    await query.refetch();
-  }, [query]);
-
-  const add = useCallback(
-    (name: string, targetAmount: number, targetDate: string, currency: Currency) =>
-      createMutation.mutateAsync({ name, targetAmount, targetDate, currency }),
-    [createMutation]
-  );
-
-  const update = useCallback(
-    (id: string, updates: Partial<SavingsGoal>) => updateMutation.mutateAsync({ id, updates }),
-    [updateMutation]
-  );
-
-  const remove = useCallback((id: string) => deleteMutation.mutateAsync(id), [deleteMutation]);
-
-  const addAmount = useCallback(
-    (id: string, amount: number) => addAmountMutation.mutateAsync({ id, amount }),
-    [addAmountMutation]
-  );
 
   return {
     goals,
-    loading:
-      query.isLoading ||
-      createMutation.isPending ||
-      updateMutation.isPending ||
-      deleteMutation.isPending ||
-      addAmountMutation.isPending,
-    isFetching: query.isFetching,
-    error: query.error,
-    refresh,
-    add,
-    update,
-    remove,
-    addAmount,
+    ...crud,
+    add: (name: string, targetAmount: number, targetDate: string, currency: Currency) =>
+      crud.add({ name, targetAmount, targetDate, currency }),
+    addAmount: (id: string, amount: number) => addAmountMutation.mutateAsync({ id, amount }),
   };
 };
