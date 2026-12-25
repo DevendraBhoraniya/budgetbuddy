@@ -386,6 +386,15 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dialog-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-8px) scale(0.97); }
+}
+
 /* Offline-sync explainer: one 6.5s state machine, all parts share the timing.
    Base styles are the final synced frame, so reduced-motion (global guard
    collapses durations and reverts to base) resolves to the synced state. */
@@ -649,6 +658,14 @@
   .animate-hero-panel { animation: hero-in 480ms var(--ease-out) 120ms both; }
   .animate-icon-swap { animation: icon-swap 200ms var(--ease-out) both; }
   .animate-list-in { animation: list-in 200ms var(--ease-out) both; }
+
+  /* Modal/dialog entrance animation */
+  .animate-dialog-in {
+    animation: dialog-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-dialog-out {
+    animation: dialog-out 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 
   /* Paper-ledger ruling (UI_UPGRADE_GUIDE §1): confined to hero right field and empty states. */
   .ledger-ruling {

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Toast } from '@/components/overlays/toast-provider';
 
 export interface CrudService<T extends { id: string }, TCreateInput, TUpdateInput> {
   getAll: (userId: string) => Promise<T[]>;
@@ -48,6 +49,7 @@ export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error('Update failed. Changes reverted.');
     },
     onSuccess: (created, _input, context) => {
       if (context?.optimistic) {
@@ -72,6 +74,7 @@ export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error('Update failed. Changes reverted.');
     },
     onSettled: invalidate,
   });
@@ -86,6 +89,7 @@ export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error('Update failed. Changes reverted.');
     },
     onSettled: invalidate,
   });
