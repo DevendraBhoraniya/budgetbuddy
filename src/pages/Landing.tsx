@@ -1,5 +1,3 @@
-import { toggleTheme } from '@/lib/theme';
-import { useTheme } from '@/hooks/useTheme';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { useInView } from '@/hooks/useInView';
 import { useTweenNumber } from '@/hooks/useTweenNumber';
@@ -20,8 +18,6 @@ import {
   Cloud,
   Download,
   Upload,
-  Moon,
-  Sun,
   Smartphone,
   Globe,
   Lock,
@@ -195,8 +191,6 @@ const SyncDemo = () => {
 };
 
 export const Landing = () => {
-  const { resolved } = useTheme();
-  const darkMode = resolved === 'dark';
   const { navigate } = useNavigation();
 
   const balance = useTweenNumber(HERO.balance, 900);
@@ -206,10 +200,6 @@ export const Landing = () => {
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     navigate(href);
-  };
-
-  const toggleDarkMode = () => {
-    toggleTheme();
   };
 
   const stats = [
@@ -259,11 +249,6 @@ export const Landing = () => {
                   </a>
                 ))}
               </nav>
-              <Button variant="ghost" size="sm" onClick={toggleDarkMode} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} className="h-10 w-10 shrink-0 px-0">
-                <span key={darkMode ? 'sun' : 'moon'} className="animate-icon-swap inline-flex">
-                  {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </span>
-              </Button>
               <a href="/login" onClick={(e) => handleNavClick(e, '/login')} className="hidden text-body-sm font-medium text-muted transition-fast hover:text-foreground min-[400px]:inline">
                 Sign in
               </a>
@@ -289,7 +274,7 @@ export const Landing = () => {
             <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
               <div className="animate-hero-in lg:col-span-5">
                 <h1 id="hero-heading" className="font-display text-display text-foreground">
-                  Household money, kept in <span className="text-display-accent">one ledger</span>
+                  Your money, kept in <span className="text-display-accent">one ledger</span>
                 </h1>
                 <p className="mt-6 max-w-xl text-body-lg text-muted">
                   Log income and expenses, set a monthly budget, track savings goals and bills. Works offline, syncs when you are back, and your data stays on a server you own.
@@ -548,66 +533,6 @@ export const Landing = () => {
                   </ul>
                 </div>
               </Reveal>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-16 sm:py-24" aria-labelledby="demo-heading">
-          <div className="container-page">
-            <div className="mx-auto mb-12 max-w-2xl text-center">
-              <Reveal mode="fade">
-                <Kicker text="04 · Theme" centered />
-              </Reveal>
-              <Reveal delay={60}>
-                <h2 id="demo-heading" className="mt-4 font-display text-h1 text-foreground">
-                  <span className="text-display-accent">Dark mode</span>, everywhere
-                </h2>
-              </Reveal>
-              <Reveal delay={120}>
-                <p className="mx-auto mt-4 max-w-[62ch] text-body-lg text-muted">
-                  The toggle in the header switches the whole app — this page included, instantly. The card below is a piece of the real dashboard.
-                </p>
-              </Reveal>
-            </div>
-
-            <div className="mx-auto max-w-2xl">
-              <Card className="shadow-xl">
-                <CardContent className="p-8">
-                  <div className="mb-6 flex items-center justify-between gap-4">
-                    <h3 className="text-h3 text-foreground">Theme</h3>
-                    <Button
-                      variant="outline"
-                      onClick={toggleDarkMode}
-                      aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-                      className="min-w-36"
-                    >
-                      {darkMode ? (
-                        <><Sun className="h-4 w-4" /> Light mode</>
-                      ) : (
-                        <><Moon className="h-4 w-4" /> Dark mode</>
-                      )}
-                    </Button>
-                  </div>
-
-                  {/* Detail crop (§2.8): one transaction row + the budget bar, not a second hero. */}
-                  <div className="rounded-xl border border-border bg-background p-5" aria-hidden="true">
-                    <p className="text-caption text-muted">Recent transaction</p>
-                    <div className="mt-2 flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2.5">
-                      <span className="text-body-sm font-medium text-foreground">Salary — December</span>
-                      <span className="text-body-sm text-mono text-success-foreground">+₹52,000.00</span>
-                    </div>
-                    <div className="mt-5 border-t border-border pt-5">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-caption font-medium">Monthly budget</span>
-                        <span className="text-caption text-muted">54% of ₹35,000.00</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-light">
-                        <div className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-300" style={{ transform: 'scaleX(0.54)' }} />
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
           </div>
         </section>
