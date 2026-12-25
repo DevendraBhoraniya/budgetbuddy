@@ -7,10 +7,8 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { authService } from '@/services/auth.service';
+import { authService, UnsyncedChangesError } from '@/services/auth.service';
 import { StatusBanner } from '@/components/data-display/status-banner';
-import { applyTheme, type ThemePreference } from '@/lib/theme';
-import { useTheme } from '@/hooks/useTheme';
 import { avatarUrl } from '@/utils/user';
 import type { Currency } from '@/types';
 
@@ -24,7 +22,6 @@ export const Settings = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
-  const { preference } = useTheme();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -107,12 +104,6 @@ export const Settings = () => {
     }
   };
 
-  const themeOptions: Array<{ value: ThemePreference; label: string }> = [
-    { value: 'light', label: 'Light' },
-    { value: 'dark', label: 'Dark' },
-    { value: 'system', label: 'System' },
-  ];
-
   return (
     <div className="space-y-6">
       <div>
@@ -193,33 +184,6 @@ export const Settings = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Appearance</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-body text-muted">Theme</span>
-            <div className="flex gap-1" role="radiogroup" aria-label="Theme">
-              {themeOptions.map((option) => (
-                <Button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={preference === option.value}
-                  size="sm"
-                  variant={preference === option.value ? 'default' : 'outline'}
-                  onClick={() => applyTheme(option.value)}
-                >
-                  {option.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <p className="text-body-sm text-muted">System follows your device appearance. The theme applies everywhere, including the landing page.</p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <CardTitle>Password</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -253,7 +217,23 @@ export const Settings = () => {
             <span className="text-body text-muted">Role</span>
             <span className="text-body font-medium capitalize">{user.role}</span>
           </div>
-          <Button variant="destructive" onClick={() => logout()} className="w-full">
+          <Button
+            variant="destructive"
+            onClick={async () => {
+              try {
+                await logout();
+              } catch (err) {
+                if (err instanceof UnsyncedChangesError) {
+                  if (window.confirm(err.message)) {
+                    await logout(true);
+                  }
+                  return;
+                }
+                throw err;
+              }
+            }}
+            className="w-full"
+          >
             Logout
           </Button>
         </CardContent>

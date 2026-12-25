@@ -99,6 +99,9 @@ export const transactionService = {
   },
 
   create: async (userId: string, input: TransactionInput): Promise<Transaction> => {
+    if (!Number.isFinite(input.amount) || input.amount <= 0) {
+      throw new Error('Amount must be greater than 0');
+    }
     const categoryName = await resolveCategoryName(userId, input.categoryId, input.type, input.categoryName);
     const data = buildTransactionData(userId, input, categoryName);
 
@@ -113,6 +116,9 @@ export const transactionService = {
   },
 
   update: async (id: string, updates: Partial<TransactionInput>): Promise<Transaction> => {
+    if (updates.amount !== undefined && (!Number.isFinite(updates.amount) || updates.amount <= 0)) {
+      throw new Error('Amount must be greater than 0');
+    }
     if (!isOnline() || id.startsWith('temp-')) {
       await syncService.addToOutbox('update', 'transactions', { id, ...updates });
       return { ...updates, id, updatedAt: nowISO() } as unknown as Transaction;

@@ -8,7 +8,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<User>;
   signup: (email: string, password: string, fullName: string, currency?: Currency) => Promise<User>;
   refreshUser: () => Promise<User | null>;
-  logout: () => Promise<void>;
+  logout: (force?: boolean) => Promise<void>;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
@@ -63,8 +63,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return currentUser;
   }, []);
 
-  const logout = useCallback(async () => {
-    await authService.logout();
+  const logout = useCallback(async (force = false) => {
+    await authService.logout(force);
     setUser(null);
   }, []);
 

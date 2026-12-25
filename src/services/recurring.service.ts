@@ -167,10 +167,10 @@ export const recurringService = {
 
   delete: async (userId: string, id: string): Promise<void> => {
     await pb.collection('transactions').getFirstListItem(
-      `id = '${id}' && userId = '${userId}' && deletedAt = ''`
+      pb.filter("id = {:id} && userId = {:userId} && deletedAt = ''", { id, userId })
     );
     const instances = await pb.collection('transactions').getFullList({
-      filter: `parentTransactionId = '${id}' && userId = '${userId}' && deletedAt = ''`,
+      filter: pb.filter("parentTransactionId = {:id} && userId = {:userId} && deletedAt = ''", { id, userId }),
     });
     const deletedAt = new Date().toISOString();
     await Promise.all(

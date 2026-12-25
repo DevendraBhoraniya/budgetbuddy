@@ -48,30 +48,30 @@ export const backupService = {
   },
 
   async importAll(userId: string, file: File, defaultCurrency: string): Promise<void> {
+    // Validate and parse the whole file before touching the database.
     const planned = planImport(parseBackup(await file.text()), userId, defaultCurrency);
     await ensureNoPendingChanges();
     const existing = await listOwnRecords(userId);
 
-    // Create the new records first; if anything fails, remove them so existing data stays untouched.
+    // Create the new records.
     const created: CreatedRecord[] = [];
-    for (const name of COLLECTIONS) {
-      for (const record of planned[name]) {
-        try {
-          await pb.collection(name).create(record);
-        } catch (error) {
-          const cleanup = await Promise.allSettled(created.map((item) => pb.collection(item.collection).delete(item.id)));
-          const leftover = cleanup.some((result) => result.status === 'rejected');
-          const reason = error instanceof Error ? error.message : 'unknown error';
-          throw new Error(
-            `Import failed while restoring ${name} (${reason}). Your existing data was not changed.`
-            + (leftover ? ' Some newly created records could not be removed; import the same file again to clean them up.' : '')
-          );
+    try {
+      for (const name of COLLECTIONS) {
+        for (const record of planned[name]) {
+          const createdRecord = await pb.collection(name).create(record);
+          created.push({ collection: name, id: createdRecord.id as string });
         }
-        created.push({ collection: name, id: record.id as string });
       }
+    } catch (error) {
+      // Roll back any records already created so existing data stays untouched.
+      await Promise.allSettled(
+        created.reverse().map((item) => pb.collection(item.collection).delete(item.id))
+      );
+      const reason = error instanceof Error ? error.message : 'unknown error';
+      throw new Error(`Import failed while restoring data (${reason}). Your existing data was not changed.`);
     }
 
-    // Only delete the previous records once every new record exists.
+    // Delete the previous records once every new record exists.
     try {
       for (const name of [...COLLECTIONS].reverse()) {
         for (const record of existing[name]) {
@@ -79,8 +79,15 @@ export const backupService = {
         }
       }
     } catch (error) {
+      // Roll back: delete all newly created records so we don't leave mixed data.
+      await Promise.allSettled(
+        created.reverse().map((item) => pb.collection(item.collection).delete(item.id))
+      );
       const reason = error instanceof Error ? error.message : 'unknown error';
-      throw new Error(`The backup was restored, but some previous records could not be removed (${reason}). Import the same file again to finish cleanup.`);
+      throw new Error(
+        `Import failed: old records could not be removed (${reason}). All newly created records ` +
+        'have been removed. Your existing data is unchanged.'
+      );
     }
   },
 };

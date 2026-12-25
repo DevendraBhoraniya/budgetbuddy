@@ -17,8 +17,8 @@ const QUERY_KEY_MAP: Record<CollectionName, string[]> = {
   transactions: ['transactions'],
   categories: ['categories'],
   budgets: ['budgets'],
-  savings_goals: ['savingsGoals'],
-  bill_reminders: ['billReminders'],
+  savings_goals: ['savings_goals'],
+  bill_reminders: ['bill_reminders'],
 };
 
 export const useRealtime = () => {

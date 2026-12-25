@@ -5,6 +5,7 @@ import { queryClient } from '@/lib/query';
 import { mapUser } from '@/utils/user';
 import { clearApiCache } from '@/utils/cache';
 import { clearOfflineData } from '@/lib/db';
+import { syncService } from './sync.service';
 
 const SESSION_KEY = 'bb_session';
 
@@ -17,6 +18,15 @@ const clearSession = () => {
   localStorage.removeItem(SESSION_KEY);
   pb.authStore.clear();
 };
+
+export class UnsyncedChangesError extends Error {
+  readonly count: number;
+  constructor(count: number) {
+    super(`You have ${count} unsynced changes. Log out and discard them?`);
+    this.name = 'UnsyncedChangesError';
+    this.count = count;
+  }
+}
 
 const persistSession = (user: User) => {
   const session: SessionData = { user, token: pb.authStore.token || '' };
@@ -82,8 +92,18 @@ export const authService = {
     return user;
   },
 
-  async logout(): Promise<void> {
+  async logout(force = false): Promise<void> {
     try {
+      // Wait for any in-flight sync to finish, then process pending outbox items.
+      await syncService.processOutbox();
+
+      if (!force) {
+        const pending = await syncService.getPendingCount();
+        if (pending > 0) {
+          throw new UnsyncedChangesError(pending);
+        }
+      }
+
       await clearOfflineData();
     } finally {
       clearSession();

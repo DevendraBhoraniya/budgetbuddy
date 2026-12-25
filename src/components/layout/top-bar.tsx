@@ -8,18 +8,13 @@ import {
   User,
   RefreshCw,
   ChevronRight,
-  Moon,
-  Sun,
 } from '@/components/ui/icon';
-import { toggleTheme } from '@/lib/theme';
-import { useTheme } from '@/hooks/useTheme';
 import { avatarUrl } from '@/utils/user';
 
 export const TopBar = () => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { user, logout } = useAuth();
   const { navigate } = useNavigation();
-  const { resolved } = useTheme();
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center border-b border-border bg-background/80 px-3 backdrop-blur-sm lg:px-4 shrink-0">
@@ -41,16 +36,9 @@ export const TopBar = () => {
             <DropdownMenuLabel className="px-2 py-1.5">Account</DropdownMenuLabel>
             <DropdownMenuItem className="flex items-center gap-2 px-2 py-1.5" onClick={() => navigate('/settings')}>Settings</DropdownMenuItem>
             <DropdownMenuSeparator className="my-1" />
-            <DropdownMenuItem className="text-error flex items-center gap-2 px-2 py-1.5" onClick={logout}>Sign out</DropdownMenuItem>
+            <DropdownMenuItem className="text-error flex items-center gap-2 px-2 py-1.5" onClick={() => logout()}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <button
-          onClick={() => toggleTheme()}
-          className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-muted"
-          aria-label={resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          {resolved === 'dark' ? <Sun className="h-4 w-4 flex-shrink-0" /> : <Moon className="h-4 w-4 flex-shrink-0" />}
-        </button>
         <button
           onClick={() => window.location.reload()}
           className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-muted"
