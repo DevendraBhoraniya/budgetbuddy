@@ -16,7 +16,7 @@ const mapRecord = (record: RecordModel): SavingsGoal => ({
 export const savingsGoalService = {
   getAll: async (userId: string): Promise<SavingsGoal[]> => {
     const records = await pb.collection('savings_goals').getFullList({
-      filter: `userId = '${userId}'`,
+      filter: pb.filter('userId = {:userId}', { userId }),
       sort: 'targetDate',
     });
     return records.map(mapRecord);

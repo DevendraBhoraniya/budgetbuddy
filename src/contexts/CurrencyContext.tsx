@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
 import { convertAmount, currencyLib } from '@/lib/currency';
+import { pb } from '@/lib/pocketbase';
 import { queryClient } from '@/lib/query';
 import type { Currency } from '@/types';
 
@@ -46,7 +47,16 @@ export const CurrencyProvider = ({ children, initialCurrency = 'INR' }: { childr
 
   const setCurrency = useCallback(async (newCurrency: Currency) => {
     setCurrencyState(newCurrency);
-    await queryClient.invalidateQueries();
+    const userId = pb.authStore.isValid ? pb.authStore.record?.id : undefined;
+    const keys = userId
+      ? [
+          ['transactions', userId],
+          ['budgets', userId],
+          ['savings_goals', userId],
+          ['bill_reminders', userId],
+        ]
+      : [['transactions'], ['budgets'], ['savings_goals'], ['bill_reminders']];
+    await Promise.all(keys.map((k) => queryClient.invalidateQueries({ queryKey: k })));
   }, []);
 
   const convert = useCallback(

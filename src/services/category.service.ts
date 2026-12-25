@@ -15,7 +15,7 @@ const mapRecord = (record: RecordModel): Category => ({
 export const categoryService = {
   getAll: async (userId: string): Promise<Category[]> => {
     const records = await pb.collection('categories').getFullList({
-      filter: `userId = '${userId}'`,
+      filter: pb.filter('userId = {:userId}', { userId }),
       sort: 'name',
     });
     return records.map(mapRecord);

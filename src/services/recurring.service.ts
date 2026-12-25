@@ -54,7 +54,7 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
   ).map(mapTransactionRecord);
   // Soft-deleted instances in the generation window count as existing so deleted occurrences are not recreated.
   const instances = await pb.collection('transactions').getFullList({
-    filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart}", { userId, windowStart }),
+    filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart} && date <= {:today}", { userId, windowStart, today }),
     fields: 'id,parentTransactionId,date',
   });
   const existingByTemplate = new Map<string, Set<string>>();

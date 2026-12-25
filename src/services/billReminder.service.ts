@@ -17,7 +17,7 @@ const mapRecord = (record: RecordModel): BillReminder => ({
 export const billReminderService = {
   getAll: async (userId: string): Promise<BillReminder[]> => {
     const records = await pb.collection('bill_reminders').getFullList({
-      filter: `userId = '${userId}'`,
+      filter: pb.filter('userId = {:userId}', { userId }),
       sort: 'dueDate',
     });
     return records.map(mapRecord);

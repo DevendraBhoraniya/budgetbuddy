@@ -16,7 +16,7 @@ const mapRecord = (record: RecordModel): Budget => ({
 export const budgetService = {
   getAll: async (userId: string): Promise<Budget[]> => {
     const records = await pb.collection('budgets').getFullList({
-      filter: `userId = '${userId}'`,
+      filter: pb.filter('userId = {:userId}', { userId }),
       sort: '-month',
     });
     return records.map(mapRecord);

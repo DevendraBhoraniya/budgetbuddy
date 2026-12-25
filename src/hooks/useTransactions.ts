@@ -59,6 +59,7 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
         ...old,
         items: [created, ...old.items],
         totalItems: old.totalItems + 1,
+        totalPages: Math.ceil((old.totalItems + 1) / (perPage ?? 20)),
       }));
     },
     onSettled: invalidate,

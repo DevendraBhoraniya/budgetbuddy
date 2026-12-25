@@ -7,8 +7,3 @@ if (!pocketbaseUrl) {
 }
 
 export const pb = new PocketBase(pocketbaseUrl);
-
-// The SDK auto-cancels any in-flight request sharing method + path, which aborts
-// legitimate concurrent reads and double-submitted auth requests. TanStack Query
-// and the forms handle request lifecycles themselves.
-pb.autoCancellation(false);
