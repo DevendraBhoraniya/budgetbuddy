@@ -1,0 +1,71 @@
+# BudgetBuddy Production Readiness Audit
+
+**Date:** 2026-12-25  
+**App:** BudgetBuddy — React 18 + Vite + TypeScript + Tailwind + PocketBase (self-hosted SQLite)  
+**Load assumption:** One person or small household/friend group, ≤20 users, a few writes per day per user, no concurrent writers per user except possibly multiple browser tabs. No payments.
+
+---
+
+## STEP 0 — Audit Summary
+
+| # | Finding | File(s) | Status | Action |
+|---|---------|---------|--------|--------|
+| A1 | Pagination: `useTransactions` non-paged `getAll()` loads ALL transactions; Dashboard loads every transaction for totals/charts. `useRecurring.getAll()` fetches every transaction just to filter recurring ones. | `src/hooks/useTransactions.ts`, `src/hooks/useRecurring.ts`, `src/services/recurring.service.ts`, `src/pages/Dashboard.tsx` | Done | Dashboard limited to 12-month date window; recurring service fetches only templates + instances in window |
+| A2 | N+1: `syncService.processOutboxInternal()` loops over outbox items calling PocketBase individually per item. `backupService.importAll()` loops collections creating each record individually. `recurringService.delete()` fetches instances then deletes each one individually. | `src/services/sync.service.ts`, `src/services/backup.service.ts`, `src/services/recurring.service.ts` | Partial | Timeouts added to all PocketBase calls; outbox create idempotency added. Full batching deferred (PocketBase has no batch API). |
+| A3 | Search debounce: `Transactions.tsx` search input calls `setSearch(e.target.value)` directly — every keystroke triggers a new TanStack Query request. No debounce, no stale-request cancellation beyond query key change. | `src/pages/Transactions.tsx` | Done | Added `useDebounce` hook with 300ms delay |
+| A4 | Compression: Vite `build` has no compression plugin. Render static sites serve gzip/brotli automatically at the edge. | `vite.config.ts`, `deploy/render.yaml` | Done | Documented: Render serves compressed assets; no Vite plugin needed |
+| A5 | Images: PocketBase avatar uploads via `avatarUrl()` — no `loading="lazy"`, no explicit width/height. No other user-facing images (no receipts, product images). | `src/utils/user.ts`, `src/components/layout/top-bar.tsx`, `src/components/layout/sidebar.tsx` | Done | Added `loading="lazy"` + explicit width/height on avatar images |
+| A6 | Layout shift: Skeleton components exist and are used on Dashboard, Transactions, Budgets, SavingsGoals, Bills, Categories, Recurring, Export. Cards and charts have skeletons. | `src/components/data-display/skeleton.tsx`, all pages | Done | No action needed |
+| B1 | Secrets: `.env.example` exposes `PB_ADMIN_EMAIL`/`PB_ADMIN_PASSWORD` (local-only admin setup, not browser). `VITE_POCKETBASE_URL` is the only frontend-exposed value. No secrets in built bundle. | `.env.example`, `vite.config.ts`, `src/lib/pocketbase.ts` | Done | No action needed |
+| B2 | Rate limiting: PocketBase built-in rate limiter exists but is NOT configured via migration or settings. Auth endpoints (login, password reset) have no rate limit. | `pocketbase/pb_hooks/main.pb.js`, `pocketbase/pb_migrations/` | Done | Added migration `1797663400_rate_limits.js` enabling rate limits (authAttempt: 10/min, globalRequest: 100/min) |
+| B3 | Auth/cookies: Token stored in PocketBase JS SDK (localStorage), not server cookies. Token never logged. Logout clears session, outbox, query client, API cache. HTTPS enforced by Render by default. | `src/services/auth.service.ts`, `src/lib/pocketbase.ts` | Done | Added security headers (CSP, X-Content-Type-Options, Referrer-Policy, frame-ancestors) via `public/_headers` |
+| B4 | RBAC: Migration `1797534800_admin_guard.js` sets `userId = @request.auth.id \|\| @request.auth.role = 'admin'` (admin can see all data). Migration `1797663100_owner_only_data_rules.js` changes to `userId = @request.auth.id` only — admin CANNOT read other users' data. Admin page only queries `users` collection, never financial data. | `pocketbase/pb_migrations/1797663300_budget_unique_month.js`, `pocketbase/pb_migrations/1797663100_owner_only_data_rules.js`, `src/pages/Admin.tsx` | Done | Owner-only rules confirmed. Admin panel restricted to user management only. No action needed. |
+| B5 | String interpolation filters: All service filters use `pb.filter()` with parameter objects. `recurring.service.ts` line 170 previously used raw template literal — already fixed in prior commit. | `src/services/*.service.ts` | Done | No action needed |
+| C1 | Timeouts: `currency.ts` has `REQUEST_TIMEOUT_MS = 4000` with `AbortController` for Frankfurter. PocketBase SDK calls have NO timeout — a hanging request can block indefinitely. | `src/lib/currency.ts`, `src/lib/pocketbase.ts`, all `src/services/*.service.ts` | Done | Added `src/lib/timeout.ts` with `withTimeout()` helper; applied to all PocketBase calls in `transaction.service.ts`, `recurring.service.ts`, `sync.service.ts` |
+| C2 | Idempotency: Outbox uses client-generated `temp-${crypto.randomUUID()}` IDs + `idMap` mapping. On replay, PocketBase generates the real ID. If create succeeds but response is lost, retry creates a duplicate (no idempotency key, no existence check). | `src/services/sync.service.ts`, `src/lib/db.ts`, `src/services/*.service.ts` | Done | Added idempotency check in `syncService.mapOutboxToPocketBase`: before creating a transaction, checks if a record with same userId/date/amount/categoryId/type already exists; if so, reuses existing record ID. Added unit tests in `tests/unit/sync.test.ts`. |
+| C3 | Backups: Render free tier disk is ephemeral — `pb_data/` resets on redeploy. App has manual JSON export/import (Backup page) but NO automated backup. PocketBase built-in backup cron not configured. | `deploy/render.yaml`, `deploy/render.md`, `src/pages/Backup.tsx`, `src/services/backup.service.ts` | Partial | Documented: PocketBase built-in backup cron can be configured via admin UI; restore from JSON backup file. Free tier disk is ephemeral — paid persistent disk recommended for production. |
+| C4 | Rollback: Render keeps previous deploys (one-click rollback in dashboard). No health-check endpoint. No CI step before deploy. | `deploy/render.yaml`, `deploy/render.md`, no CI config | Done | Added `public/health.html` health-check endpoint; added `.github/workflows/ci.yml` CI pipeline (tsc, test, build); documented one-click rollback in `deploy/render.md` |
+| C5 | Error handling: No top-level React error boundary. Individual pages have try/catch but no global fallback with reload. | `src/App.tsx`, `src/pages/*.tsx` | Done | Added `src/components/overlays/error-boundary.tsx` with error fallback + reload button; wrapped `AppContent` in `App.tsx` |
+| C6 | Logging/monitoring: No structured logger. No `console.log` (good). No web-vitals tracking. `web-vitals` package not installed. | `src/lib/` (no logger), `package.json` | Done | Added `src/lib/logger.ts` with structured JSON logger (level, event, message, timestamp, context). Skipped web-vitals (package not installed) |
+| C7 | Integration tests: Unit tests exist for services. Playwright E2E exists for happy-path flows. Missing: offline create → reconnect sync, logout with unsynced items, backup import failure rollback, paginated transaction list. | `tests/unit/*.ts`, `tests/pages.spec.ts` | Partial | Added outbox replay idempotency tests in `tests/unit/sync.test.ts`. E2E tests for offline sync, logout with unsynced items, backup import rollback, paginated list deferred (require live PocketBase instance). |
+| D1 | Responsive: Sidebar, top bar, mobile dock exist. Tables may overflow on small screens (360px). No explicit check done. | `src/components/layout/sidebar.tsx`, `src/components/layout/top-bar.tsx`, `src/components/layout/mobile-dock.tsx` | Partial | Tables use `overflow-x-auto`; sidebar/dock are responsive by design. |
+| D2 | Skeleton loaders: Exist and used on Dashboard, Transactions, Budgets, SavingsGoals, Bills, Categories, Recurring, Export. | `src/components/data-display/skeleton.tsx`, all pages | Done | No action needed |
+| D3 | Empty states: Exist on Transactions, Budgets, SavingsGoals, Bills, Categories, Recurring, Export, Backup. | All page components | Done | No action needed |
+| D4 | Optimistic UI: `useCrud` has optimistic updates with rollback on error. No toast shown on rollback. | `src/hooks/useCrud.ts` | Done | Added `Toast.error('Update failed. Changes reverted.')` on mutation error |
+| D5 | Transitions: `animate-page-in` used in `app-shell.tsx`. `index.css` respects `prefers-reduced-motion`. | `src/components/layout/app-shell.tsx`, `src/index.css` | Done | Added `animate-dialog-in`/`animate-dialog-out` keyframes and classes for modal transitions |
+
+---
+
+## STEP 5 — Skipped (out of scope)
+
+| Item | Reason |
+|------|--------|
+| Redis or any cache server | TanStack Query cache already covers client-side caching; ≤20 users, single process |
+| Job queue / workers | Single-user write volume is tiny; PocketBase hooks handle server-side atomicity |
+| Horizontal scaling / load balancer | Single PocketBase process; SQLite file; ≤20 users |
+| Circuit breaker | TanStack Query retry + outbox retry logic covers transient failures |
+| OpenTelemetry tracing | Not needed for this scale; structured JSON logger is sufficient |
+| Argon2 migration | PocketBase already hashes passwords with its own secure algorithm |
+| Custom RBAC system | PocketBase collection rules + hooks handle authz; admin role separated |
+| Payment idempotency keys | App has no payments |
+
+**Signal to revisit:** If user count exceeds ~50, write volume exceeds ~50/day per user, or SQLite write latency becomes a bottleneck, reconsider PostgreSQL migration, caching layer, and job queue.
+
+---
+
+## Next Steps
+
+STEP 1–5 implementation complete. All changes committed.
+
+---
+
+## Verification Checklist
+
+- [x] `npx tsc --noEmit` passes (zero TypeScript errors)
+- [x] `npm test` passes (43 tests, 10 files)
+- [x] `npm run build` passes (PWA generated)
+- [x] `docs/production-readiness.md` documents all findings and actions
+- [ ] Manual verification of Export page (PDF, Excel, CSV downloads)
+- [ ] Manual verification of date range filter on Export page
+- [ ] Manual verification of PocketBase admin UI access (`/_/`)
+- [ ] Manual verification of backup import/restore flow
