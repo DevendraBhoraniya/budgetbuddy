@@ -9,5 +9,8 @@ export const useExport = () => {
   const exportToExcel = useCallback((transactions: Transaction[], filename?: string) =>
     exportService.exportTransactionsToExcel(transactions, filename), []);
 
-  return { exportToCSV, exportToExcel };
+  const exportToPDF = useCallback((transactions: Transaction[], filename?: string, options?: { from?: string; to?: string; currency?: string }) =>
+    exportService.exportTransactionsToPDF(transactions, filename, options), []);
+
+  return { exportToCSV, exportToExcel, exportToPDF };
 };
