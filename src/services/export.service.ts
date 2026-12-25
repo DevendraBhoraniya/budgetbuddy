@@ -1,5 +1,6 @@
 import { Transaction } from '../types';
 import { downloadBlob } from '@/utils/download';
+import { formatCurrency } from '@/utils/formatters';
 
 // Load the spreadsheet library on demand so it stays out of the initial bundle.
 const loadXlsx = () => import('xlsx');
@@ -15,6 +16,40 @@ try {
 } catch {
   // Fonts may not be available; PDF export will show an error when used.
 }
+
+/**
+ * Format a date string (YYYY-MM-DD) as "24 Dec 2026".
+ */
+export const formatDateDisplay = (date: string): string => {
+  const d = new Date(`${date}T00:00:00`);
+  const day = d.getDate().toString().padStart(2, '0');
+  const month = d.toLocaleString('en-US', { month: 'short' });
+  const year = d.getFullYear();
+  return `${day} ${month} ${year}`;
+};
+
+/**
+ * Sanitise text so characters that the font can't render are replaced with "?".
+ * pdfmake's default font (Roboto via vfs_fonts) supports Latin-1 and some
+ * extended Latin, but not emoji or many non-Latin scripts. Unsupported
+ * glyphs render as boxes (tofu).
+ */
+export const sanitizeText = (text: string): string => {
+  let result = '';
+  for (const ch of text) {
+    const code = ch.codePointAt(0);
+    if (
+      (code! >= 0x20 && code! <= 0x7e) ||
+      (code! >= 0xa0 && code! <= 0x24f) ||
+      (code! >= 0x1e00 && code! <= 0x1eff)
+    ) {
+      result += ch;
+    } else {
+      result += '?';
+    }
+  }
+  return result;
+};
 
 const toRows = (transactions: Transaction[]) =>
   transactions.map((t) => ({
@@ -54,24 +89,39 @@ export const exportService = {
     const balance = income + expense;
 
     const dateLabel = options?.from || options?.to
-      ? `Period: ${options.from ?? 'start'} → ${options.to ?? 'end'}`
+      ? `${options.from} to ${options.to}`
       : 'All transactions';
 
-    // Table data
+    // Determine if we need to show the currency column (mixed currencies)
+    const currencies = new Set(transactions.map((t) => t.currency));
+    const showCurrency = currencies.size > 1;
+
+    // Build table rows
     const tableBody: (string | number)[][] = [
-      ['Date', 'Type', 'Amount', 'Currency', 'Category', 'Payment Method', 'Note'],
+      ['Date', 'Type', 'Amount', ...(showCurrency ? ['Currency'] : []), 'Category', 'Payment Method', 'Note'],
     ];
     for (const t of transactions) {
-      tableBody.push([
-        t.date,
-        t.type,
-        `${t.amount.toFixed(2)}`,
-        t.currency,
-        t.categoryName,
-        t.paymentMethod,
-        t.note ?? '',
-      ]);
+      const amountText = formatCurrency(t.amount, t.currency);
+      const row: (string | number)[] = [
+        formatDateDisplay(t.date),
+        t.type.charAt(0).toUpperCase() + t.type.slice(1),
+        amountText,
+      ];
+      if (showCurrency) row.push(t.currency);
+      row.push(sanitizeText(t.categoryName), sanitizeText(t.paymentMethod), sanitizeText(t.note ?? ''));
+      tableBody.push(row);
     }
+
+    // Add totals row
+    tableBody.push([
+      'Total',
+      '',
+      formatCurrency(balance, 'INR'),
+      ...(showCurrency ? [''] : []),
+      '',
+      '',
+      '',
+    ]);
 
     const docDefinition: any = {
       pageSize: 'A4',
@@ -79,54 +129,60 @@ export const exportService = {
       header: {
         columns: [
           {
-            text: 'BudgetBuddy — Transaction Export',
+            text: 'BudgetBuddy - Transaction Export',
             fontSize: 18,
             bold: true,
             color: '#104528',
-            margin: [0, 0, 0, 10],
-          },
-          {
-            text: dateLabel,
-            fontSize: 10,
-            color: '#666666',
-            margin: [0, 0, 0, 5],
-          },
-          {
-            text: `Generated: ${new Date().toLocaleDateString()}`,
-            fontSize: 9,
-            color: '#666666',
-            margin: [0, 0, 0, 15],
+            margin: [0, 0, 0, 4],
           },
         ],
       },
       content: [
+        // Period line
+        {
+          text: dateLabel,
+          fontSize: 10,
+          color: '#666666',
+          margin: [0, 0, 0, 8],
+        },
+        // Generated + transaction count line
+        {
+          text: `Generated: ${new Date().toLocaleDateString()}   |   Transactions: ${transactions.length}`,
+          fontSize: 9,
+          color: '#666666',
+          margin: [0, 0, 0, 16],
+        },
+        // Summary cards
         {
           columns: [
             {
-              text: `Income: ${income.toFixed(2)}`,
-              fontSize: 10,
-              bold: true,
-              color: '#22c55e',
+              columns: [
+                { text: 'Income', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
+                { text: formatCurrency(Math.abs(income), 'INR'), fontSize: 14, bold: true, color: '#22c55e' },
+              ],
+              width: '33%',
             },
             {
-              text: `Expense: ${Math.abs(expense).toFixed(2)}`,
-              fontSize: 10,
-              bold: true,
-              color: '#dc2626',
+              columns: [
+                { text: 'Expense', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
+                { text: formatCurrency(Math.abs(expense), 'INR'), fontSize: 14, bold: true, color: '#dc2626' },
+              ],
+              width: '33%',
             },
             {
-              text: `Balance: ${balance.toFixed(2)}`,
-              fontSize: 10,
-              bold: true,
-              color: '#104528',
+              columns: [
+                { text: 'Net Balance', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
+                { text: formatCurrency(balance, 'INR'), fontSize: 14, bold: true, color: balance >= 0 ? '#104528' : '#dc2626' },
+              ],
+              width: '34%',
             },
           ],
-          gap: 10,
+          columnGap: 10,
           margin: [0, 0, 0, 20],
         },
         transactions.length === 0
           ? {
-              text: 'No transactions in the selected range.',
+              text: 'No transactions for this period.',
               fontSize: 11,
               color: '#999999',
               alignment: 'center',
@@ -135,7 +191,7 @@ export const exportService = {
           : {
               table: {
                 headerRows: 1,
-                widths: [20, 15, 20, 15, 30, 25, '*'],
+                widths: ['14%', '10%', '15%', ...(showCurrency ? ['8%'] : []), '17%', '14%', '*'],
                 body: tableBody,
               },
               layout: {
@@ -149,7 +205,22 @@ export const exportService = {
               fontSize: 8,
             },
       ],
-      footer: (currentPage: any, pageCount: any) => `Page ${currentPage} of ${pageCount}`,
+      footer: (currentPage: any, pageCount: any) => [
+        {
+          text: 'BudgetBuddy',
+          fontSize: 8,
+          color: '#999999',
+          alignment: 'left',
+          margin: [40, 0, 0, 0],
+        },
+        {
+          text: `Page ${currentPage} of ${pageCount}`,
+          fontSize: 8,
+          color: '#999999',
+          alignment: 'right',
+          margin: [0, 0, 40, 0],
+        },
+      ],
     };
 
     const pdfDoc = pdfMake.createPdf(docDefinition);
