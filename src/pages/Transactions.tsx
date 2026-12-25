@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useDebounce } from '@/hooks/useDebounce';
 
 const TRANSACTIONS_PER_PAGE = 20;
 
@@ -30,9 +31,10 @@ export const Transactions = () => {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
+  const debouncedSearch = useDebounce(search, 300);
   const { transactions, totalItems, totalPages, add, update, remove, restore, loading, isFetching } = useTransactions(
     user?.id ?? '',
-    { search: search.trim(), type: filterType, page, perPage: TRANSACTIONS_PER_PAGE }
+    { search: debouncedSearch.trim(), type: filterType, page, perPage: TRANSACTIONS_PER_PAGE }
   );
   const { categories } = useCategories(user?.id ?? '');
 

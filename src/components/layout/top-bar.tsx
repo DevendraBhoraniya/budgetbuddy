@@ -24,7 +24,7 @@ export const TopBar = () => {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex items-center gap-2 px-2 md:px-3 py-1.5">
               {user && avatarUrl(user) ? (
-                <img src={avatarUrl(user) ?? undefined} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+                <img src={avatarUrl(user) ?? undefined} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" width="24" height="24" loading="lazy" />
               ) : (
                 <User className="h-4 w-4 flex-shrink-0" />
               )}

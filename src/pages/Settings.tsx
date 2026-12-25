@@ -118,7 +118,7 @@ export const Settings = () => {
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
             {avatarUrl(user) ? (
-              <img src={avatarUrl(user) ?? undefined} alt="" className="h-12 w-12 rounded-full object-cover" />
+              <img src={avatarUrl(user) ?? undefined} alt="" className="h-12 w-12 rounded-full object-cover" width="48" height="48" loading="lazy" />
             ) : (
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-h3 text-primary">
                 {user.fullName.charAt(0).toUpperCase() || '?'}

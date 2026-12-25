@@ -11,8 +11,10 @@ const CREATE_CONCURRENCY = 6;
 const dateOnly = (date: string): string => date.slice(0, 10);
 
 const fetchUserTransactions = async (userId: string): Promise<Transaction[]> => {
+  // Only fetch recurring templates, not every transaction. Instances are fetched
+  // separately in generateInstancesForUser within a bounded date window.
   const records = await pb.collection('transactions').getFullList({
-    filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
+    filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
     sort: 'date',
   });
   return records.map(mapTransactionRecord);
@@ -125,7 +127,21 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
 };
 
 export const recurringService = {
-  getAll: async (userId: string): Promise<Transaction[]> => fetchUserTransactions(userId),
+  getAll: async (userId: string): Promise<Transaction[]> => {
+    const today = todayISO();
+    const windowStart = addDays(today, -CATCHUP_DAYS);
+    const windowEnd = addDays(today, CATCHUP_DAYS);
+    const [templates, instances] = await Promise.all([
+      pb.collection('transactions').getFullList({
+        filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
+        sort: 'date',
+      }),
+      pb.collection('transactions').getFullList({
+        filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart} && date <= {:windowEnd}", { userId, windowStart, windowEnd }),
+      }),
+    ]);
+    return [...templates.map(mapTransactionRecord), ...instances.map(mapTransactionRecord)];
+  },
 
   create: async (userId: string, input: {
     type: 'income' | 'expense';
