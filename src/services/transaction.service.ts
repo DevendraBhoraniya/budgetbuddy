@@ -3,8 +3,11 @@ import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
 import { mapTransactionRecord } from '@/utils/transaction';
+import { withTimeout } from '@/lib/timeout';
 
 const nowISO = (): string => new Date().toISOString();
+
+const REQUEST_TIMEOUT_MS = 15000;
 
 const resolveCategoryName = async (
   userId: string,
@@ -13,7 +16,7 @@ const resolveCategoryName = async (
   fallbackName?: string
 ): Promise<string> => {
   if (!isOnline()) return fallbackName ?? '';
-  const category = await pb.collection('categories').getOne(categoryId);
+  const category = await withTimeout(pb.collection('categories').getOne(categoryId), REQUEST_TIMEOUT_MS);
   if (category.userId !== userId || category.type !== type) {
     throw new Error('Selected category does not match this transaction type. Please choose another category.');
   }
@@ -82,15 +85,16 @@ export const transactionService = {
   getAll: async (userId: string, query: TransactionQuery = {}): Promise<Transaction[]> => {
     const options = buildListOptions(userId, query);
     const records = query.limit
-      ? (await pb.collection('transactions').getList(1, query.limit, options)).items
-      : await pb.collection('transactions').getFullList(options);
+      ? (await withTimeout(pb.collection('transactions').getList(1, query.limit, options), REQUEST_TIMEOUT_MS)).items
+      : await withTimeout(pb.collection('transactions').getFullList(options), REQUEST_TIMEOUT_MS);
     return records.map(mapTransactionRecord);
   },
 
   getPage: async (userId: string, query: TransactionQuery = {}): Promise<TransactionPage> => {
-    const result = await pb
-      .collection('transactions')
-      .getList(query.page ?? 1, query.perPage ?? 20, buildListOptions(userId, query));
+    const result = await withTimeout(
+      pb.collection('transactions').getList(query.page ?? 1, query.perPage ?? 20, buildListOptions(userId, query)),
+      REQUEST_TIMEOUT_MS
+    );
     return {
       items: result.items.map(mapTransactionRecord),
       totalItems: result.totalItems,
@@ -111,7 +115,7 @@ export const transactionService = {
       return { ...data, id: tempId, createdAt: nowISO(), updatedAt: nowISO(), deletedAt: '' };
     }
 
-    const record = await pb.collection('transactions').create(data);
+    const record = await withTimeout(pb.collection('transactions').create(data), REQUEST_TIMEOUT_MS);
     return mapTransactionRecord(record);
   },
 
@@ -124,7 +128,7 @@ export const transactionService = {
       return { ...updates, id, updatedAt: nowISO() } as unknown as Transaction;
     }
 
-    const existing = await pb.collection('transactions').getOne(id);
+    const existing = await withTimeout(pb.collection('transactions').getOne(id), REQUEST_TIMEOUT_MS);
 
     const newAmount = updates.amount ?? existing.amount;
     const newCurrency = updates.currency ?? existing.currency;
@@ -133,12 +137,7 @@ export const transactionService = {
     const effectiveCategoryId = updates.categoryId ?? existing.categoryId;
     const categoryName =
       updates.categoryId || updates.type
-        ? await resolveCategoryName(
-            existing.userId,
-            effectiveCategoryId,
-            effectiveType,
-            updates.categoryName ?? existing.categoryName
-          )
+        ? await resolveCategoryName(existing.userId, effectiveCategoryId, effectiveType, updates.categoryName ?? existing.categoryName)
         : existing.categoryName;
 
     const updateData = {
@@ -149,7 +148,7 @@ export const transactionService = {
       currency: newCurrency,
     };
 
-    const record = await pb.collection('transactions').update(id, updateData);
+    const record = await withTimeout(pb.collection('transactions').update(id, updateData), REQUEST_TIMEOUT_MS);
     return mapTransactionRecord(record);
   },
 
@@ -159,7 +158,7 @@ export const transactionService = {
       await syncService.addToOutbox('update', 'transactions', { id, ...updateData });
       return;
     }
-    await pb.collection('transactions').update(id, updateData);
+    await withTimeout(pb.collection('transactions').update(id, updateData), REQUEST_TIMEOUT_MS);
   },
 
   delete: async (id: string): Promise<void> => {
@@ -168,6 +167,6 @@ export const transactionService = {
       await syncService.addToOutbox('update', 'transactions', { id, ...updateData });
       return;
     }
-    await pb.collection('transactions').update(id, updateData);
+    await withTimeout(pb.collection('transactions').update(id, updateData), REQUEST_TIMEOUT_MS);
   },
 };

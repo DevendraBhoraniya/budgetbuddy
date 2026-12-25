@@ -9,10 +9,12 @@ import {
   isOnline,
 } from '@/lib/db';
 import { queryClient } from '@/lib/query';
+import { withTimeout } from '@/lib/timeout';
 import type { OutboxItem } from '@/types';
 import { isPermanentSyncError } from '@/utils/sync';
 
 const MAX_ATTEMPTS = 5;
+const REQUEST_TIMEOUT_MS = 15000;
 
 interface SyncResult {
   success: boolean;
@@ -41,7 +43,34 @@ const mapOutboxToPocketBase = async (item: OutboxItem): Promise<SyncResult> => {
       case 'create': {
         const localId = typeof data.id === 'string' && data.id.startsWith('temp-') ? data.id : null;
         if (localId) delete data.id;
-        const created = await collection.create(data);
+
+        // Idempotency: if a record with the same identifying fields already exists,
+        // reuse it instead of creating a duplicate. This handles the case where a
+        // create succeeded but the response was lost (network timeout, etc.).
+        if (item.collection === 'transactions') {
+          const existing = await withTimeout(
+            pb.collection('transactions').getFullList({
+              filter: pb.filter(
+                'userId = {:userId} && date = {:date} && amount = {:amount} && categoryId = {:categoryId} && type = {:type}',
+                {
+                  userId: data.userId,
+                  date: data.date,
+                  amount: data.amount,
+                  categoryId: data.categoryId,
+                  type: data.type,
+                }
+              ),
+              limit: 1,
+            }),
+            REQUEST_TIMEOUT_MS
+          );
+          if (existing.length > 0) {
+            if (localId) await idMapSet(localId, existing[0].id);
+            return { success: true };
+          }
+        }
+
+        const created = await withTimeout(collection.create(data), REQUEST_TIMEOUT_MS);
         if (localId) await idMapSet(localId, created.id);
         break;
       }

@@ -4,19 +4,24 @@ import { pb } from '@/lib/pocketbase';
 import { todayISO } from '@/utils/dateHelpers';
 import { addDays, getNextDate } from '@/utils/recurring';
 import { mapTransactionRecord } from '@/utils/transaction';
+import { withTimeout } from '@/lib/timeout';
 
 const CATCHUP_DAYS = 366;
 const CREATE_CONCURRENCY = 6;
+const REQUEST_TIMEOUT_MS = 15000;
 
 const dateOnly = (date: string): string => date.slice(0, 10);
 
 const fetchUserTransactions = async (userId: string): Promise<Transaction[]> => {
   // Only fetch recurring templates, not every transaction. Instances are fetched
   // separately in generateInstancesForUser within a bounded date window.
-  const records = await pb.collection('transactions').getFullList({
+  const records = await withTimeout(
+    pb.collection('transactions').getFullList({
     filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
     sort: 'date',
-  });
+    }),
+    REQUEST_TIMEOUT_MS
+  );
   return records.map(mapTransactionRecord);
 };
 
@@ -29,7 +34,7 @@ const isDuplicateInstance = (error: unknown): boolean =>
 
 const createInstance = async (data: Record<string, unknown>): Promise<Transaction | null> => {
   try {
-    return mapTransactionRecord(await pb.collection('transactions').create(data));
+    return mapTransactionRecord(await withTimeout(pb.collection('transactions').create(data), REQUEST_TIMEOUT_MS));
   } catch (error) {
     if (isDuplicateInstance(error)) return null;
     throw error;
@@ -49,16 +54,22 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
   const today = todayISO();
   const windowStart = addDays(today, -CATCHUP_DAYS);
   const templates = (
-    await pb.collection('transactions').getFullList({
-      filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
-      sort: 'date',
-    })
+    await withTimeout(
+      pb.collection('transactions').getFullList({
+        filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
+        sort: 'date',
+      }),
+      REQUEST_TIMEOUT_MS
+    )
   ).map(mapTransactionRecord);
   // Soft-deleted instances in the generation window count as existing so deleted occurrences are not recreated.
-  const instances = await pb.collection('transactions').getFullList({
-    filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart} && date <= {:today}", { userId, windowStart, today }),
-    fields: 'id,parentTransactionId,date',
-  });
+  const instances = await withTimeout(
+    pb.collection('transactions').getFullList({
+      filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart} && date <= {:today}", { userId, windowStart, today }),
+      fields: 'id,parentTransactionId,date',
+    }),
+    REQUEST_TIMEOUT_MS
+  );
   const existingByTemplate = new Map<string, Set<string>>();
   for (const instance of instances) {
     const parentId = instance.parentTransactionId as string;
@@ -155,21 +166,24 @@ export const recurringService = {
     recurrencePattern: RecurrencePattern;
     recurrenceEndDate?: string;
   }): Promise<Transaction> => {
-    const record = await pb.collection('transactions').create({
-      userId,
-      type: input.type,
-      amount: input.amount,
-      currency: input.currency,
-      categoryId: input.categoryId,
-      categoryName: input.categoryName,
-      paymentMethod: input.paymentMethod,
-      note: input.note,
-      date: input.date,
-      isRecurring: true,
-      recurrencePattern: input.recurrencePattern,
-      recurrenceEndDate: input.recurrenceEndDate || '',
-      parentTransactionId: '',
-    });
+    const record = await withTimeout(
+      pb.collection('transactions').create({
+        userId,
+        type: input.type,
+        amount: input.amount,
+        currency: input.currency,
+        categoryId: input.categoryId,
+        categoryName: input.categoryName,
+        paymentMethod: input.paymentMethod,
+        note: input.note,
+        date: input.date,
+        isRecurring: true,
+        recurrencePattern: input.recurrencePattern,
+        recurrenceEndDate: input.recurrenceEndDate || '',
+        parentTransactionId: '',
+      }),
+      REQUEST_TIMEOUT_MS
+    );
     return mapTransactionRecord(record);
   },
 
@@ -183,14 +197,17 @@ export const recurringService = {
 
   delete: async (userId: string, id: string): Promise<void> => {
     const filterStr = "id = {:id} && userId = {:userId} && deletedAt = ''";
-    await pb.collection('transactions').getFirstListItem(pb.filter(filterStr, { id, userId }));
-    const instances = await pb.collection('transactions').getFullList({
-      filter: pb.filter("parentTransactionId = {:id} && userId = {:userId} && deletedAt = ''", { id, userId }),
-    });
+    await withTimeout(pb.collection('transactions').getFirstListItem(pb.filter(filterStr, { id, userId })), REQUEST_TIMEOUT_MS);
+    const instances = await withTimeout(
+      pb.collection('transactions').getFullList({
+        filter: pb.filter("parentTransactionId = {:id} && userId = {:userId} && deletedAt = ''", { id, userId }),
+      }),
+      REQUEST_TIMEOUT_MS
+    );
     const deletedAt = new Date().toISOString();
     await Promise.all(
       [id, ...instances.map((instance) => instance.id)].map((recordId) =>
-        pb.collection('transactions').update(recordId, { deletedAt })
+        withTimeout(pb.collection('transactions').update(recordId, { deletedAt }), REQUEST_TIMEOUT_MS)
       )
     );
   },
