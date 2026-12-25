@@ -4,8 +4,11 @@ import { downloadBlob } from '@/utils/download';
 // Load the spreadsheet library on demand so it stays out of the initial bundle.
 const loadXlsx = () => import('xlsx');
 
-// Static import so jspdf-autotable's side-effect registers autoTable on jsPDF.
-import AutoTable from 'jspdf-autotable';
+// pdfmake is imported statically so it is available when the PDF export runs.
+import pdfMake from 'pdfmake/build/pdfmake';
+import pdfFonts from 'pdfmake/build/vfs_fonts';
+
+(pdfMake as any).vfs = (pdfFonts as any).pdfMake.vfs;
 
 const toRows = (transactions: Transaction[]) =>
   transactions.map((t) => ({
@@ -40,85 +43,122 @@ export const exportService = {
     filename: string = 'transactions.pdf',
     options?: { from?: string; to?: string; currency?: string }
   ): Promise<void> => {
-    const jsPDFModule = await import('jspdf');
-    const jsPDF = (jsPDFModule as any).default || (jsPDFModule as any).jsPDF;
-
-    const doc = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
-
-    // Title block
-    doc.setFontSize(20);
-    doc.setTextColor(16, 69, 40); // teal dark
-    doc.text('BudgetBuddy — Transaction Export', 14, 22);
-
-    doc.setFontSize(11);
-    doc.setTextColor(100, 100, 100);
-    const dateLabel = options?.from || options?.to
-      ? `Period: ${options.from ?? 'start'} → ${options.to ?? 'end'}`
-      : 'All transactions';
-    doc.text(dateLabel, 14, 32);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 40);
-
-    // Summary stats
     const income = transactions.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
     const expense = transactions.filter((t) => t.type === 'expense').reduce((s, t) => s - t.amount, 0);
     const balance = income + expense;
 
-    doc.setFontSize(9);
-    doc.setTextColor(34, 139, 34); // green
-    doc.text(`Income: ${income.toFixed(2)}`, 14, 50);
-    doc.setTextColor(220, 38, 38); // red
-    doc.text(`Expense: ${Math.abs(expense).toFixed(2)}`, 50, 50);
-    doc.setTextColor(16, 69, 40);
-    doc.text(`Balance: ${balance.toFixed(2)}`, 90, 50);
+    const dateLabel = options?.from || options?.to
+      ? `Period: ${options.from ?? 'start'} → ${options.to ?? 'end'}`
+      : 'All transactions';
 
-    if (transactions.length === 0) {
-      doc.setFontSize(10);
-      doc.setTextColor(150, 150, 150);
-      doc.text('No transactions in the selected range.', 14, 62);
-      doc.save(filename);
-      return;
+    // Table data
+    const tableBody: (string | number)[][] = [
+      ['Date', 'Type', 'Amount', 'Currency', 'Category', 'Payment Method', 'Note'],
+    ];
+    for (const t of transactions) {
+      tableBody.push([
+        t.date,
+        t.type,
+        `${t.amount.toFixed(2)}`,
+        t.currency,
+        t.categoryName,
+        t.paymentMethod,
+        t.note ?? '',
+      ]);
     }
 
-    // Table
-    const columns = ['Date', 'Type', 'Amount', 'Currency', 'Category', 'Payment Method', 'Note'];
-    const rows = transactions.map((t) => [
-      t.date,
-      t.type,
-      `${t.amount.toFixed(2)}`,
-      t.currency,
-      t.categoryName,
-      t.paymentMethod,
-      t.note ?? '',
-    ]);
+    const docDefinition: any = {
+      pageSize: 'A4',
+      pageMargins: [40, 60, 40, 60],
+      header: [
+        {
+          text: 'BudgetBuddy — Transaction Export',
+          fontSize: 18,
+          bold: true,
+          color: '#104528',
+          margin: [0, 0, 0, 10],
+        },
+        {
+          text: dateLabel,
+          fontSize: 10,
+          color: '#666666',
+          margin: [0, 0, 0, 5],
+        },
+        {
+          text: `Generated: ${new Date().toLocaleDateString()}`,
+          fontSize: 9,
+          color: '#666666',
+          margin: [0, 0, 0, 15],
+        },
+      ],
+      content: [
+        {
+          columns: [
+            {
+              text: `Income: ${income.toFixed(2)}`,
+              fontSize: 10,
+              bold: true,
+              color: '#22c55e',
+            },
+            {
+              text: `Expense: ${Math.abs(expense).toFixed(2)}`,
+              fontSize: 10,
+              bold: true,
+              color: '#dc2626',
+            },
+            {
+              text: `Balance: ${balance.toFixed(2)}`,
+              fontSize: 10,
+              bold: true,
+              color: '#104528',
+            },
+          ],
+          gap: 10,
+          margin: [0, 0, 0, 20],
+        },
+        transactions.length === 0
+          ? {
+              text: 'No transactions in the selected range.',
+              fontSize: 11,
+              color: '#999999',
+              alignment: 'center',
+              margin: [0, 10, 0, 0],
+            }
+          : {
+              table: {
+                headerRows: 1,
+                widths: [20, 15, 20, 15, 30, 25, '*'],
+                body: tableBody,
+              },
+              layout: {
+                hLineWidth: () => 0.5,
+                vLineWidth: () => 0.5,
+                hLineColor: () => '#e5e7eb',
+                vLineColor: () => '#e5e7eb',
+                paddingTop: () => 4,
+                paddingBottom: () => 4,
+              },
+              fontSize: 8,
+            },
+      ],
+      footer: [
+        {
+          text: (currentPage: any, pageCount: any) => `Page ${currentPage} of ${pageCount}`,
+          fontSize: 8,
+          color: '#999999',
+          alignment: 'center',
+          margin: [0, 10, 0, 0],
+        },
+      ],
+    };
 
-    (doc as any).autoTable({
-      startY: 60,
-      head: [columns],
-      body: rows,
-      headStyles: { fillColor: [16, 69, 40], textColor: [255, 255, 255], fontSize: 9 },
-      bodyStyles: { fontSize: 8 },
-      alternateRowStyles: { fillColor: [240, 248, 245] },
-      columnStyles: {
-        0: { cellWidth: 20 },
-        1: { cellWidth: 15 },
-        2: { cellWidth: 20 },
-        3: { cellWidth: 15 },
-        4: { cellWidth: 30 },
-        5: { cellWidth: 25 },
-        6: { cellWidth: 40 },
-      },
-      didDrawPage: () => {
-        const pageCount = (doc as any).internal.getNumberOfPages();
-        doc.setFontSize(8);
-        doc.setTextColor(150, 150, 150);
-        doc.text(`Page ${doc.internal.getCurrentPageInfo().pageNumber} of ${pageCount}`, 14, doc.internal.pageSize.height - 8);
-      },
+    const pdfDoc = pdfMake.createPdf(docDefinition);
+    await new Promise<void>((resolve) => {
+      (pdfDoc as any).getBuffer((buffer: Buffer) => {
+        const blob = new Blob([buffer], { type: 'application/pdf' });
+        downloadBlob(blob, filename, 'application/pdf');
+        resolve();
+      });
     });
-
-    doc.save(filename);
   },
 };
