@@ -5,72 +5,72 @@
 @layer base {
   :root {
     /* ===== CUSTOM COLOR PALETTE ===== */
-    /* Primary: #0B1F3B | Secondary: #123A63 | Accent: #2F5D8C | Light: #C9D6E5 | Background: #F2F5F8 */
+    /* Primary: #059669 | Secondary: teal desaturated | Accent: #10B981 | Light: tinted neutral teal | Background: #ECFDF5 */
 
-    /* Primary scale (based on #0B1F3B) */
-    --primary-50: 215 50% 95%;
-    --primary-100: 215 50% 88%;
-    --primary-200: 215 45% 75%;
-    --primary-300: 214 45% 60%;
-    --primary-400: 214 45% 45%;
-    --primary-500: 214 55% 32%;
-    --primary-600: 214 65% 25%;
-    --primary-700: 215 68% 18%;
-    --primary-800: 215 68% 14%;
-    --primary-900: 215 70% 11%;
-    --primary-950: 216 80% 6%;
+    /* Primary scale (based on #059669, teal) */
+    --primary-50: 152 81% 96%;
+    --primary-100: 156 86% 90%;
+    --primary-200: 159 88% 76%;
+    --primary-300: 161 88% 62%;
+    --primary-400: 162 90% 46%;
+    --primary-500: 163 90% 38%;
+    --primary-600: 161 93% 30%;
+    --primary-700: 164 91% 22%;
+    --primary-800: 167 89% 15%;
+    --primary-900: 164 86% 16%;
+    --primary-950: 176 88% 9%;
 
-    /* Secondary scale (based on #123A63) */
-    --secondary-50: 211 50% 94%;
-    --secondary-100: 211 50% 86%;
-    --secondary-200: 211 45% 72%;
-    --secondary-300: 211 45% 56%;
-    --secondary-400: 211 45% 40%;
-    --secondary-500: 211 55% 28%;
-    --secondary-600: 211 65% 23%;
-    --secondary-700: 211 69% 19%;
-    --secondary-800: 211 69% 15%;
-    --secondary-900: 211 70% 12%;
+    /* Secondary scale (teal, slightly desaturated) */
+    --secondary-50: 152 45% 96%;
+    --secondary-100: 156 45% 90%;
+    --secondary-200: 159 45% 76%;
+    --secondary-300: 161 45% 62%;
+    --secondary-400: 162 45% 46%;
+    --secondary-500: 163 45% 38%;
+    --secondary-600: 161 45% 30%;
+    --secondary-700: 164 45% 22%;
+    --secondary-800: 167 45% 15%;
+    --secondary-900: 164 45% 16%;
 
-    /* Accent scale (based on #2F5D8C) */
-    --accent-50: 211 40% 94%;
-    --accent-100: 211 40% 87%;
-    --accent-200: 211 40% 74%;
-    --accent-300: 211 45% 58%;
-    --accent-400: 211 50% 45%;
-    --accent-500: 211 50% 37%;
-    --accent-600: 211 55% 30%;
-    --accent-700: 211 55% 24%;
-    --accent-800: 211 55% 19%;
-    --accent-900: 211 55% 15%;
+    /* Accent scale (emerald, brighter) */
+    --accent-50: 158 60% 96%;
+    --accent-100: 158 68% 90%;
+    --accent-200: 158 72% 78%;
+    --accent-300: 160 76% 62%;
+    --accent-400: 161 80% 48%;
+    --accent-500: 160 84% 39%;
+    --accent-600: 156 90% 30%;
+    --accent-700: 152 90% 24%;
+    --accent-800: 150 90% 18%;
+    --accent-900: 148 85% 13%;
 
-    /* Light/Supporting scale (based on #C9D6E5) */
-    --light-50: 212 35% 97%;
-    --light-100: 212 37% 91%;
-    --light-200: 212 37% 84%;
-    --light-300: 212 35% 70%;
-    --light-400: 212 30% 56%;
-    --light-500: 212 25% 42%;
-    --light-600: 212 25% 32%;
-    --light-700: 212 25% 25%;
-    --light-800: 212 25% 19%;
-    --light-900: 212 25% 14%;
+    /* Light/Supporting scale (tinted neutral teal) */
+    --light-50: 150 30% 97%;
+    --light-100: 152 30% 92%;
+    --light-200: 152 30% 84%;
+    --light-300: 152 30% 70%;
+    --light-400: 152 25% 56%;
+    --light-500: 152 25% 42%;
+    --light-600: 152 25% 32%;
+    --light-700: 152 25% 25%;
+    --light-800: 152 25% 19%;
+    --light-900: 152 25% 14%;
 
-    /* Background scale (based on #F2F5F8) */
-    --bg-50: 214 33% 98%;
-    --bg-100: 214 33% 96%;
-    --bg-200: 214 30% 92%;
-    --bg-300: 214 25% 85%;
-    --bg-400: 214 20% 75%;
-    --bg-500: 214 15% 65%;
-    --bg-600: 214 15% 52%;
-    --bg-700: 214 15% 40%;
-    --bg-800: 214 15% 28%;
-    --bg-900: 214 15% 18%;
+    /* Background scale (very light teal tints) */
+    --bg-50: 152 40% 98%;
+    --bg-100: 152 35% 96%;
+    --bg-200: 152 30% 92%;
+    --bg-300: 152 25% 85%;
+    --bg-400: 152 20% 75%;
+    --bg-500: 152 15% 65%;
+    --bg-600: 152 15% 52%;
+    --bg-700: 152 15% 40%;
+    --bg-800: 152 15% 28%;
+    --bg-900: 152 15% 18%;
 
     /* ===== SEMANTIC MAPPING ===== */
-    --primary: var(--primary-800);
-    --primary-hover: var(--primary-900);
+    --primary: var(--primary-600);
+    --primary-hover: var(--primary-700);
     --primary-light: var(--primary-100);
     --primary-foreground: 0 0% 100%;
 
@@ -86,17 +86,17 @@
 
     --light: var(--light-200);
     --light-hover: var(--light-300);
-    --light-foreground: var(--primary-800);
+    --light-foreground: var(--primary-600);
 
-    /* Display accent: accent words in large headlines only. Steel-blue step that
-       stays distinct from the navy foreground and legible on both themes. */
+    /* Display accent: accent words in large headlines only. Emerald step that
+       stays distinct from the teal foreground and legible on both themes. */
     --display-accent: var(--accent-600);
 
     /* Referenced by tailwind.config.js — aliased onto the existing scales */
-    --foreground: var(--primary-800);
+    --foreground: var(--primary-900);
     --neutral-100: var(--light-100);
     --neutral-500: var(--light-500);
-    --neutral-900: var(--primary-800);
+    --neutral-900: var(--primary-900);
 
     /* ===== SEMANTIC COLORS ===== */
     --success: 142 71% 42%;
@@ -121,12 +121,12 @@
     --surface-hover: var(--bg-200);
     --border: var(--light-200);
     --ring: var(--primary);
-    --overlay: 215 68% 11% / 0.4;
+    --overlay: 164 86% 12% / 0.4;
 
     /* ===== TYPOGRAPHY ===== */
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
     --text-display: clamp(2.75rem, 5.5vw, 4.25rem);
     --text-h1: clamp(1.9rem, 3.5vw, 2.6rem);
@@ -166,10 +166,10 @@
     --radius-full: 9999px;
 
     /* ===== SHADOWS ===== */
-    --shadow-sm: 0 1px 2px rgb(11 31 59 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(11 31 59 / 0.08);
-    --shadow-lg: 0 10px 15px -3px rgb(11 31 59 / 0.1);
-    --shadow-xl: 0 20px 25px -5px rgb(11 31 59 / 0.1);
+    --shadow-sm: 0 1px 2px rgb(3 45 42 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(3 45 42 / 0.08);
+    --shadow-lg: 0 10px 15px -3px rgb(3 45 42 / 0.1);
+    --shadow-xl: 0 20px 25px -5px rgb(3 45 42 / 0.1);
 
     /* ===== TRANSITIONS ===== */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -179,66 +179,66 @@
   }
 
   .dark {
-    /* Primary scale (dark) */
-    --primary-50: 215 50% 8%;
-    --primary-100: 215 45% 12%;
-    --primary-200: 215 45% 18%;
-    --primary-300: 215 45% 25%;
-    --primary-400: 214 45% 35%;
-    --primary-500: 214 55% 45%;
-    --primary-600: 214 65% 55%;
-    --primary-700: 214 65% 65%;
-    --primary-800: 214 65% 75%;
-    --primary-900: 214 60% 85%;
-    --primary-950: 215 55% 92%;
+    /* Primary scale (dark teal — lightness inverted vs light mode) */
+    --primary-50: 176 88% 6%;
+    --primary-100: 164 86% 10%;
+    --primary-200: 167 89% 14%;
+    --primary-300: 164 86% 18%;
+    --primary-400: 162 90% 30%;
+    --primary-500: 163 90% 40%;
+    --primary-600: 161 93% 50%;
+    --primary-700: 160 88% 60%;
+    --primary-800: 159 88% 72%;
+    --primary-900: 156 86% 82%;
+    --primary-950: 152 81% 96%;
 
-    /* Secondary scale (dark) */
-    --secondary-50: 211 45% 8%;
-    --secondary-100: 211 45% 12%;
-    --secondary-200: 211 45% 18%;
-    --secondary-300: 211 45% 25%;
-    --secondary-400: 211 45% 35%;
-    --secondary-500: 211 55% 45%;
-    --secondary-600: 211 65% 55%;
-    --secondary-700: 211 65% 65%;
-    --secondary-800: 211 65% 75%;
-    --secondary-900: 211 60% 85%;
+    /* Secondary scale (dark teal, desaturated) */
+    --secondary-50: 164 45% 6%;
+    --secondary-100: 164 45% 10%;
+    --secondary-200: 164 45% 14%;
+    --secondary-300: 164 45% 18%;
+    --secondary-400: 164 45% 30%;
+    --secondary-500: 164 45% 40%;
+    --secondary-600: 164 45% 50%;
+    --secondary-700: 164 45% 60%;
+    --secondary-800: 164 45% 72%;
+    --secondary-900: 164 45% 82%;
 
-    /* Accent scale (dark) */
-    --accent-50: 211 35% 8%;
-    --accent-100: 211 35% 12%;
-    --accent-200: 211 35% 18%;
-    --accent-300: 211 40% 28%;
-    --accent-400: 211 45% 40%;
-    --accent-500: 211 50% 52%;
-    --accent-600: 211 55% 60%;
-    --accent-700: 211 55% 70%;
-    --accent-800: 211 55% 78%;
-    --accent-900: 211 55% 85%;
+    /* Accent scale (dark emerald, brighter) */
+    --accent-50: 148 85% 8%;
+    --accent-100: 150 90% 12%;
+    --accent-200: 152 90% 18%;
+    --accent-300: 156 90% 28%;
+    --accent-400: 161 80% 40%;
+    --accent-500: 160 84% 50%;
+    --accent-600: 156 90% 60%;
+    --accent-700: 152 90% 70%;
+    --accent-800: 150 90% 78%;
+    --accent-900: 148 85% 85%;
 
-    /* Light scale (dark) */
-    --light-50: 212 30% 8%;
-    --light-100: 212 30% 12%;
-    --light-200: 212 30% 18%;
-    --light-300: 212 30% 25%;
-    --light-400: 212 25% 35%;
-    --light-500: 212 25% 45%;
-    --light-600: 212 25% 55%;
-    --light-700: 212 25% 65%;
-    --light-800: 212 25% 75%;
-    --light-900: 212 25% 82%;
+    /* Light scale (dark tinted neutral teal) */
+    --light-50: 150 30% 8%;
+    --light-100: 152 30% 12%;
+    --light-200: 152 30% 18%;
+    --light-300: 152 30% 25%;
+    --light-400: 152 25% 35%;
+    --light-500: 152 25% 45%;
+    --light-600: 152 25% 55%;
+    --light-700: 152 25% 65%;
+    --light-800: 152 25% 75%;
+    --light-900: 152 25% 82%;
 
-    /* Background scale (dark) */
-    --bg-50: 214 25% 6%;
-    --bg-100: 214 25% 10%;
-    --bg-200: 214 25% 15%;
-    --bg-300: 214 20% 22%;
-    --bg-400: 214 20% 30%;
-    --bg-500: 214 15% 40%;
-    --bg-600: 214 15% 50%;
-    --bg-700: 214 15% 60%;
-    --bg-800: 214 15% 70%;
-    --bg-900: 214 15% 82%;
+    /* Background scale (dark very light teal tints) */
+    --bg-50: 152 40% 6%;
+    --bg-100: 152 35% 10%;
+    --bg-200: 152 30% 15%;
+    --bg-300: 152 25% 22%;
+    --bg-400: 152 20% 30%;
+    --bg-500: 152 15% 40%;
+    --bg-600: 152 15% 50%;
+    --bg-700: 152 15% 60%;
+    --bg-800: 152 15% 70%;
+    --bg-900: 152 15% 82%;
 
     /* Semantic mapping (dark) */
     --primary: var(--primary-200);
@@ -255,17 +255,17 @@
     --accent-hover: var(--accent-400);
     --accent-light: var(--accent-800);
     --accent-foreground: var(--primary-950);
-    --display-accent: var(--accent-700);
+    --display-accent: var(--accent-600);
 
     --light: var(--light-200);
     --light-hover: var(--light-300);
     --light-foreground: var(--primary-100);
 
     /* Referenced by tailwind.config.js — re-declared so aliases re-resolve in dark mode */
-    --foreground: var(--primary-800);
+    --foreground: var(--primary-900);
     --neutral-100: var(--light-100);
     --neutral-500: var(--light-500);
-    --neutral-900: var(--primary-800);
+    --neutral-900: var(--primary-900);
 
     --success: 142 76% 45%;
     --success-light: 142 76% 18%;
@@ -289,7 +289,7 @@
     --surface-hover: var(--bg-200);
     --border: var(--light-200);
     --ring: var(--primary);
-    --overlay: 215 68% 11% / 0.5;
+    --overlay: 164 86% 10% / 0.5;
 
     /* Shadows (dark) */
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
