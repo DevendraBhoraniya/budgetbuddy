@@ -18,3 +18,4 @@ playwright-report/
 nul
 # Agent knowledge graph / project map (not part of the product)
 .project-map.md
+.hallmark/
