@@ -9,6 +9,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/query';
 import { Toast, ToastProvider } from '@/components/overlays/toast-provider';
 import { CardSkeleton, PageSkeleton, Skeleton } from '@/components/data-display/skeleton';
+import { ErrorBoundary } from '@/components/overlays/error-boundary';
 import { registerSyncHandlers } from '@/services/sync.service';
 import { recurringService } from '@/services/recurring.service';
 import { applyTheme, getThemePreference } from '@/lib/theme';
@@ -131,7 +132,9 @@ const AppContent = () => {
 export const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <AppContent />
+      <ErrorBoundary>
+        <AppContent />
+      </ErrorBoundary>
     </AuthProvider>
   </QueryClientProvider>
 );
