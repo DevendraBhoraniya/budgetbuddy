@@ -41,7 +41,7 @@ export const exportService = {
     const worksheet = XLSX.utils.json_to_sheet(toRows(transactions));
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Transactions');
-    XLSX.writeFile(workbook, filename);
+    XLSX.writeFile(workbook, filename, { bookType: 'xlsx' });
   },
 
   exportTransactionsToPDF: async (
@@ -153,12 +153,6 @@ export const exportService = {
     };
 
     const pdfDoc = pdfMake.createPdf(docDefinition);
-    await new Promise<void>((resolve) => {
-      (pdfDoc as any).getBuffer((buffer: Buffer) => {
-        const blob = new Blob([buffer], { type: 'application/pdf' });
-        downloadBlob(blob, filename, 'application/pdf');
-        resolve();
-      });
-    });
+    pdfDoc.download(filename);
   },
 };
