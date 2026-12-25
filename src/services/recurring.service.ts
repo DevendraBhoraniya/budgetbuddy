@@ -15,10 +15,11 @@ const dateOnly = (date: string): string => date.slice(0, 10);
 const fetchUserTransactions = async (userId: string): Promise<Transaction[]> => {
   // Only fetch recurring templates, not every transaction. Instances are fetched
   // separately in generateInstancesForUser within a bounded date window.
+  const filter = pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId });
   const records = await withTimeout(
     pb.collection('transactions').getFullList({
-    filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
-    sort: 'date',
+      filter,
+      sort: 'date',
     }),
     REQUEST_TIMEOUT_MS
   );
@@ -37,7 +38,9 @@ const createInstance = async (data: Record<string, unknown>): Promise<Transactio
     return mapTransactionRecord(await withTimeout(pb.collection('transactions').create(data), REQUEST_TIMEOUT_MS));
   } catch (error) {
     if (isDuplicateInstance(error)) return null;
-    throw error;
+    // One failed instance shouldn't break the whole generation. Log and skip.
+    console.error('Failed to create recurring instance:', error);
+    return null;
   }
 };
 
