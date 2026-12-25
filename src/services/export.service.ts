@@ -1,6 +1,12 @@
 import { Transaction } from '../types';
 import { downloadBlob } from '@/utils/download';
 
+// Load the spreadsheet library on demand so it stays out of the initial bundle.
+const loadXlsx = () => import('xlsx');
+
+// Static import so jspdf-autotable's side-effect registers autoTable on jsPDF.
+import AutoTable from 'jspdf-autotable';
+
 const toRows = (transactions: Transaction[]) =>
   transactions.map((t) => ({
     Date: t.date,
@@ -12,9 +18,6 @@ const toRows = (transactions: Transaction[]) =>
     Note: t.note,
     'Created At': t.createdAt,
   }));
-
-// Load the spreadsheet library on demand so it stays out of the initial bundle.
-const loadXlsx = () => import('xlsx');
 
 export const exportService = {
   exportTransactionsToCSV: async (transactions: Transaction[], filename: string = 'transactions.csv'): Promise<void> => {
@@ -38,7 +41,6 @@ export const exportService = {
     options?: { from?: string; to?: string; currency?: string }
   ): Promise<void> => {
     const jsPDFModule = await import('jspdf');
-    const { default: AutoTable } = await import('jspdf-autotable');
     const jsPDF = (jsPDFModule as any).default || (jsPDFModule as any).jsPDF;
 
     const doc = new jsPDF({
