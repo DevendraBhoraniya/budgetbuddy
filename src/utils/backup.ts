@@ -85,9 +85,20 @@ export const planImport = (data: BackupData, userId: string, defaultCurrency: st
         if (field in record) next[field] = record[field];
       }
       if (name === 'transactions') {
-        // transactions.categoryId is plain text (cannot be blank), so an orphaned id is kept as-is.
+        // categoryId is required on transactions, so an orphaned reference must be
+        // mapped to a category that exists in the backup (and will be created).
         if (typeof record.categoryId === 'string') {
-          next.categoryId = idMaps.categories.get(record.categoryId) ?? record.categoryId;
+          const remappedId = idMaps.categories.get(record.categoryId);
+          if (remappedId) {
+            next.categoryId = remappedId;
+          } else {
+            // Category not in backup: fall back to the first backup category
+            // so the required field always has a valid value.
+            const firstCategory = (data.collections.categories as BackupRecord[])[0];
+            next.categoryId = firstCategory
+              ? idMaps.categories.get(firstCategory.id as string)
+              : record.categoryId;
+          }
         }
         if ('parentTransactionId' in record) {
           next.parentTransactionId = remap('transactions', record.parentTransactionId);

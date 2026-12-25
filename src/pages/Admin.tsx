@@ -5,8 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { pb } from '@/lib/pocketbase';
-import { mapUser } from '@/utils/user';
+import { userService } from '@/services/user.service';
 import type { User } from '@/types';
 import { StatusBanner } from '@/components/data-display/status-banner';
 import { TableSkeleton } from '@/components/data-display/skeleton';
@@ -24,17 +23,16 @@ export const Admin = () => {
     queryKey: ['admin-users', page],
     enabled: isAdmin,
     queryFn: async () => {
-      const records = await pb.collection('users').getList(page, USERS_PER_PAGE, { sort: '-created' });
+      const result = await userService.getList(page, USERS_PER_PAGE);
       return {
-        items: records.items.map((record) => mapUser(record)),
-        totalItems: records.totalItems,
-        totalPages: records.totalPages,
+        items: result.items,
+        totalItems: result.totalItems,
+        totalPages: result.totalPages,
       };
     },
   });
 
-  const countUsers = async (filter?: string) =>
-    (await pb.collection('users').getList(1, 1, filter ? { filter } : {})).totalItems;
+  const countUsers = async (filter?: string) => userService.countByFilter(filter);
 
   const totalUsersQuery = useQuery({
     queryKey: ['admin-user-counts'],
@@ -55,7 +53,7 @@ export const Admin = () => {
   }, [page, totalPages]);
 
   const resetPasswordMutation = useMutation({
-    mutationFn: (email: string) => pb.collection('users').requestPasswordReset(email),
+    mutationFn: (email: string) => userService.requestPasswordReset(email),
     onSuccess: (_data, email) => setMessage(`Password reset email requested for ${email}.`),
     onError: (err) => setMessage(err instanceof Error ? err.message : 'Failed to request password reset.'),
   });

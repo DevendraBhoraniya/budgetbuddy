@@ -78,12 +78,14 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
   let failed = 0;
   let dropped = 0;
   let lastDropError = '';
+  const syncedCollections = new Set<string>();
 
   for (const item of items) {
     const result = await mapOutboxToPocketBase(item);
     if (result.success) {
       await outboxRemove(item.id);
       processed++;
+      syncedCollections.add(item.collection);
       continue;
     }
 
@@ -98,7 +100,9 @@ const processOutboxInternal = async (): Promise<SyncSummary> => {
     }
   }
 
-  if (processed > 0) void queryClient.invalidateQueries();
+  for (const collection of syncedCollections) {
+    void queryClient.invalidateQueries({ queryKey: [collection] });
+  }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('budgetbuddy:outbox-change', {
       detail: dropped > 0 ? { dropped, error: lastDropError } : undefined,

@@ -77,4 +77,21 @@ describe('backup parsing and import planning', () => {
     }));
     expect(() => planImport(data, 'user-1', 'USD')).toThrow('duplicate categories id');
   });
+
+  it('maps orphaned transaction categoryId to first backup category', () => {
+    const data = parseBackup(backupJson({
+      categories: [{ id: 'catfood', name: 'Food', type: 'expense', color: '#fff', isCustom: false }],
+      transactions: [{
+        id: 'txold', type: 'expense', amount: 10, categoryId: 'nonexistent', categoryName: 'Food',
+        currency: 'USD', paymentMethod: 'cash', note: '', date: '2026-01-01', isRecurring: false,
+        recurrencePattern: 'none', recurrenceEndDate: '', deletedAt: '', parentTransactionId: '',
+        userId: 'attacker', created: 'x',
+      }],
+    }));
+
+    const planned = planImport(data, 'user-1', 'EUR');
+    const [category] = planned.categories;
+    const [transaction] = planned.transactions;
+    expect(transaction.categoryId).toBe(category.id);
+  });
 });

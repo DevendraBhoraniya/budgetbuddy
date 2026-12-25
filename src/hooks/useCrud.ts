@@ -42,7 +42,7 @@ export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<T[]>(queryKey);
-      const optimistic = { id: `temp-${Date.now()}`, ...input } as unknown as T;
+      const optimistic = { id: `temp-${crypto.randomUUID()}`, ...input } as unknown as T;
       queryClient.setQueryData<T[]>(queryKey, (old = []) => [optimistic, ...old]);
       return { previous, optimistic };
     },

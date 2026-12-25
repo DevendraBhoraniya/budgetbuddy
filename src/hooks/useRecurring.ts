@@ -64,7 +64,7 @@ export const useRecurring = (userId: string) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<RecurringData>(queryKey);
       const optimistic: Transaction = {
-        id: `temp-${Date.now()}`,
+        id: `temp-${crypto.randomUUID()}`,
         userId,
         type: input.type,
         amount: input.amount,
