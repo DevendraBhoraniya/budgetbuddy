@@ -2,10 +2,16 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { backupService } from '@/services/backup.service';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from '@/services/sync.service';
+import { downloadBlob } from '@/utils/download';
 
+const mockDownloadBlob = downloadBlob as unknown as ReturnType<typeof vi.fn>;
 const mockCreate = vi.fn();
 const mockDelete = vi.fn();
 const mockGetFullList = vi.fn();
+
+vi.mock('@/utils/download', () => ({
+  downloadBlob: vi.fn(),
+}));
 
 vi.mock('@/lib/pocketbase', () => ({
   pb: {
@@ -68,15 +74,33 @@ const backupJson = (collections: Record<string, unknown[]>) =>
   });
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  mockCreate.mockReset();
+  mockDelete.mockReset();
+  mockGetFullList.mockReset();
+  mockDownloadBlob.mockReset();
   mockedSyncService.getPendingCount.mockResolvedValue(0);
   mockedSyncService.processOutbox.mockResolvedValue({ processed: 0, failed: 0, dropped: 0 });
   mockGetFullList.mockResolvedValue([existingTransaction]);
   mockCreate.mockResolvedValue({ ...existingTransaction, id: 'new-tx-1' });
   mockDelete.mockResolvedValue(undefined);
+  mockDownloadBlob.mockImplementation(() => undefined);
 });
 
 describe('backup importAll failure rollback', () => {
+  it('downloads a pre-import backup before any writes', async () => {
+    const file = new File(
+      [backupJson({ transactions: [existingTransaction] })],
+      'backup.json',
+      { type: 'application/json' }
+    );
+
+    await backupService.importAll('user1', file, 'INR');
+
+    expect(mockDownloadBlob).toHaveBeenCalledTimes(1);
+    const [, filename] = mockDownloadBlob.mock.calls[0];
+    expect(filename).toContain('budgetbuddy-pre-import');
+  });
+
   it('rolls back created records when deletion fails, leaving no duplicates', async () => {
     mockDelete.mockRejectedValueOnce(new Error('delete failed'));
 
@@ -106,7 +130,46 @@ describe('backup importAll failure rollback', () => {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       expect(message).not.toContain('import the same file again');
-      expect(message).toContain('unchanged');
+      expect(message).toContain('pre-import backup');
+    }
+  });
+
+  it('rolls back new records when creation fails midway', async () => {
+    // First create succeeds, second fails
+    mockCreate.mockResolvedValueOnce({ ...existingTransaction, id: 'new-tx-1' });
+    mockCreate.mockRejectedValueOnce(new Error('create failed'));
+
+    const file = new File(
+      [backupJson({
+        transactions: [existingTransaction, { ...existingTransaction, id: 'tx-old-2', amount: 20 }],
+      })],
+      'backup.json',
+      { type: 'application/json' }
+    );
+
+    await expect(backupService.importAll('user1', file, 'INR')).rejects.toThrow();
+
+    // Rollback should delete the newly created record
+    expect(mockDelete).toHaveBeenCalledWith('new-tx-1');
+  });
+
+  it('error message references pre-import backup when cleanup fails', async () => {
+    // All import creates succeed, deletion fails (triggers rollback)
+    mockCreate.mockResolvedValue({ id: 'new-tx-1', ...existingTransaction });
+    mockDelete.mockRejectedValueOnce(new Error('delete failed'));
+
+    const file = new File(
+      [backupJson({ transactions: [existingTransaction] })],
+      'backup.json',
+      { type: 'application/json' }
+    );
+
+    try {
+      await backupService.importAll('user1', file, 'INR');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      expect(message).toContain('pre-import backup');
+      expect(message).not.toContain('import the same file again');
     }
   });
 });
