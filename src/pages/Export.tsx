@@ -1,4 +1,4 @@
-import { todayISO, monthKeyOffset } from '@/utils/dateHelpers';
+import { todayISO } from '@/utils/dateHelpers';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -19,13 +19,13 @@ export const Export = () => {
 
   // Default to current month
   useEffect(() => {
-    if (!fromDate) setFromDate(monthKeyOffset(todayISO(), 0));
+    if (!fromDate) setFromDate(todayISO().slice(0, 7) + '-01');
     if (!toDate) setToDate(todayISO());
   }, []);
 
   const { transactions, totalItems } = useTransactions(user?.id ?? '', {
     from: fromDate || undefined,
-    before: toDate ? new Date(toDate).toISOString().slice(0, 10) : undefined,
+    before: toDate || undefined,
   });
 
   if (!user) return null;
