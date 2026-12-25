@@ -43,9 +43,11 @@ const createInstance = async (data: Record<string, unknown>): Promise<Transactio
 
 const createInChunks = async (records: Record<string, unknown>[]): Promise<Transaction[]> => {
   const created: Transaction[] = [];
-  for (let i = 0; i < records.length; i += CREATE_CONCURRENCY) {
-    const chunk = await Promise.all(records.slice(i, i + CREATE_CONCURRENCY).map(createInstance));
-    for (const record of chunk) if (record) created.push(record);
+  // Process sequentially to avoid PocketBase SDK auto-cancellation of
+  // concurrent requests with the same method + path.
+  for (const record of records) {
+    const createdRecord = await createInstance(record);
+    if (createdRecord) created.push(createdRecord);
   }
   return created;
 };
@@ -85,6 +87,9 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
     const endDate = template.recurrenceEndDate ? dateOnly(template.recurrenceEndDate) : '';
     const lastDate = endDate && endDate < today ? endDate : today;
     const templateDate = dateOnly(template.date);
+
+    // Skip templates whose first occurrence is in the future.
+    if (templateDate > today) continue;
 
     // First occurrence: the template date itself (if <= lastDate and not already existing)
     if (templateDate <= lastDate && templateDate >= windowStart && !existingDates.has(templateDate)) {
