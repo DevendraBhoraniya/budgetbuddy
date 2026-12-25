@@ -1,4 +1,5 @@
-const FRANKFURTER_BASE = 'https://api.frankfurter.app';
+const isLocalhost = typeof window !== 'undefined' && window.location.hostname === 'localhost';
+const FRANKFURTER_BASE = isLocalhost ? '/api/frankfurter' : 'https://api.frankfurter.app';
 const BASE_CURRENCY = 'EUR';
 const RATE_CACHE_KEY = 'bb_currency_rates_eur';
 const RATE_CACHE_TTL_MS = 1000 * 60 * 60 * 24;

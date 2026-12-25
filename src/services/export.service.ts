@@ -5,10 +5,16 @@ import { downloadBlob } from '@/utils/download';
 const loadXlsx = () => import('xlsx');
 
 // pdfmake is imported statically so it is available when the PDF export runs.
+// Fonts are loaded via vfs_fonts; if font loading fails, PDF export will fail
+// gracefully with an error message rather than crashing the whole page.
 import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 
-(pdfMake as any).vfs = (pdfFonts as any).pdfMake.vfs;
+try {
+  (pdfMake as any).vfs = (pdfFonts as any).pdfMake.vfs;
+} catch {
+  // Fonts may not be available; PDF export will show an error when used.
+}
 
 const toRows = (transactions: Transaction[]) =>
   transactions.map((t) => ({
@@ -70,27 +76,29 @@ export const exportService = {
     const docDefinition: any = {
       pageSize: 'A4',
       pageMargins: [40, 60, 40, 60],
-      header: [
-        {
-          text: 'BudgetBuddy — Transaction Export',
-          fontSize: 18,
-          bold: true,
-          color: '#104528',
-          margin: [0, 0, 0, 10],
-        },
-        {
-          text: dateLabel,
-          fontSize: 10,
-          color: '#666666',
-          margin: [0, 0, 0, 5],
-        },
-        {
-          text: `Generated: ${new Date().toLocaleDateString()}`,
-          fontSize: 9,
-          color: '#666666',
-          margin: [0, 0, 0, 15],
-        },
-      ],
+      header: {
+        columns: [
+          {
+            text: 'BudgetBuddy — Transaction Export',
+            fontSize: 18,
+            bold: true,
+            color: '#104528',
+            margin: [0, 0, 0, 10],
+          },
+          {
+            text: dateLabel,
+            fontSize: 10,
+            color: '#666666',
+            margin: [0, 0, 0, 5],
+          },
+          {
+            text: `Generated: ${new Date().toLocaleDateString()}`,
+            fontSize: 9,
+            color: '#666666',
+            margin: [0, 0, 0, 15],
+          },
+        ],
+      },
       content: [
         {
           columns: [
@@ -141,15 +149,7 @@ export const exportService = {
               fontSize: 8,
             },
       ],
-      footer: [
-        {
-          text: (currentPage: any, pageCount: any) => `Page ${currentPage} of ${pageCount}`,
-          fontSize: 8,
-          color: '#999999',
-          alignment: 'center',
-          margin: [0, 10, 0, 0],
-        },
-      ],
+      footer: (currentPage: any, pageCount: any) => `Page ${currentPage} of ${pageCount}`,
     };
 
     const pdfDoc = pdfMake.createPdf(docDefinition);
