@@ -14,6 +14,13 @@ const backupJson = (collections: Record<string, unknown[]>) => JSON.stringify({
   },
 });
 
+const orphanTransaction = {
+  id: 'txold', type: 'expense', amount: 10, categoryId: 'nonexistent', categoryName: 'Food',
+  currency: 'USD', paymentMethod: 'cash', note: '', date: '2026-01-01', isRecurring: false,
+  recurrencePattern: 'none', recurrenceEndDate: '', deletedAt: '', parentTransactionId: '',
+  userId: 'attacker', created: 'x',
+};
+
 describe('backup parsing and import planning', () => {
   it('rejects invalid JSON, unsupported versions and malformed collections', () => {
     expect(() => parseBackup('not json')).toThrow('not valid JSON');
@@ -35,7 +42,7 @@ describe('backup parsing and import planning', () => {
       bill_reminders: [{ id: 'billold', name: 'Rent', amount: 500, currency: 'USD', dueDate: '2026-01-01', isPaid: false, repeatMonthly: true }],
     }));
 
-    const planned = planImport(data, 'user-1', 'EUR');
+    const { records: planned, clearedCategoryCount } = planImport(data, 'user-1', 'EUR');
     const [category] = planned.categories;
     const [transaction] = planned.transactions;
     const [budget] = planned.budgets;
@@ -53,6 +60,7 @@ describe('backup parsing and import planning', () => {
     expect(budget.categoryId).toBe(category.id);
     expect(goal.currency).toBe('EUR');
     expect(bill.repeatMonthly).toBe(true);
+    expect(clearedCategoryCount).toBe(0);
   });
 
   it('keeps explicit goal currency and clears unknown budget category relations', () => {
@@ -62,9 +70,11 @@ describe('backup parsing and import planning', () => {
       savings_goals: [{ id: 'g1', name: 'Trip', targetAmount: 100, currentAmount: 0, currency: 'GBP', targetDate: '2026-12-31' }],
     }));
 
-    const planned = planImport(data, 'user-1', 'EUR');
+    const { records: planned, clearedCategoryCount } = planImport(data, 'user-1', 'EUR');
     expect(planned.budgets[0].categoryId).toBe('');
-    expect(planned.transactions[0].categoryId).toBe('missing');
+    expect(planned.transactions[0].categoryId).toBe('');
+    expect(planned.transactions[0].categoryName).toBe('Uncategorized');
+    expect(clearedCategoryCount).toBe(1);
     expect(planned.savings_goals[0].currency).toBe('GBP');
   });
 
@@ -78,20 +88,22 @@ describe('backup parsing and import planning', () => {
     expect(() => planImport(data, 'user-1', 'USD')).toThrow('duplicate categories id');
   });
 
-  it('maps orphaned transaction categoryId to first backup category', () => {
+  it('clears orphaned transaction categories instead of assigning the first backup category, and counts them', () => {
     const data = parseBackup(backupJson({
       categories: [{ id: 'catfood', name: 'Food', type: 'expense', color: '#fff', isCustom: false }],
-      transactions: [{
-        id: 'txold', type: 'expense', amount: 10, categoryId: 'nonexistent', categoryName: 'Food',
-        currency: 'USD', paymentMethod: 'cash', note: '', date: '2026-01-01', isRecurring: false,
-        recurrencePattern: 'none', recurrenceEndDate: '', deletedAt: '', parentTransactionId: '',
-        userId: 'attacker', created: 'x',
-      }],
+      transactions: [
+        orphanTransaction,
+        { ...orphanTransaction, id: 'tx2', categoryId: 'catfood', categoryName: 'Food' },
+      ],
     }));
 
-    const planned = planImport(data, 'user-1', 'EUR');
+    const { records: planned, clearedCategoryCount } = planImport(data, 'user-1', 'EUR');
     const [category] = planned.categories;
-    const [transaction] = planned.transactions;
-    expect(transaction.categoryId).toBe(category.id);
+    const [orphan, mapped] = planned.transactions;
+    expect(orphan.categoryId).toBe('');
+    expect(orphan.categoryName).toBe('Uncategorized');
+    expect(orphan.categoryId).not.toBe(category.id);
+    expect(mapped.categoryId).toBe(category.id);
+    expect(clearedCategoryCount).toBe(1);
   });
 });

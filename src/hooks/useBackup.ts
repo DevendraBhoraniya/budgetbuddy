@@ -29,9 +29,12 @@ export const useBackup = (userId: string, defaultCurrency: string) => {
     setMessage('');
     setIsError(false);
     try {
-      await backupService.importAll(userId, file, defaultCurrency);
+      const result = await backupService.importAll(userId, file, defaultCurrency);
       await queryClient.invalidateQueries();
-      setMessage('Backup imported successfully.');
+      const uncategorized = result.clearedCategoryCount > 0
+        ? ` ${result.clearedCategoryCount} transaction${result.clearedCategoryCount === 1 ? '' : 's'} referenced a missing category and ${result.clearedCategoryCount === 1 ? 'was' : 'were'} left uncategorized.`
+        : '';
+      setMessage(`Backup imported successfully.${uncategorized}`);
     } catch (error) {
       setIsError(true);
       setMessage(error instanceof Error ? error.message : 'Import failed. Your existing data was not changed.');

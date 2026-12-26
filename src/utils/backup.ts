@@ -24,6 +24,7 @@ export type BackupData = {
   collections: Record<CollectionName, BackupRecord[]>;
 };
 export type PlannedRecords = Record<CollectionName, BackupRecord[]>;
+export type ImportPlan = { records: PlannedRecords; clearedCategoryCount: number };
 
 export const sanitize = ({ created: _created, updated: _updated, collectionId: _collectionId, collectionName: _collectionName, expand: _expand, ...record }: BackupRecord) => record;
 
@@ -59,7 +60,7 @@ export const parseBackup = (text: string): BackupData => {
   return data as unknown as BackupData;
 };
 
-export const planImport = (data: BackupData, userId: string, defaultCurrency: string): PlannedRecords => {
+export const planImport = (data: BackupData, userId: string, defaultCurrency: string): ImportPlan => {
   const usedIds = new Set<string>();
   const idMaps = {} as Record<CollectionName, Map<string, string>>;
   for (const name of COLLECTIONS) {
@@ -77,6 +78,7 @@ export const planImport = (data: BackupData, userId: string, defaultCurrency: st
     typeof value === 'string' ? idMaps[name].get(value) ?? '' : '';
 
   const planned = {} as PlannedRecords;
+  let clearedCategoryCount = 0;
   for (const name of COLLECTIONS) {
     planned[name] = data.collections[name].map((record) => {
       const oldId = typeof record.id === 'string' ? record.id : '';
@@ -85,20 +87,14 @@ export const planImport = (data: BackupData, userId: string, defaultCurrency: st
         if (field in record) next[field] = record[field];
       }
       if (name === 'transactions') {
-        // categoryId is required on transactions, so an orphaned reference must be
-        // mapped to a category that exists in the backup (and will be created).
-        if (typeof record.categoryId === 'string') {
-          const remappedId = idMaps.categories.get(record.categoryId);
-          if (remappedId) {
-            next.categoryId = remappedId;
-          } else {
-            // Category not in backup: fall back to the first backup category
-            // so the required field always has a valid value.
-            const firstCategory = (data.collections.categories as BackupRecord[])[0];
-            next.categoryId = firstCategory
-              ? idMaps.categories.get(firstCategory.id as string)
-              : record.categoryId;
-          }
+        const remappedId = typeof record.categoryId === 'string' ? idMaps.categories.get(record.categoryId) : undefined;
+        if (remappedId) {
+          next.categoryId = remappedId;
+        } else {
+          // Missing category: leave the transaction uncategorized rather than attributing it to another category.
+          next.categoryId = '';
+          next.categoryName = 'Uncategorized';
+          if (typeof record.categoryId === 'string' && record.categoryId) clearedCategoryCount++;
         }
         if ('parentTransactionId' in record) {
           next.parentTransactionId = remap('transactions', record.parentTransactionId);
@@ -113,5 +109,5 @@ export const planImport = (data: BackupData, userId: string, defaultCurrency: st
       return next;
     });
   }
-  return planned;
+  return { records: planned, clearedCategoryCount };
 };

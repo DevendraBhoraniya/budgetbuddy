@@ -52,7 +52,9 @@ export const Backup = () => {
               disabled={importing || exporting}
               onChange={async (e) => {
                 const file = e.target.files?.[0];
-                if (file) await importBackup(file);
+                if (file && window.confirm('Importing a backup replaces all of your current data. A pre-import backup will be downloaded first. Continue?')) {
+                  await importBackup(file);
+                }
                 e.target.value = '';
               }}
             />
