@@ -13,6 +13,8 @@ services:
       unzip -o pb.zip && chmod +x pocketbase
     # Explicit paths keep the committed schema and hooks next to the data directory.
     startCommand: ./pocketbase/pocketbase serve --http 0.0.0.0:$PORT --dir ./pocketbase/pb_data --migrationsDir ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks
+    # Checks PocketBase itself (not just a static page), so a dead backend fails the deploy.
+    healthCheckPath: /api/health
 
   - type: web
     name: budgetbuddy

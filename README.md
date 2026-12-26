@@ -245,7 +245,7 @@ Render free web services spin down after ~15 minutes of inactivity. Set up a fre
 
 See `deploy/keep-alive.md` for details.
 
-> **Note:** Render's free tier filesystem is ephemeral. PocketBase `pb_data/` (SQLite) may reset on redeploy. Back up `pb_data/` regularly until you can attach a paid disk or move to a persistent host.
+> **Note:** Render's free tier filesystem is ephemeral and is demo-only. PocketBase `pb_data/` (SQLite) resets on redeploy. Attach a paid persistent disk at `./pocketbase/pb_data` or move to a persistent host, and export backups from the app's Backup page to storage outside Render (see `deploy/render.md` for backup and restore steps).
 
 ---
 

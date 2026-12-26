@@ -1,8 +1,17 @@
 # Deploy BudgetBuddy to Render (Free Tier)
 
-> **Important limits on Render free tier**
-> - Your service "spins down" after ~15 minutes of inactivity. The first visitor waits a few seconds while it wakes up.
-> - The disk is **ephemeral**: if the service restarts or redeploys, the PocketBase SQLite database is reset. Back up regularly with the app's JSON backup, or attach a paid persistent disk before relying on it.
+> **Important limits on Render free tier (demo-only)**
+> - Do not use the free plan as your only copy of real financial data. It is suitable for demos and trials only.
+> - Your service "spins down" after ~15 minutes of inactivity. The first visitor waits a few seconds while it wakes up; set up keep-alive to avoid this.
+> - The disk is **ephemeral**: if the service restarts or redeploys, the PocketBase SQLite database is reset. Attach a paid persistent disk mounted at `./pocketbase/pb_data` (or move to a persistent host) before relying on it, and back up to storage outside Render.
+>
+> ## Backup steps (required before you rely on it)
+> 1. Open **Backup** in the app, click **Export Backup**, and save the JSON file somewhere outside Render (cloud drive, password manager attachment, or another machine).
+> 2. Repeat after every meaningful change and before every deploy. The export is your only portable copy when the free disk is wiped.
+> 3. To restore, open **Backup** and import that JSON file. The server replaces all of your rows in one transaction and downloads a pre-import snapshot first. If the import fails, existing data is left untouched.
+> 4. Keep the downloaded `budgetbuddy-pre-import-*.json` snapshot until you have checked the imported data.
+> 5. For the PocketBase service, `/api/health` is the health check path used by Render and by the keep-alive ping.
+> 6. On a paid plan, attach a persistent disk mounted at `./pocketbase/pb_data` to keep SQLite across deploys; even then, keep exporting backups off Render.
 
 ---
 
@@ -17,7 +26,7 @@
 
 1. In the Render Dashboard, choose **New → Blueprint** and connect your repository.
 2. Render reads `deploy/render.yaml` and creates:
-   - `budgetbuddy-pb` — native Node web service on the free plan. Its build downloads PocketBase **v0.40.6** into `pocketbase/`; its start command runs that binary with `--dir ./pocketbase/pb_data --migrationsDir ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks`, so the committed schema, owner-only rules and security hooks load automatically.
+   - `budgetbuddy-pb` — native Node web service on the free plan (demo-only; no persistent disk). Its build downloads PocketBase **v0.40.6** into `pocketbase/`; its start command runs that binary with `--dir ./pocketbase/pb_data --migrationsDir ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks`, so the committed schema, owner-only rules and security hooks load automatically. Its health check is `/api/health`.
    - `budgetbuddy` — static site built with `npm install && npm run build` and published from `./dist`, with a rewrite from `/*` to `/index.html` for client-side routes.
 3. When Render asks for `VITE_POCKETBASE_URL`, enter your PocketBase URL (for example `https://budgetbuddy-pb.onrender.com`, no trailing slash). If PocketBase has not been created yet, deploy it first, copy its URL, then set the variable and redeploy the static site.
 4. After the first deploy, open `https://budgetbuddy-pb.onrender.com/_/` and create the first superuser.

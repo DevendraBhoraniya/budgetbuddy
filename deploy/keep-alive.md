@@ -8,7 +8,7 @@ Render free web services spin down after ~15 minutes of inactivity. A keep-alive
 2. Create a free account.
 3. Click **"Create Cronjob"**.
 4. Fill in:
-   - **URL to call:** `https://your-pocketbase.onrender.com/` (your Render URL)
+   - **URL to call:** `https://your-pocketbase.onrender.com/api/health` (your Render URL)
    - **Title:** `budgetbuddy-keepalive`
    - **Schedule:** `Every 14 minutes`
    - **Method:** `GET`
@@ -20,7 +20,7 @@ Render free web services spin down after ~15 minutes of inactivity. A keep-alive
 2. Create a free account.
 3. Click **"Add New Monitor"**.
 4. Monitor type: `HTTP(s)`
-5. URL: `https://your-pocketbase.onrender.com/`
+5. URL: `https://your-pocketbase.onrender.com/api/health`
 6. Interval: `5 minutes`
 7. Save.
 
@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: PocketBase keep-alive
-        run: curl https://your-pocketbase.onrender.com/
+        run: curl https://your-pocketbase.onrender.com/api/health
 ```
 
 Commit and push — GitHub will ping automatically.
