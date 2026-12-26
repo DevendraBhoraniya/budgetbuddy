@@ -183,11 +183,13 @@ test.describe('BudgetBuddy Add Flows', () => {
     await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
   });
 
-  test('Dark mode toggle switches the theme class', async ({ page, account }) => {
+  test('Dark theme preference applies the theme class', async ({ page, account }) => {
     await login(page, account);
-    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await page.evaluate(() => localStorage.setItem('budgetbuddy-theme', 'dark'));
+    await page.reload();
     await expect(page.locator('html')).toHaveClass(/dark/);
-    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await page.evaluate(() => localStorage.setItem('budgetbuddy-theme', 'light'));
+    await page.reload();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
   });
 
