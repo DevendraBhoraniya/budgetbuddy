@@ -1,24 +1,16 @@
 import type { RecordModel } from 'pocketbase';
 import { User, Currency } from '../types';
 import { pb } from '@/lib/pocketbase';
-import { queryClient } from '@/lib/query';
 import { mapUser } from '@/utils/user';
-import { clearApiCache } from '@/utils/cache';
 import { clearOfflineData } from '@/lib/db';
 import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
+import { SESSION_KEY, teardownSession } from '@/utils/session';
 import { syncService } from './sync.service';
-
-const SESSION_KEY = 'bb_session';
 
 interface SessionData {
   user: User;
   token: string;
 }
-
-const clearSession = () => {
-  localStorage.removeItem(SESSION_KEY);
-  pb.authStore.clear();
-};
 
 export class UnsyncedChangesError extends Error {
   readonly count: number;
@@ -50,9 +42,9 @@ const isAuthRejection = (err: unknown): boolean => {
 };
 
 // Returns null (and clears the session) when the account is deactivated.
-const acceptAuthRecord = (record: RecordModel): User | null => {
+const acceptAuthRecord = async (record: RecordModel): Promise<User | null> => {
   if (record.isActive === false) {
-    clearSession();
+    await teardownSession();
     return null;
   }
   const user = mapUser(record);
@@ -78,7 +70,7 @@ export const authService = {
 
     // Auto-login after signup
     const authData = await withTimeout(pb.collection('users').authWithPassword(email, password), REQUEST_TIMEOUT_MS);
-    const user = acceptAuthRecord(authData.record);
+    const user = await acceptAuthRecord(authData.record);
     if (!user) throw new Error('Your account has been deactivated. Contact an administrator.');
     return user;
   },
@@ -89,7 +81,7 @@ export const authService = {
     }
 
     const authData = await withTimeout(pb.collection('users').authWithPassword(email, password), REQUEST_TIMEOUT_MS);
-    const user = acceptAuthRecord(authData.record);
+    const user = await acceptAuthRecord(authData.record);
     if (!user) {
       throw new Error('Your account has been deactivated. Contact an administrator.');
     }
@@ -111,9 +103,7 @@ export const authService = {
     }
 
     await clearOfflineData();
-    await clearApiCache();
-    clearSession();
-    queryClient.clear();
+    await teardownSession();
   },
 
   // Validates the stored auth with the server. Network failures keep the local
@@ -121,22 +111,22 @@ export const authService = {
   async restoreSession(): Promise<User | null> {
     const session = readStoredSession();
     if (session?.user.isActive === false) {
-      clearSession();
+      await teardownSession();
       return null;
     }
     if (!pb.authStore.isValid && session?.token) {
       pb.authStore.save(session.token, undefined);
     }
     if (!pb.authStore.isValid) {
-      clearSession();
+      await teardownSession();
       return null;
     }
     try {
       const authData = await withTimeout(pb.collection('users').authRefresh(), REQUEST_TIMEOUT_MS);
-      return acceptAuthRecord(authData.record);
+      return await acceptAuthRecord(authData.record);
     } catch (err) {
       if (isAuthRejection(err)) {
-        clearSession();
+        await teardownSession();
         return null;
       }
       return authService.getCurrentUser();
@@ -147,7 +137,7 @@ export const authService = {
     const record = pb.authStore.isValid ? pb.authStore.record : null;
     if (record) {
       if (record.isActive === false) {
-        clearSession();
+        void teardownSession();
         return null;
       }
       return mapUser(record);
@@ -155,7 +145,7 @@ export const authService = {
     const session = readStoredSession();
     if (!session?.user) return null;
     if (session.user.isActive === false) {
-      clearSession();
+      void teardownSession();
       return null;
     }
     return pb.authStore.isValid ? session.user : null;
@@ -173,7 +163,7 @@ export const authService = {
     // PocketBase may invalidate the current token after a password change: re-authenticate.
     try {
       const authData = await withTimeout(pb.collection('users').authWithPassword(email, newPassword), REQUEST_TIMEOUT_MS);
-      acceptAuthRecord(authData.record);
+      await acceptAuthRecord(authData.record);
     } catch {
       // password was changed; the stored session may end on next refresh — surface via login
     }

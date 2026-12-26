@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { ClientResponseError } from 'pocketbase';
 import { authService, UnsyncedChangesError } from '@/services/auth.service';
 
 const mocks = vi.hoisted(() => ({
@@ -7,14 +8,15 @@ const mocks = vi.hoisted(() => ({
   clearOfflineData: vi.fn(),
   clearApiCache: vi.fn(),
   queryClear: vi.fn(),
-  authClear: vi.fn(),
   removeItem: vi.fn(),
+  authRefresh: vi.fn(),
+  authStore: { clear: vi.fn(), save: vi.fn(), isValid: false, record: null as Record<string, unknown> | null, token: '' },
 }));
 
 vi.mock('@/lib/pocketbase', () => ({
   pb: {
-    authStore: { clear: mocks.authClear, isValid: false, record: null, token: '' },
-    collection: vi.fn(),
+    authStore: mocks.authStore,
+    collection: vi.fn(() => ({ authRefresh: mocks.authRefresh })),
   },
 }));
 
@@ -48,6 +50,15 @@ beforeEach(() => {
   mocks.getPendingCount.mockResolvedValue(0);
   mocks.clearOfflineData.mockResolvedValue(undefined);
   mocks.clearApiCache.mockResolvedValue(undefined);
+  mocks.authStore.clear.mockImplementation(() => {
+    mocks.authStore.isValid = false;
+  });
+  mocks.authStore.save.mockImplementation(() => {
+    mocks.authStore.isValid = true;
+  });
+  mocks.authStore.isValid = false;
+  mocks.authStore.record = null;
+  mocks.authStore.token = '';
 });
 
 describe('authService.logout', () => {
@@ -57,7 +68,7 @@ describe('authService.logout', () => {
     expect(mocks.processOutbox).toHaveBeenCalledTimes(1);
     expect(mocks.clearOfflineData).toHaveBeenCalledTimes(1);
     expect(mocks.removeItem).toHaveBeenCalledWith('bb_session');
-    expect(mocks.authClear).toHaveBeenCalledTimes(1);
+    expect(mocks.authStore.clear).toHaveBeenCalledTimes(1);
     expect(mocks.queryClear).toHaveBeenCalledTimes(1);
     expect(mocks.clearApiCache).toHaveBeenCalledTimes(1);
   });
@@ -69,7 +80,7 @@ describe('authService.logout', () => {
 
     expect(mocks.clearOfflineData).not.toHaveBeenCalled();
     expect(mocks.removeItem).not.toHaveBeenCalled();
-    expect(mocks.authClear).not.toHaveBeenCalled();
+    expect(mocks.authStore.clear).not.toHaveBeenCalled();
     expect(mocks.queryClear).not.toHaveBeenCalled();
     expect(mocks.clearApiCache).not.toHaveBeenCalled();
   });
@@ -83,7 +94,7 @@ describe('authService.logout', () => {
     expect(mocks.getPendingCount).not.toHaveBeenCalled();
     expect(mocks.clearOfflineData).toHaveBeenCalledTimes(1);
     expect(mocks.removeItem).toHaveBeenCalledWith('bb_session');
-    expect(mocks.authClear).toHaveBeenCalledTimes(1);
+    expect(mocks.authStore.clear).toHaveBeenCalledTimes(1);
     expect(mocks.queryClear).toHaveBeenCalledTimes(1);
     expect(mocks.clearApiCache).toHaveBeenCalledTimes(1);
   });
@@ -95,7 +106,7 @@ describe('authService.logout', () => {
 
     expect(mocks.clearOfflineData).not.toHaveBeenCalled();
     expect(mocks.removeItem).not.toHaveBeenCalled();
-    expect(mocks.authClear).not.toHaveBeenCalled();
+    expect(mocks.authStore.clear).not.toHaveBeenCalled();
   });
 
   it('keeps the session when discarding offline data fails', async () => {
@@ -104,7 +115,44 @@ describe('authService.logout', () => {
     await expect(authService.logout(true)).rejects.toThrow('indexeddb blocked');
 
     expect(mocks.removeItem).not.toHaveBeenCalled();
-    expect(mocks.authClear).not.toHaveBeenCalled();
+    expect(mocks.authStore.clear).not.toHaveBeenCalled();
     expect(mocks.queryClear).not.toHaveBeenCalled();
+  });
+});
+
+describe('authService session teardown', () => {
+  it('clears session, query cache and API cache when restoreSession gets a 401', async () => {
+    mocks.authStore.isValid = true;
+    mocks.authRefresh.mockRejectedValueOnce(new ClientResponseError({ status: 401 }));
+
+    await expect(authService.restoreSession()).resolves.toBeNull();
+
+    expect(mocks.authStore.clear).toHaveBeenCalledTimes(1);
+    expect(mocks.removeItem).toHaveBeenCalledWith('bb_session');
+    expect(mocks.queryClear).toHaveBeenCalledTimes(1);
+    expect(mocks.clearApiCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears session, query cache and API cache for a deactivated account', async () => {
+    mocks.authStore.isValid = true;
+    mocks.authRefresh.mockResolvedValueOnce({ record: { id: 'u1', isActive: false } });
+
+    await expect(authService.restoreSession()).resolves.toBeNull();
+
+    expect(mocks.authStore.clear).toHaveBeenCalledTimes(1);
+    expect(mocks.removeItem).toHaveBeenCalledWith('bb_session');
+    expect(mocks.queryClear).toHaveBeenCalledTimes(1);
+    expect(mocks.clearApiCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('still ends the session when clearing the API cache fails', async () => {
+    mocks.authStore.isValid = true;
+    mocks.authRefresh.mockRejectedValueOnce(new ClientResponseError({ status: 403 }));
+    mocks.clearApiCache.mockRejectedValueOnce(new Error('cache unavailable'));
+
+    await expect(authService.restoreSession()).resolves.toBeNull();
+
+    expect(mocks.authStore.clear).toHaveBeenCalledTimes(1);
+    expect(mocks.queryClear).toHaveBeenCalledTimes(1);
   });
 });
