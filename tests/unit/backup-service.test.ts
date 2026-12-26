@@ -246,16 +246,16 @@ describe('backup importAll failure rollback', () => {
       expect(mockCreate).not.toHaveBeenCalled();
     });
 
-    it('category delete goes to outbox when offline', async () => {
+    it('category delete goes to outbox as a soft delete when offline', async () => {
       mockIsOnline.mockReturnValue(false);
       mockAddToOutbox.mockResolvedValue('outbox-id-1');
 
       await categoryService.delete('temp-abc123');
 
       expect(mockAddToOutbox).toHaveBeenCalledWith(
-        'delete',
+        'update',
         'categories',
-        expect.objectContaining({ id: 'temp-abc123' })
+        expect.objectContaining({ id: 'temp-abc123', deletedAt: expect.any(String) })
       );
       expect(mockDelete).not.toHaveBeenCalled();
     });

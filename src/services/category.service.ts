@@ -3,6 +3,7 @@ import { Category } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { softDelete, restoreSoftDeleted } from './soft-delete';
 
 const mapRecord = (record: RecordModel): Category => ({
   id: record.id,
@@ -19,7 +20,7 @@ const nowISO = (): string => new Date().toISOString();
 export const categoryService = {
   getAll: async (userId: string): Promise<Category[]> => {
     const records = await pb.collection('categories').getFullList({
-      filter: pb.filter('userId = {:userId}', { userId }),
+      filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
       sort: 'name',
     });
     return records.map(mapRecord);
@@ -48,11 +49,7 @@ export const categoryService = {
     return mapRecord(record);
   },
 
-  delete: async (id: string): Promise<void> => {
-    if (!isOnline() || id.startsWith('temp-')) {
-      await syncService.addToOutbox('delete', 'categories', { id });
-      return;
-    }
-    await pb.collection('categories').delete(id);
-  },
+  delete: (id: string): Promise<void> => softDelete('categories', id),
+
+  restore: (id: string): Promise<void> => restoreSoftDeleted('categories', id),
 };

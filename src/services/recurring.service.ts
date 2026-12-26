@@ -7,24 +7,9 @@ import { mapTransactionRecord } from '@/utils/transaction';
 import { withTimeout } from '@/lib/timeout';
 
 const CATCHUP_DAYS = 366;
-const CREATE_CONCURRENCY = 6;
 const REQUEST_TIMEOUT_MS = 15000;
 
 const dateOnly = (date: string): string => date.slice(0, 10);
-
-const fetchUserTransactions = async (userId: string): Promise<Transaction[]> => {
-  // Only fetch recurring templates, not every transaction. Instances are fetched
-  // separately in generateInstancesForUser within a bounded date window.
-  const filter = pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId });
-  const records = await withTimeout(
-    pb.collection('transactions').getFullList({
-      filter,
-      sort: 'date',
-    }),
-    REQUEST_TIMEOUT_MS
-  );
-  return records.map(mapTransactionRecord);
-};
 
 const generations = new Map<string, Promise<Transaction[]>>();
 
@@ -38,11 +23,12 @@ const createInstance = async (data: Record<string, unknown>): Promise<Transactio
     return mapTransactionRecord(await withTimeout(pb.collection('transactions').create(data), REQUEST_TIMEOUT_MS));
   } catch (error) {
     if (isDuplicateInstance(error)) return null;
-    // One failed instance shouldn't break the whole generation. Log and skip.
-    console.error('Failed to create recurring instance:', error);
+    // One failed instance shouldn't break the whole generation. Log details and skip.
+    console.error('Failed to create recurring instance:', error, { data });
     return null;
   }
 };
+
 
 const createInChunks = async (records: Record<string, unknown>[]): Promise<Transaction[]> => {
   const created: Transaction[] = [];
@@ -156,7 +142,7 @@ export const recurringService = {
         sort: 'date',
       }),
       pb.collection('transactions').getFullList({
-        filter: pb.filter("userId = {:userId} && parentTransactionId != '' && date >= {:windowStart} && date <= {:windowEnd}", { userId, windowStart, windowEnd }),
+        filter: pb.filter("userId = {:userId} && deletedAt = '' && parentTransactionId != '' && date >= {:windowStart} && date <= {:windowEnd}", { userId, windowStart, windowEnd }),
       }),
     ]);
     return [...templates.map(mapTransactionRecord), ...instances.map(mapTransactionRecord)];
@@ -174,25 +160,30 @@ export const recurringService = {
     recurrencePattern: RecurrencePattern;
     recurrenceEndDate?: string;
   }): Promise<Transaction> => {
-    const record = await withTimeout(
-      pb.collection('transactions').create({
-        userId,
-        type: input.type,
-        amount: input.amount,
-        currency: input.currency,
-        categoryId: input.categoryId,
-        categoryName: input.categoryName,
-        paymentMethod: input.paymentMethod,
-        note: input.note,
-        date: input.date,
-        isRecurring: true,
-        recurrencePattern: input.recurrencePattern,
-        recurrenceEndDate: input.recurrenceEndDate || '',
-        parentTransactionId: '',
-      }),
-      REQUEST_TIMEOUT_MS
-    );
-    return mapTransactionRecord(record);
+    try {
+      const record = await withTimeout(
+        pb.collection('transactions').create({
+          userId,
+          type: input.type,
+          amount: input.amount,
+          currency: input.currency,
+          categoryId: input.categoryId,
+          categoryName: input.categoryName,
+          paymentMethod: input.paymentMethod,
+          note: input.note,
+          date: input.date,
+          isRecurring: true,
+          recurrencePattern: input.recurrencePattern,
+          recurrenceEndDate: input.recurrenceEndDate || '',
+          parentTransactionId: '',
+        }),
+        REQUEST_TIMEOUT_MS
+      );
+      return mapTransactionRecord(record);
+    } catch (error) {
+      const detail = error instanceof ClientResponseError ? error.response?.message : '';
+      throw new Error(`Failed to create recurring transaction${detail ? ': ' + detail : ''}`);
+    }
   },
 
   generateInstances: (userId: string): Promise<Transaction[]> => {
@@ -203,7 +194,7 @@ export const recurringService = {
     return run;
   },
 
-  delete: async (userId: string, id: string): Promise<void> => {
+  delete: async (userId: string, id: string): Promise<string> => {
     const filterStr = "id = {:id} && userId = {:userId} && deletedAt = ''";
     await withTimeout(pb.collection('transactions').getFirstListItem(pb.filter(filterStr, { id, userId })), REQUEST_TIMEOUT_MS);
     const instances = await withTimeout(
@@ -213,9 +204,27 @@ export const recurringService = {
       REQUEST_TIMEOUT_MS
     );
     const deletedAt = new Date().toISOString();
-    await Promise.all(
+    const updated = await Promise.all(
       [id, ...instances.map((instance) => instance.id)].map((recordId) =>
         withTimeout(pb.collection('transactions').update(recordId, { deletedAt }), REQUEST_TIMEOUT_MS)
+      )
+    );
+    // Return the persisted timestamp format so restore's equality filter matches.
+    return updated[0].deletedAt || deletedAt;
+  },
+
+  restore: async (userId: string, id: string, deletedAt: string): Promise<void> => {
+    const filter = pb.filter(
+      "userId = {:userId} && deletedAt = {:deletedAt} && (id = {:id} || parentTransactionId = {:id})",
+      { userId, id, deletedAt }
+    );
+    const records = await withTimeout(
+      pb.collection('transactions').getFullList({ filter, fields: 'id' }),
+      REQUEST_TIMEOUT_MS
+    );
+    await Promise.all(
+      records.map((record) =>
+        withTimeout(pb.collection('transactions').update(record.id, { deletedAt: '' }), REQUEST_TIMEOUT_MS)
       )
     );
   },

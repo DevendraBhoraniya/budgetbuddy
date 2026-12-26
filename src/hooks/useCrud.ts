@@ -1,12 +1,14 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Toast } from '@/components/overlays/toast-provider';
+import { DELETE_UNDO_WINDOW_MS } from '@/constants';
 
 export interface CrudService<T extends { id: string }, TCreateInput, TUpdateInput> {
   getAll: (userId: string) => Promise<T[]>;
   create: (userId: string, input: TCreateInput) => Promise<T>;
   update: (id: string, updates: TUpdateInput) => Promise<T>;
   delete: (id: string) => Promise<void>;
+  restore: (id: string) => Promise<void>;
 }
 
 export interface UseCrudReturn<T extends { id: string }, TCreateInput, TUpdateInput> {
@@ -23,9 +25,11 @@ export interface UseCrudReturn<T extends { id: string }, TCreateInput, TUpdateIn
 export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
   service: CrudService<T, TCreateInput, TUpdateInput>,
   queryKey: readonly unknown[],
-  userId: string
+  userId: string,
+  entity: string
 ): UseCrudReturn<T, TCreateInput, TUpdateInput> {
   const queryClient = useQueryClient();
+  const label = entity.charAt(0).toUpperCase() + entity.slice(1);
 
   const query = useQuery<T[]>({
     queryKey,
@@ -49,7 +53,7 @@ export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      Toast.error('Update failed. Changes reverted.');
+      Toast.error(`Could not add ${entity}.`);
     },
     onSuccess: (created, _input, context) => {
       if (context?.optimistic) {
@@ -74,7 +78,29 @@ export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      Toast.error('Update failed. Changes reverted.');
+      Toast.error(`Could not update ${entity}.`);
+    },
+    onSettled: invalidate,
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: ({ id }: { id: string; item?: T }) => service.restore(id),
+    onMutate: async ({ id, item }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<T[]>(queryKey);
+      if (item) {
+        queryClient.setQueryData<T[]>(queryKey, (old = []) =>
+          old.some((i) => i.id === id) ? old : [item, ...old]
+        );
+      }
+      return { previous };
+    },
+    onError: (_err, _input, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error(`Could not restore ${entity}.`);
+    },
+    onSuccess: () => {
+      Toast.success(`${label} restored`);
     },
     onSettled: invalidate,
   });
@@ -84,12 +110,22 @@ export function useCrud<T extends { id: string }, TCreateInput, TUpdateInput>(
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<T[]>(queryKey);
+      const removed = previous?.find((i) => i.id === id);
       queryClient.setQueryData<T[]>(queryKey, (old = []) => old.filter((i) => i.id !== id));
-      return { previous };
+      return { previous, removed };
     },
-    onError: (_err, _input, context) => {
+    onError: (_err, _id, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      Toast.error('Update failed. Changes reverted.');
+      Toast.error(`Could not delete ${entity}.`);
+    },
+    onSuccess: (_result, id, context) => {
+      Toast.info(`${label} deleted`, {
+        duration: DELETE_UNDO_WINDOW_MS,
+        action: {
+          label: 'Undo',
+          onClick: () => restoreMutation.mutate({ id, item: context?.removed }),
+        },
+      });
     },
     onSettled: invalidate,
   });

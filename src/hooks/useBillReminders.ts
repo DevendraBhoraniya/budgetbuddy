@@ -11,12 +11,13 @@ const billReminderCrudService = {
     billReminderService.create(userId, input.name, input.amount, input.dueDate, input.currency, input.repeatMonthly),
   update: (id: string, updates: Partial<BillReminder>) => billReminderService.update(id, updates),
   delete: (id: string) => billReminderService.delete(id),
+  restore: (id: string) => billReminderService.restore(id),
 };
 
 export const useBillReminders = (userId: string) => {
   const queryClient = useQueryClient();
   const queryKey = ['bill_reminders', userId] as const;
-  const { items: reminders, ...crud } = useCrud(billReminderCrudService, queryKey, userId);
+  const { items: reminders, ...crud } = useCrud(billReminderCrudService, queryKey, userId, 'bill reminder');
 
   const togglePaidMutation = useMutation({
     mutationFn: (id: string) => billReminderService.togglePaid(id),

@@ -63,7 +63,7 @@ export const backupService = {
     const collections = {} as BackupData['collections'];
     for (const name of COLLECTIONS) {
       const records = await pb.collection(name).getFullList({
-        filter: pb.filter('userId = {:userId}', { userId }),
+        filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
         sort: '-created',
       });
       collections[name] = records.map((record) => sanitize(record));

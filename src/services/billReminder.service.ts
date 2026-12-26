@@ -3,6 +3,7 @@ import { BillReminder, Currency } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { softDelete, restoreSoftDeleted } from './soft-delete';
 
 const mapRecord = (record: RecordModel): BillReminder => ({
   id: record.id,
@@ -21,7 +22,7 @@ const nowISO = (): string => new Date().toISOString();
 export const billReminderService = {
   getAll: async (userId: string): Promise<BillReminder[]> => {
     const records = await pb.collection('bill_reminders').getFullList({
-      filter: pb.filter('userId = {:userId}', { userId }),
+      filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
       sort: 'dueDate',
     });
     return records.map(mapRecord);
@@ -50,13 +51,9 @@ export const billReminderService = {
     return mapRecord(record);
   },
 
-  delete: async (id: string): Promise<void> => {
-    if (!isOnline() || id.startsWith('temp-')) {
-      await syncService.addToOutbox('delete', 'bill_reminders', { id });
-      return;
-    }
-    await pb.collection('bill_reminders').delete(id);
-  },
+  delete: (id: string): Promise<void> => softDelete('bill_reminders', id),
+
+  restore: (id: string): Promise<void> => restoreSoftDeleted('bill_reminders', id),
 
   togglePaid: async (id: string): Promise<BillReminder> => {
     if (!isOnline()) {

@@ -112,13 +112,9 @@ export const Recurring = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     setActionError('');
-    try {
-      await remove(id);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to delete recurring transaction.');
-    }
+    void remove(id).catch(() => undefined);
   };
 
   return (

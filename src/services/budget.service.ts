@@ -3,6 +3,7 @@ import { Budget, Currency, DEFAULT_ALERT_THRESHOLD } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { softDelete, restoreSoftDeleted } from './soft-delete';
 
 const mapRecord = (record: RecordModel): Budget => ({
   id: record.id,
@@ -20,7 +21,7 @@ const nowISO = (): string => new Date().toISOString();
 export const budgetService = {
   getAll: async (userId: string): Promise<Budget[]> => {
     const records = await pb.collection('budgets').getFullList({
-      filter: pb.filter('userId = {:userId}', { userId }),
+      filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
       sort: '-month',
     });
     return records.map(mapRecord);
@@ -49,11 +50,7 @@ export const budgetService = {
     return mapRecord(record);
   },
 
-  delete: async (id: string): Promise<void> => {
-    if (!isOnline() || id.startsWith('temp-')) {
-      await syncService.addToOutbox('delete', 'budgets', { id });
-      return;
-    }
-    await pb.collection('budgets').delete(id);
-  },
+  delete: (id: string): Promise<void> => softDelete('budgets', id),
+
+  restore: (id: string): Promise<void> => restoreSoftDeleted('budgets', id),
 };

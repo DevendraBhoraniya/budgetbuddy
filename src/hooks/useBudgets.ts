@@ -8,13 +8,15 @@ const budgetCrudService = {
     budgetService.create(userId, input.month, input.totalLimit, input.currency),
   update: (id: string, updates: Partial<Budget>) => budgetService.update(id, updates),
   delete: (id: string) => budgetService.delete(id),
+  restore: (id: string) => budgetService.restore(id),
 };
 
 export const useBudgets = (userId: string) => {
   const { items: budgets, ...crud } = useCrud(
     budgetCrudService,
     ['budgets', userId] as const,
-    userId
+    userId,
+    'budget'
   );
 
   return {

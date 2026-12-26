@@ -3,6 +3,7 @@ import { Currency, SavingsGoal } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { softDelete, restoreSoftDeleted } from './soft-delete';
 
 const mapRecord = (record: RecordModel): SavingsGoal => ({
   id: record.id,
@@ -20,7 +21,7 @@ const nowISO = (): string => new Date().toISOString();
 export const savingsGoalService = {
   getAll: async (userId: string): Promise<SavingsGoal[]> => {
     const records = await pb.collection('savings_goals').getFullList({
-      filter: pb.filter('userId = {:userId}', { userId }),
+      filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
       sort: 'targetDate',
     });
     return records.map(mapRecord);
@@ -49,13 +50,9 @@ export const savingsGoalService = {
     return mapRecord(record);
   },
 
-  delete: async (id: string): Promise<void> => {
-    if (!isOnline() || id.startsWith('temp-')) {
-      await syncService.addToOutbox('delete', 'savings_goals', { id });
-      return;
-    }
-    await pb.collection('savings_goals').delete(id);
-  },
+  delete: (id: string): Promise<void> => softDelete('savings_goals', id),
+
+  restore: (id: string): Promise<void> => restoreSoftDeleted('savings_goals', id),
 
   addAmount: async (id: string, amount: number): Promise<SavingsGoal> => {
     if (!isOnline()) {

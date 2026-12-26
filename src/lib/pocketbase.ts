@@ -7,3 +7,6 @@ if (!pocketbaseUrl) {
 }
 
 export const pb = new PocketBase(pocketbaseUrl);
+// PocketBase aborts concurrent requests with the same method+path (ignoring query).
+// TanStack Query and recurring generation issue overlapping reads, so disable it.
+pb.autoCancellation(false);

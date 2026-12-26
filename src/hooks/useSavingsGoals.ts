@@ -10,12 +10,13 @@ const savingsGoalCrudService = {
     savingsGoalService.create(userId, input.name, input.targetAmount, input.targetDate, input.currency),
   update: (id: string, updates: Partial<SavingsGoal>) => savingsGoalService.update(id, updates),
   delete: (id: string) => savingsGoalService.delete(id),
+  restore: (id: string) => savingsGoalService.restore(id),
 };
 
 export const useSavingsGoals = (userId: string) => {
   const queryClient = useQueryClient();
   const queryKey = ['savings_goals', userId] as const;
-  const { items: goals, ...crud } = useCrud(savingsGoalCrudService, queryKey, userId);
+  const { items: goals, ...crud } = useCrud(savingsGoalCrudService, queryKey, userId, 'savings goal');
 
   const addAmountMutation = useMutation({
     mutationFn: ({ id, amount }: { id: string; amount: number }) =>

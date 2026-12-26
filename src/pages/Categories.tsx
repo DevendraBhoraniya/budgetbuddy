@@ -46,7 +46,7 @@ export const Categories = () => {
               </TableHeader>
               <TableBody>
                 {categories.map((c) => (
-                  <CategoryRow key={c.id} category={c} onEdit={setEditing} onDelete={remove} />
+                  <CategoryRow key={c.id} category={c} onEdit={setEditing} onDelete={(id) => { void remove(id).catch(() => undefined); }} />
                 ))}
                 {loading && (
                   <TableRow>

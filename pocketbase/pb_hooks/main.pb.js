@@ -27,8 +27,21 @@ onRecordAuthRequest((e) => {
   e.next();
 }, 'users');
 
+cronAdd('purge-soft-deleted', '* * * * *', () => {
+  try {
+    require(`${__hooks}/purge.js`)();
+  } catch (error) {
+    console.log('purge failed: ' + error);
+  }
+});
+
 // Deactivated accounts also lose access with any token issued before deactivation.
 routerUse((e) => {
+  try {
+    require(`${__hooks}/purge.js`)();
+  } catch (error) {
+    console.log('purge failed: ' + error);
+  }
   if (e.hasSuperuserAuth()) return e.next();
   const auth = e.requestInfo().auth;
   if (auth && !auth.getBool('isActive')) {

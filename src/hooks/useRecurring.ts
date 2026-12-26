@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Transaction, RecurrencePattern, Currency, PaymentMethod } from '../types';
 import { recurringService } from '../services/recurring.service';
+import { Toast } from '@/components/overlays/toast-provider';
+import { DELETE_UNDO_WINDOW_MS } from '@/constants';
 
 type RecurringData = { templates: Transaction[]; instances: Transaction[] };
 
@@ -49,6 +51,7 @@ export const useRecurring = (userId: string) => {
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error(_err instanceof Error ? _err.message : 'Failed to save recurring transaction.');
     },
     onSuccess: (created) => {
       queryClient.setQueryData<RecurringData>(queryKey, (old) =>
@@ -87,6 +90,7 @@ export const useRecurring = (userId: string) => {
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error(_err instanceof Error ? _err.message : 'Failed to save recurring transaction.');
     },
     onSuccess: (created, _input, context) => {
       if (context?.optimistic) {
@@ -100,11 +104,44 @@ export const useRecurring = (userId: string) => {
     onSettled: invalidate,
   });
 
+  const restoreMutation = useMutation({
+    mutationFn: ({ id, deletedAt }: { id: string; deletedAt: string; template?: Transaction; instances?: Transaction[] }) =>
+      recurringService.restore(userId, id, deletedAt),
+    onMutate: async ({ template, instances = [] }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<RecurringData>(queryKey);
+      queryClient.setQueryData<RecurringData>(queryKey, (old) =>
+        old
+          ? {
+              templates: template && !old.templates.some((t) => t.id === template.id)
+                ? [template, ...old.templates]
+                : old.templates,
+              instances: [
+                ...instances.filter((i) => !old.instances.some((t) => t.id === i.id)),
+                ...old.instances,
+              ],
+            }
+          : old
+      );
+      return { previous };
+    },
+    onError: (_err, _input, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error('Could not restore recurring transaction.');
+    },
+    onSuccess: () => {
+      Toast.success('Recurring transaction restored');
+    },
+    onSettled: invalidate,
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => recurringService.delete(userId, id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<RecurringData>(queryKey);
+      const removedTemplate = previous?.templates.find((t) => t.id === id);
+      const removedInstances = previous?.instances.filter((t) => t.id === id || t.parentTransactionId === id) ?? [];
       queryClient.setQueryData<RecurringData>(queryKey, (old) =>
         old
           ? {
@@ -113,10 +150,26 @@ export const useRecurring = (userId: string) => {
             }
           : old
       );
-      return { previous };
+      return { previous, removedTemplate, removedInstances };
     },
     onError: (_err, _input, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      Toast.error(_err instanceof Error ? _err.message : 'Failed to delete recurring transaction.');
+    },
+    onSuccess: (deletedAt, id, context) => {
+      Toast.info('Recurring transaction deleted', {
+        duration: DELETE_UNDO_WINDOW_MS,
+        action: {
+          label: 'Undo',
+          onClick: () =>
+            restoreMutation.mutate({
+              id,
+              deletedAt,
+              template: context?.removedTemplate,
+              instances: context?.removedInstances,
+            }),
+        },
+      });
     },
     onSettled: invalidate,
   });

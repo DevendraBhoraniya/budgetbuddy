@@ -14,6 +14,7 @@ import { Search, Plus } from '@/components/ui/icon';
 import { todayISO } from '@/utils/dateHelpers';
 import { Transaction } from '@/types';
 import { Toast } from '@/components/overlays/toast-provider';
+import { DELETE_UNDO_WINDOW_MS } from '@/constants';
 import {
   Dialog,
   DialogContent,
@@ -49,6 +50,7 @@ export const Transactions = () => {
     void remove(id)
       .then(() => {
         Toast.info('Transaction deleted', {
+          duration: DELETE_UNDO_WINDOW_MS,
           action: {
             label: 'Undo',
             onClick: () => {

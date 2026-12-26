@@ -8,13 +8,15 @@ const categoryCrudService = {
     categoryService.create(userId, input.name, input.type, input.color),
   update: (id: string, updates: Partial<Category>) => categoryService.update(id, updates),
   delete: (id: string) => categoryService.delete(id),
+  restore: (id: string) => categoryService.restore(id),
 };
 
 export const useCategories = (userId: string) => {
   const { items: categories, ...crud } = useCrud(
     categoryCrudService,
     ['categories', userId] as const,
-    userId
+    userId,
+    'category'
   );
 
   return {
