@@ -1,7 +1,7 @@
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'budgetbuddy-theme';
+const THEME_STORAGE_KEY = 'budgetbuddy-theme';
 export const THEME_CHANGE_EVENT = 'budgetbuddy:theme-change';
 
 const isPreference = (value: string | null): value is ThemePreference =>
@@ -31,9 +31,4 @@ export const applyTheme = (preference: ThemePreference): ResolvedTheme => {
   document.documentElement.classList.toggle('dark', resolved === 'dark');
   window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: preference }));
   return resolved;
-};
-
-export const toggleTheme = (): ResolvedTheme => {
-  const next: ThemePreference = resolveTheme(getThemePreference()) === 'dark' ? 'light' : 'dark';
-  return applyTheme(next);
 };

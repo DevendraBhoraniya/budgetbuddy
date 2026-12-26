@@ -18,11 +18,12 @@ vi.mock('pdfmake/build/pdfmake', () => ({
         },
       };
     },
+    addVirtualFileSystem: vi.fn(),
   },
 }));
 
 vi.mock('pdfmake/build/vfs_fonts', () => ({
-  default: { pdfMake: { vfs: {} } },
+  default: {},
 }));
 
 vi.mock('@/lib/currency', async (importOriginal) => {

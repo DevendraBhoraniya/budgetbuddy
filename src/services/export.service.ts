@@ -13,10 +13,12 @@ import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 
 try {
-  (pdfMake as any).vfs = (pdfFonts as any).pdfMake.vfs;
+  pdfMake.addVirtualFileSystem(pdfFonts);
 } catch {
   // Fonts may not be available; PDF export will show an error when used.
 }
+
+type DocumentDefinition = Parameters<typeof pdfMake.createPdf>[0];
 
 /**
  * Format a date string (YYYY-MM-DD) as "24 Dec 2026".
@@ -144,7 +146,7 @@ export const exportService = {
       '',
     ]);
 
-    const docDefinition: any = {
+    const docDefinition: DocumentDefinition = {
       pageSize: 'A4',
       pageMargins: [40, 60, 40, 60],
       header: {
@@ -231,7 +233,7 @@ export const exportService = {
               fontSize: 8,
             },
       ],
-      footer: (currentPage: any, pageCount: any) => [
+      footer: (currentPage: number, pageCount: number) => [
         {
           text: 'BudgetBuddy',
           fontSize: 8,
