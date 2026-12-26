@@ -7,7 +7,8 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { authService, UnsyncedChangesError } from '@/services/auth.service';
+import { authService } from '@/services/auth.service';
+import { logoutWithConfirm } from '@/utils/logout';
 import { StatusBanner } from '@/components/data-display/status-banner';
 import { avatarUrl } from '@/utils/user';
 import type { Currency } from '@/types';
@@ -219,19 +220,7 @@ export const Settings = () => {
           </div>
           <Button
             variant="destructive"
-            onClick={async () => {
-              try {
-                await logout();
-              } catch (err) {
-                if (err instanceof UnsyncedChangesError) {
-                  if (window.confirm(err.message)) {
-                    await logout(true);
-                  }
-                  return;
-                }
-                throw err;
-              }
-            }}
+            onClick={() => logoutWithConfirm(logout)}
             className="w-full"
           >
             Logout

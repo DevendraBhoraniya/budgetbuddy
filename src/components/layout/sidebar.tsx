@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigation } from '@/contexts/NavigationContext';
+import { logoutWithConfirm } from '@/utils/logout';
 import {
   LayoutDashboard,
   List,
@@ -92,8 +93,7 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
   };
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+    if (await logoutWithConfirm(logout)) navigate('/login');
   };
 
   return (

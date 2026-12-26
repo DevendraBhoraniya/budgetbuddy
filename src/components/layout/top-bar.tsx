@@ -10,6 +10,7 @@ import {
   ChevronRight,
 } from '@/components/ui/icon';
 import { avatarUrl } from '@/utils/user';
+import { logoutWithConfirm } from '@/utils/logout';
 
 export const TopBar = () => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -36,7 +37,7 @@ export const TopBar = () => {
             <DropdownMenuLabel className="px-2 py-1.5">Account</DropdownMenuLabel>
             <DropdownMenuItem className="flex items-center gap-2 px-2 py-1.5" onClick={() => navigate('/settings')}>Settings</DropdownMenuItem>
             <DropdownMenuSeparator className="my-1" />
-            <DropdownMenuItem className="text-error flex items-center gap-2 px-2 py-1.5" onClick={() => logout()}>Sign out</DropdownMenuItem>
+            <DropdownMenuItem className="text-error flex items-center gap-2 px-2 py-1.5" onClick={() => logoutWithConfirm(logout)}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <button

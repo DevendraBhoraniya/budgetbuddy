@@ -96,20 +96,20 @@ export const authService = {
     try {
       // Wait for any in-flight sync to finish, then process pending outbox items.
       await syncService.processOutbox();
-
-      if (!force) {
-        const pending = await syncService.getPendingCount();
-        if (pending > 0) {
-          throw new UnsyncedChangesError(pending);
-        }
-      }
-
-      await clearOfflineData();
-    } finally {
-      clearSession();
-      queryClient.clear();
-      await clearApiCache();
+    } catch (error) {
+      // Forced logout discards local changes, so a failed sync must not block it.
+      if (!force) throw error;
     }
+
+    if (!force) {
+      const pending = await syncService.getPendingCount();
+      if (pending > 0) throw new UnsyncedChangesError(pending);
+    }
+
+    await clearOfflineData();
+    await clearApiCache();
+    clearSession();
+    queryClient.clear();
   },
 
   // Validates the stored auth with the server. Network failures keep the local
