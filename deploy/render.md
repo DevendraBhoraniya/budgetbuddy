@@ -41,7 +41,8 @@
 - Build command:
   ```bash
   mkdir -p pocketbase && cd pocketbase &&
-  curl -L https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip -o pb.zip &&
+  curl -fL https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip -o pb.zip &&
+  echo "0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f  pb.zip" | sha256sum -c - &&
   unzip -o pb.zip && chmod +x pocketbase
   ```
 - Start command:
