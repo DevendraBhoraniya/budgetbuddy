@@ -102,6 +102,32 @@ describe('recurringService.generateInstances', () => {
     expect(mocks.create).toHaveBeenCalledTimes(2);
   });
 
+  it('generates the same daily instances for a template backdated one year with bounded concurrency', async () => {
+    const template = { ...templateRecord, date: '2025-12-26', recurrenceEndDate: '' };
+    mocks.getFullList.mockResolvedValueOnce([template]).mockResolvedValueOnce([]);
+    let active = 0;
+    let maxActive = 0;
+    let calls = 0;
+    mocks.create.mockImplementation(async (data: Record<string, unknown>) => {
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await Promise.resolve();
+      active--;
+      return instanceRecord(data, calls++);
+    });
+
+    const created = await recurringService.generateInstances('u1');
+
+    const dates = created.map((t) => t.date);
+    expect(dates).toHaveLength(366);
+    expect(new Set(dates).size).toBe(366);
+    expect(dates[0]).toBe('2025-12-26');
+    expect(dates[dates.length - 1]).toBe('2026-12-26');
+    expect(mocks.create).toHaveBeenCalledTimes(366);
+    expect(mocks.create.mock.calls[0][1]).toEqual({ requestKey: null });
+    expect(maxActive).toBe(5);
+  });
+
   it('creates remaining instances and reports a partial failure', async () => {
     mocks.getFullList.mockResolvedValueOnce([templateRecord]).mockResolvedValueOnce([]);
     mocks.create

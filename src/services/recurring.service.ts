@@ -8,6 +8,7 @@ import { mapTransactionRecord } from '@/utils/transaction';
 import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 
 const CATCHUP_DAYS = 366;
+const CREATE_CONCURRENCY = 5;
 
 const dateOnly = (date: string): string => date.slice(0, 10);
 
@@ -20,7 +21,8 @@ const isDuplicateInstance = (error: unknown): boolean =>
 
 const createInstance = async (data: Record<string, unknown>): Promise<Transaction | null> => {
   try {
-    return mapTransactionRecord(await withTimeout(pb.collection('transactions').create(data), REQUEST_TIMEOUT_MS));
+    // requestKey: null allows bounded parallel creates without SDK auto-cancellation.
+    return mapTransactionRecord(await withTimeout(pb.collection('transactions').create(data, { requestKey: null }), REQUEST_TIMEOUT_MS));
   } catch (error) {
     if (isDuplicateInstance(error)) return null;
     throw error;
@@ -28,21 +30,23 @@ const createInstance = async (data: Record<string, unknown>): Promise<Transactio
 };
 
 const createInChunks = async (records: Record<string, unknown>[]): Promise<{ created: Transaction[]; failed: number; firstError?: unknown }> => {
-  const created: Transaction[] = [];
+  const results: (Transaction | null)[] = new Array(records.length).fill(null);
   let failed = 0;
   let firstError: unknown;
-  // Process sequentially to avoid PocketBase SDK auto-cancellation of
-  // concurrent requests with the same method + path.
-  for (const record of records) {
-    try {
-      const createdRecord = await createInstance(record);
-      if (createdRecord) created.push(createdRecord);
-    } catch (error) {
-      failed++;
-      firstError ??= error;
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (cursor < records.length) {
+      const index = cursor++;
+      try {
+        results[index] = await createInstance(records[index]);
+      } catch (error) {
+        failed++;
+        firstError ??= error;
+      }
     }
-  }
-  return { created, failed, firstError };
+  };
+  await Promise.all(Array.from({ length: Math.min(CREATE_CONCURRENCY, records.length) }, worker));
+  return { created: results.filter((record): record is Transaction => record !== null), failed, firstError };
 };
 
 const generateInstancesForUser = async (userId: string): Promise<Transaction[]> => {
