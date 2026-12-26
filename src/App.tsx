@@ -108,15 +108,30 @@ const AppContent = () => {
   useEffect(() => {
     if (!user?.id) return;
     const userId = user.id;
-    void recurringService.generateInstances(userId)
-      .then((created) => {
-        if (!created.length) return;
-        void queryClient.invalidateQueries({ queryKey: ['transactions', userId] });
-        void queryClient.invalidateQueries({ queryKey: ['recurring', userId] });
-      })
-      .catch((error) => {
-        Toast.error(error instanceof Error ? `Could not generate recurring transactions: ${error.message}` : 'Could not generate recurring transactions.');
-      });
+    let active = true;
+    const invalidateRecurringData = () => {
+      void queryClient.invalidateQueries({ queryKey: ['transactions', userId] });
+      void queryClient.invalidateQueries({ queryKey: ['recurring', userId] });
+    };
+    const generate = () => {
+      void recurringService.generateInstances(userId)
+        .then((created) => {
+          if (active && created.length) invalidateRecurringData();
+        })
+        .catch((error) => {
+          if (!active) return;
+          // Instances created before a partial failure should still show up.
+          invalidateRecurringData();
+          Toast.error(error instanceof Error ? `Could not generate recurring transactions: ${error.message}` : 'Could not generate recurring transactions.');
+        });
+    };
+    generate();
+    // Generation is skipped while offline; retry once connectivity returns.
+    window.addEventListener('online', generate);
+    return () => {
+      active = false;
+      window.removeEventListener('online', generate);
+    };
   }, [user?.id]);
 
   return (

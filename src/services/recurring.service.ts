@@ -1,6 +1,7 @@
 import { ClientResponseError } from 'pocketbase';
 import { Currency, PaymentMethod, Transaction, RecurrencePattern } from '../types';
 import { pb } from '@/lib/pocketbase';
+import { isOnline } from '@/lib/db';
 import { todayISO } from '@/utils/dateHelpers';
 import { addDays, getNextDate } from '@/utils/recurring';
 import { mapTransactionRecord } from '@/utils/transaction';
@@ -22,25 +23,31 @@ const createInstance = async (data: Record<string, unknown>): Promise<Transactio
     return mapTransactionRecord(await withTimeout(pb.collection('transactions').create(data), REQUEST_TIMEOUT_MS));
   } catch (error) {
     if (isDuplicateInstance(error)) return null;
-    // One failed instance shouldn't break the whole generation. Log details and skip.
-    console.error('Failed to create recurring instance:', error, { data });
-    return null;
+    throw error;
   }
 };
 
-
-const createInChunks = async (records: Record<string, unknown>[]): Promise<Transaction[]> => {
+const createInChunks = async (records: Record<string, unknown>[]): Promise<{ created: Transaction[]; failed: number; firstError?: unknown }> => {
   const created: Transaction[] = [];
+  let failed = 0;
+  let firstError: unknown;
   // Process sequentially to avoid PocketBase SDK auto-cancellation of
   // concurrent requests with the same method + path.
   for (const record of records) {
-    const createdRecord = await createInstance(record);
-    if (createdRecord) created.push(createdRecord);
+    try {
+      const createdRecord = await createInstance(record);
+      if (createdRecord) created.push(createdRecord);
+    } catch (error) {
+      failed++;
+      firstError ??= error;
+    }
   }
-  return created;
+  return { created, failed, firstError };
 };
 
 const generateInstancesForUser = async (userId: string): Promise<Transaction[]> => {
+  // Offline generation would fail one request per instance; wait for reconnect.
+  if (!isOnline()) return [];
   const today = todayISO();
   const windowStart = addDays(today, -CATCHUP_DAYS);
   const templates = (
@@ -127,7 +134,12 @@ const generateInstancesForUser = async (userId: string): Promise<Transaction[]> 
     }
   }
 
-  return createInChunks(pending);
+  const { created, failed, firstError } = await createInChunks(pending);
+  if (failed > 0) {
+    const detail = firstError instanceof Error ? ` ${firstError.message}` : '';
+    throw new Error(`${failed} recurring transaction${failed === 1 ? '' : 's'} could not be generated.${detail} Please try again.`);
+  }
+  return created;
 };
 
 export const recurringService = {
