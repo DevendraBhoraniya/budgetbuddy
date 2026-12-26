@@ -1,6 +1,7 @@
 import { Transaction } from '../types';
 import { downloadBlob } from '@/utils/download';
-import { formatCurrency } from '@/utils/formatters';
+import { formatConverted } from '@/utils/formatters';
+import { convertAmount, currencyLib, sumConverted } from '@/lib/currency';
 
 // Load the spreadsheet library on demand so it stays out of the initial bundle.
 const loadXlsx = () => import('xlsx');
@@ -84,9 +85,18 @@ export const exportService = {
     filename: string = 'transactions.pdf',
     options?: { from?: string; to?: string; currency?: string }
   ): Promise<void> => {
-    const income = transactions.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-    const expense = transactions.filter((t) => t.type === 'expense').reduce((s, t) => s - t.amount, 0);
-    const balance = income + expense;
+    const targetCurrency = options?.currency || 'INR';
+    const needsRates = transactions.some((t) => t.currency !== targetCurrency);
+    const rates = needsRates ? await currencyLib.fetchRates().catch(() => null) : {};
+    const converted = transactions.map((t) => ({
+      ...t,
+      convertedAmount: convertAmount(t.amount, t.currency, targetCurrency, rates),
+    }));
+    const sumOf = (type: Transaction['type']) =>
+      sumConverted(converted.filter((t) => t.type === type).map((t) => t.convertedAmount));
+    const income = sumOf('income');
+    const expense = sumOf('expense');
+    const balance = income === null || expense === null ? null : income - expense;
 
     const dateLabel = options?.from || options?.to
       ? `${options.from} to ${options.to}`
@@ -100,8 +110,8 @@ export const exportService = {
     const tableBody: (string | number)[][] = [
       ['Date', 'Type', 'Amount', ...(showCurrency ? ['Currency'] : []), 'Category', 'Payment Method', 'Note'],
     ];
-    for (const t of transactions) {
-      const amountText = formatCurrency(t.amount, t.currency);
+    for (const t of converted) {
+      const amountText = formatConverted(t.convertedAmount, targetCurrency);
       const row: (string | number)[] = [
         formatDateDisplay(t.date),
         t.type.charAt(0).toUpperCase() + t.type.slice(1),
@@ -116,7 +126,7 @@ export const exportService = {
     tableBody.push([
       'Total',
       '',
-      formatCurrency(balance, 'INR'),
+      formatConverted(balance, targetCurrency),
       ...(showCurrency ? [''] : []),
       '',
       '',
@@ -158,21 +168,26 @@ export const exportService = {
             {
               columns: [
                 { text: 'Income', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
-                { text: formatCurrency(Math.abs(income), 'INR'), fontSize: 14, bold: true, color: '#22c55e' },
+                { text: formatConverted(income, targetCurrency), fontSize: 14, bold: true, color: '#22c55e' },
               ],
               width: '33%',
             },
             {
               columns: [
                 { text: 'Expense', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
-                { text: formatCurrency(Math.abs(expense), 'INR'), fontSize: 14, bold: true, color: '#dc2626' },
+                { text: formatConverted(expense === null ? null : Math.abs(expense), targetCurrency), fontSize: 14, bold: true, color: '#dc2626' },
               ],
               width: '33%',
             },
             {
               columns: [
                 { text: 'Net Balance', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
-                { text: formatCurrency(balance, 'INR'), fontSize: 14, bold: true, color: balance >= 0 ? '#104528' : '#dc2626' },
+                {
+                  text: formatConverted(balance, targetCurrency),
+                  fontSize: 14,
+                  bold: true,
+                  color: balance === null ? '#666666' : balance >= 0 ? '#104528' : '#dc2626',
+                },
               ],
               width: '34%',
             },

@@ -1,6 +1,7 @@
 import { todayISO } from '@/utils/dateHelpers';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useExport } from '@/hooks/useExport';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import { Toast } from '@/components/overlays/toast-provider';
 
 export const Export = () => {
   const { user } = useAuth();
+  const { currency: appCurrency } = useCurrency();
   const { exportToCSV, exportToExcel, exportToPDF } = useExport();
   const [exporting, setExporting] = useState(false);
   const [fromDate, setFromDate] = useState('');
@@ -35,7 +37,7 @@ export const Export = () => {
     try {
       const dateSuffix = (fromDate || toDate) ? `-${fromDate || 'start'}-to-${toDate || 'end'}` : '';
       const filename = `budgetbuddy-transactions${dateSuffix}-${todayISO()}.${format}`;
-      const options = { from: fromDate || undefined, to: toDate || undefined };
+      const options = { from: fromDate || undefined, to: toDate || undefined, currency: appCurrency };
       if (format === 'csv') await exportToCSV(transactions, filename);
       else if (format === 'excel') await exportToExcel(transactions, filename);
       else await exportToPDF(transactions, filename, options);
