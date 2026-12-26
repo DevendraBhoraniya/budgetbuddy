@@ -28,7 +28,7 @@ export const useTransactions = (userId: string, filters: TransactionQuery = {}) 
     queryKey,
     queryFn: async () => {
       if (!paged) {
-        const items = await transactionService.getAll(userId, { from, before, limit });
+        const items = await transactionService.getAll(userId, { from, before, limit, search, type });
         return { items, totalItems: items.length, totalPages: 1 };
       }
       return transactionService.getPage(userId, { from, before, limit, search, type, page, perPage });
