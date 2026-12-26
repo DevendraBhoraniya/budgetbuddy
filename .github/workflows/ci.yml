@@ -58,6 +58,9 @@ jobs:
           unzip -o pb.zip pocketbase -d pocketbase
           chmod +x pocketbase/pocketbase
 
+      - name: Run backup import integration test
+        run: node tests/integration/backup-import.test.mjs
+
       - name: Start PocketBase
         run: |
           ./pocketbase/pocketbase serve --http=127.0.0.1:8090 --dir=./pocketbase/pb_data --migrationsDir=./pocketbase/pb_migrations --hooksDir=./pocketbase/pb_hooks > pb.log 2>&1 &
