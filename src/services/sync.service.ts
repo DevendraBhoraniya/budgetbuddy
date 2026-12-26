@@ -1,4 +1,5 @@
 import { pb } from '@/lib/pocketbase';
+import { ClientResponseError } from 'pocketbase';
 import {
   outboxAdd,
   outboxGetAll,
@@ -35,6 +36,27 @@ const resolveId = async (id: string): Promise<string> => {
   return realId;
 };
 
+const isDuplicateClientIdError = (error: unknown): boolean => {
+  if (!(error instanceof ClientResponseError) || error.status !== 400) return false;
+  const data = error.response?.data as Record<string, { code?: string } | undefined> | undefined;
+  return data?.clientId?.code === 'validation_not_unique';
+};
+
+const findTransactionIdByClientId = async (userId: string, clientId: string): Promise<string | null> => {
+  try {
+    const existing = await withTimeout(
+      pb.collection('transactions').getFirstListItem(
+        pb.filter('userId = {:userId} && clientId = {:clientId}', { userId, clientId })
+      ),
+      REQUEST_TIMEOUT_MS
+    );
+    return existing.id;
+  } catch (error) {
+    if (error instanceof ClientResponseError && error.status === 404) return null;
+    throw error;
+  }
+};
+
 const mapOutboxToPocketBase = async (item: OutboxItem): Promise<SyncResult> => {
   try {
     const collection = pb.collection(item.collection);
@@ -44,34 +66,23 @@ const mapOutboxToPocketBase = async (item: OutboxItem): Promise<SyncResult> => {
         const localId = typeof data.id === 'string' && data.id.startsWith('temp-') ? data.id : null;
         if (localId) delete data.id;
 
-        // Idempotency: if a record with the same identifying fields already exists,
-        // reuse it instead of creating a duplicate. This handles the case where a
-        // create succeeded but the response was lost (network timeout, etc.).
-        if (item.collection === 'transactions') {
-          const existing = await withTimeout(
-            pb.collection('transactions').getFullList({
-              filter: pb.filter(
-                'userId = {:userId} && date = {:date} && amount = {:amount} && categoryId = {:categoryId} && type = {:type}',
-                {
-                  userId: data.userId,
-                  date: data.date,
-                  amount: data.amount,
-                  categoryId: data.categoryId,
-                  type: data.type,
-                }
-              ),
-              limit: 1,
-            }),
-            REQUEST_TIMEOUT_MS
-          );
-          if (existing.length > 0) {
-            if (localId) await idMapSet(localId, existing[0].id);
-            return { success: true };
-          }
+        const trackClientId = item.collection === 'transactions';
+        if (trackClientId && (typeof data.clientId !== 'string' || !data.clientId)) {
+          // Items queued before clientId existed still sync as normal creates; persist so replays reuse it.
+          data.clientId = crypto.randomUUID();
+          await outboxUpdate({ ...item, data: { ...(item.data as Record<string, unknown>), clientId: data.clientId } });
         }
 
-        const created = await withTimeout(collection.create(data), REQUEST_TIMEOUT_MS);
-        if (localId) await idMapSet(localId, created.id);
+        try {
+          const created = await withTimeout(collection.create(data), REQUEST_TIMEOUT_MS);
+          if (localId) await idMapSet(localId, created.id);
+        } catch (error) {
+          if (!trackClientId || !isDuplicateClientIdError(error)) throw error;
+          // Same clientId already stored: an earlier attempt succeeded but its response was lost.
+          const existingId = await findTransactionIdByClientId(String(data.userId), String(data.clientId));
+          if (!existingId) throw error;
+          if (localId) await idMapSet(localId, existingId);
+        }
         break;
       }
       case 'update': {
@@ -159,7 +170,10 @@ export const syncService = {
   },
 
   async addToOutbox(type: 'create' | 'update' | 'delete', collection: string, data: Record<string, unknown>): Promise<string> {
-    const id = await outboxAdd({ type, collection, data });
+    const payload = type === 'create' && collection === 'transactions'
+      ? { ...data, clientId: crypto.randomUUID() }
+      : data;
+    const id = await outboxAdd({ type, collection, data: payload });
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('budgetbuddy:outbox-add'));
       window.dispatchEvent(new Event('budgetbuddy:outbox-change'));

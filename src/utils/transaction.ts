@@ -16,6 +16,7 @@ export const mapTransactionRecord = (record: RecordModel): Transaction => ({
   recurrencePattern: record.recurrencePattern,
   recurrenceEndDate: record.recurrenceEndDate || undefined,
   parentTransactionId: record.parentTransactionId || undefined,
+  clientId: record.clientId || undefined,
   createdAt: record.created,
   updatedAt: record.updated,
   deletedAt: record.deletedAt || undefined,
