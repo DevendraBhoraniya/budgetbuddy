@@ -28,32 +28,58 @@ export const useRealtime = () => {
   useEffect(() => {
     if (!user?.id) return;
 
+    const userId = user.id;
     let mounted = true;
-    const unsubscribers: (() => void)[] = [];
+    let syncing = false;
+    let retryRequested = false;
+    const unsubscribers = new Map<CollectionName, () => void>();
 
-    const setupSubscriptions = async () => {
-      for (const collection of COLLECTIONS) {
+    const subscribeTo = async (collection: CollectionName) => {
+      try {
         const unsubscribe = await pb.collection(collection).subscribe('*', (e) => {
           if (!mounted) return;
-          if (e.record?.userId !== user.id) return;
-
-          const queryKeys = QUERY_KEY_MAP[collection];
-          if (queryKeys) {
-            queryClient.invalidateQueries({ queryKey: queryKeys });
-          }
+          if (e.record?.userId !== userId) return;
+          void queryClient.invalidateQueries({ queryKey: QUERY_KEY_MAP[collection] });
         });
-
-        if (mounted) unsubscribers.push(unsubscribe);
+        if (mounted) {
+          unsubscribers.set(collection, unsubscribe);
+        } else {
+          unsubscribe();
+        }
+      } catch {
+        // Missing a collection must not stop the others; the online event retries it.
       }
     };
 
-    void setupSubscriptions();
+    const syncSubscriptions = async () => {
+      if (syncing) {
+        retryRequested = true;
+        return;
+      }
+      syncing = true;
+      try {
+        do {
+          retryRequested = false;
+          for (const collection of COLLECTIONS) {
+            if (!mounted) return;
+            if (!unsubscribers.has(collection)) await subscribeTo(collection);
+          }
+        } while (mounted && retryRequested);
+      } finally {
+        syncing = false;
+      }
+    };
+
+    void syncSubscriptions();
+    window.addEventListener('online', syncSubscriptions);
 
     return () => {
       mounted = false;
-      for (const unsubscribe of unsubscribers) {
+      window.removeEventListener('online', syncSubscriptions);
+      for (const unsubscribe of unsubscribers.values()) {
         unsubscribe();
       }
+      unsubscribers.clear();
     };
   }, [user?.id, queryClient]);
 };
