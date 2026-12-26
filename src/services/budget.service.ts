@@ -3,6 +3,7 @@ import { Budget, Currency, DEFAULT_ALERT_THRESHOLD } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 import { softDelete, restoreSoftDeleted } from './soft-delete';
 
 const mapRecord = (record: RecordModel): Budget => ({
@@ -20,10 +21,13 @@ const nowISO = (): string => new Date().toISOString();
 
 export const budgetService = {
   getAll: async (userId: string): Promise<Budget[]> => {
-    const records = await pb.collection('budgets').getFullList({
-      filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
-      sort: '-month',
-    });
+    const records = await withTimeout(
+      pb.collection('budgets').getFullList({
+        filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
+        sort: '-month',
+      }),
+      REQUEST_TIMEOUT_MS
+    );
     return records.map(mapRecord);
   },
 
@@ -36,7 +40,7 @@ export const budgetService = {
       return { ...data, id: tempId, createdAt: nowISO(), updatedAt: nowISO() } as unknown as Budget;
     }
 
-    const record = await pb.collection('budgets').create(data);
+    const record = await withTimeout(pb.collection('budgets').create(data), REQUEST_TIMEOUT_MS);
     return mapRecord(record);
   },
 
@@ -46,7 +50,7 @@ export const budgetService = {
       return { ...updates, id, updatedAt: nowISO() } as unknown as Budget;
     }
 
-    const record = await pb.collection('budgets').update(id, updates);
+    const record = await withTimeout(pb.collection('budgets').update(id, updates), REQUEST_TIMEOUT_MS);
     return mapRecord(record);
   },
 

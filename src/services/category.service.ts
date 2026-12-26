@@ -3,6 +3,7 @@ import { Category } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 import { softDelete, restoreSoftDeleted } from './soft-delete';
 
 const mapRecord = (record: RecordModel): Category => ({
@@ -19,10 +20,13 @@ const nowISO = (): string => new Date().toISOString();
 
 export const categoryService = {
   getAll: async (userId: string): Promise<Category[]> => {
-    const records = await pb.collection('categories').getFullList({
-      filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
-      sort: 'name',
-    });
+    const records = await withTimeout(
+      pb.collection('categories').getFullList({
+        filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
+        sort: 'name',
+      }),
+      REQUEST_TIMEOUT_MS
+    );
     return records.map(mapRecord);
   },
 
@@ -35,7 +39,7 @@ export const categoryService = {
       return { ...data, id: tempId, createdAt: nowISO(), updatedAt: nowISO() } as unknown as Category;
     }
 
-    const record = await pb.collection('categories').create(data);
+    const record = await withTimeout(pb.collection('categories').create(data), REQUEST_TIMEOUT_MS);
     return mapRecord(record);
   },
 
@@ -45,7 +49,7 @@ export const categoryService = {
       return { ...updates, id, updatedAt: nowISO() } as unknown as Category;
     }
 
-    const record = await pb.collection('categories').update(id, updates);
+    const record = await withTimeout(pb.collection('categories').update(id, updates), REQUEST_TIMEOUT_MS);
     return mapRecord(record);
   },
 

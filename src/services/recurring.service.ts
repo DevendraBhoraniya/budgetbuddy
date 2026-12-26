@@ -4,10 +4,9 @@ import { pb } from '@/lib/pocketbase';
 import { todayISO } from '@/utils/dateHelpers';
 import { addDays, getNextDate } from '@/utils/recurring';
 import { mapTransactionRecord } from '@/utils/transaction';
-import { withTimeout } from '@/lib/timeout';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 
 const CATCHUP_DAYS = 366;
-const REQUEST_TIMEOUT_MS = 15000;
 
 const dateOnly = (date: string): string => date.slice(0, 10);
 
@@ -137,13 +136,19 @@ export const recurringService = {
     const windowStart = addDays(today, -CATCHUP_DAYS);
     const windowEnd = addDays(today, CATCHUP_DAYS);
     const [templates, instances] = await Promise.all([
-      pb.collection('transactions').getFullList({
-        filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
-        sort: 'date',
-      }),
-      pb.collection('transactions').getFullList({
-        filter: pb.filter("userId = {:userId} && deletedAt = '' && parentTransactionId != '' && date >= {:windowStart} && date <= {:windowEnd}", { userId, windowStart, windowEnd }),
-      }),
+      withTimeout(
+        pb.collection('transactions').getFullList({
+          filter: pb.filter("userId = {:userId} && deletedAt = '' && isRecurring = true", { userId }),
+          sort: 'date',
+        }),
+        REQUEST_TIMEOUT_MS
+      ),
+      withTimeout(
+        pb.collection('transactions').getFullList({
+          filter: pb.filter("userId = {:userId} && deletedAt = '' && parentTransactionId != '' && date >= {:windowStart} && date <= {:windowEnd}", { userId, windowStart, windowEnd }),
+        }),
+        REQUEST_TIMEOUT_MS
+      ),
     ]);
     return [...templates.map(mapTransactionRecord), ...instances.map(mapTransactionRecord)];
   },

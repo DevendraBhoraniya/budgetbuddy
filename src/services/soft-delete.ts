@@ -1,6 +1,7 @@
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 
 type SoftDeleteCollection = 'categories' | 'budgets' | 'bill_reminders' | 'savings_goals';
 
@@ -10,7 +11,7 @@ const setDeletedAt = async (collection: SoftDeleteCollection, id: string, delete
     await syncService.addToOutbox('update', collection, update);
     return;
   }
-  await pb.collection(collection).update(id, update);
+  await withTimeout(pb.collection(collection).update(id, update), REQUEST_TIMEOUT_MS);
 };
 
 export const softDelete = (collection: SoftDeleteCollection, id: string): Promise<void> =>

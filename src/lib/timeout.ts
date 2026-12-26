@@ -1,3 +1,6 @@
+/** Shared timeout for PocketBase requests so a hung call fails and can be retried. */
+export const REQUEST_TIMEOUT_MS = 15000;
+
 /**
  * Wraps a promise with a timeout. If the promise doesn't resolve within
  * `ms` milliseconds, it rejects with a TimeoutError. The original promise

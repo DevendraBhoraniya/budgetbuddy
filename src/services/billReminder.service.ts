@@ -3,6 +3,7 @@ import { BillReminder, Currency } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 import { softDelete, restoreSoftDeleted } from './soft-delete';
 
 const mapRecord = (record: RecordModel): BillReminder => ({
@@ -21,10 +22,13 @@ const nowISO = (): string => new Date().toISOString();
 
 export const billReminderService = {
   getAll: async (userId: string): Promise<BillReminder[]> => {
-    const records = await pb.collection('bill_reminders').getFullList({
-      filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
-      sort: 'dueDate',
-    });
+    const records = await withTimeout(
+      pb.collection('bill_reminders').getFullList({
+        filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
+        sort: 'dueDate',
+      }),
+      REQUEST_TIMEOUT_MS
+    );
     return records.map(mapRecord);
   },
 
@@ -37,7 +41,7 @@ export const billReminderService = {
       return { ...data, id: tempId, createdAt: nowISO(), updatedAt: nowISO() } as unknown as BillReminder;
     }
 
-    const record = await pb.collection('bill_reminders').create(data);
+    const record = await withTimeout(pb.collection('bill_reminders').create(data), REQUEST_TIMEOUT_MS);
     return mapRecord(record);
   },
 
@@ -47,7 +51,7 @@ export const billReminderService = {
       return { ...updates, id, updatedAt: nowISO() } as unknown as BillReminder;
     }
 
-    const record = await pb.collection('bill_reminders').update(id, updates);
+    const record = await withTimeout(pb.collection('bill_reminders').update(id, updates), REQUEST_TIMEOUT_MS);
     return mapRecord(record);
   },
 
@@ -59,7 +63,10 @@ export const billReminderService = {
     if (!isOnline()) {
       throw new Error('Cannot toggle bill reminder while offline.');
     }
-    const record = await pb.send(`/api/budgetbuddy/bill-reminders/${id}/toggle-paid`, { method: 'POST' });
+    const record = await withTimeout(
+      pb.send(`/api/budgetbuddy/bill-reminders/${id}/toggle-paid`, { method: 'POST' }),
+      REQUEST_TIMEOUT_MS
+    );
     return mapRecord(record);
   },
 };

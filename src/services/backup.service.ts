@@ -2,6 +2,7 @@ import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { downloadBlob } from '@/utils/download';
 import { todayISO } from '@/utils/dateHelpers';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 import {
   COLLECTIONS,
   parseBackup,
@@ -26,9 +27,12 @@ const ensureNoPendingChanges = async (): Promise<void> => {
 const listOwnRecords = async (userId: string): Promise<PlannedRecords> => {
   const existing = {} as PlannedRecords;
   for (const name of COLLECTIONS) {
-    existing[name] = await pb.collection(name).getFullList({
-      filter: pb.filter('userId = {:userId}', { userId }),
-    });
+    existing[name] = await withTimeout(
+      pb.collection(name).getFullList({
+        filter: pb.filter('userId = {:userId}', { userId }),
+      }),
+      REQUEST_TIMEOUT_MS
+    );
   }
   return existing;
 };
@@ -37,10 +41,13 @@ export const backupService = {
   async exportAll(userId: string, filename = `budgetbuddy-backup-${todayISO()}.json`): Promise<void> {
     const collections = {} as BackupData['collections'];
     for (const name of COLLECTIONS) {
-      const records = await pb.collection(name).getFullList({
-        filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
-        sort: '-created',
-      });
+      const records = await withTimeout(
+        pb.collection(name).getFullList({
+          filter: pb.filter("userId = {:userId} && deletedAt = ''", { userId }),
+          sort: '-created',
+        }),
+        REQUEST_TIMEOUT_MS
+      );
       collections[name] = records.map((record) => sanitize(record));
     }
 
@@ -66,7 +73,10 @@ export const backupService = {
     downloadBlob(JSON.stringify(snapshot, null, 2), preImportFilename, 'application/json');
 
     try {
-      await pb.send('/api/budgetbuddy/import', { method: 'POST', body: { collections: planned } });
+      await withTimeout(
+        pb.send('/api/budgetbuddy/import', { method: 'POST', body: { collections: planned } }),
+        REQUEST_TIMEOUT_MS
+      );
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'unknown error';
       throw new Error(

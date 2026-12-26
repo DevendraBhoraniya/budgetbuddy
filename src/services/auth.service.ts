@@ -5,6 +5,7 @@ import { queryClient } from '@/lib/query';
 import { mapUser } from '@/utils/user';
 import { clearApiCache } from '@/utils/cache';
 import { clearOfflineData } from '@/lib/db';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 import { syncService } from './sync.service';
 
 const SESSION_KEY = 'bb_session';
@@ -62,18 +63,21 @@ const acceptAuthRecord = (record: RecordModel): User | null => {
 export const authService = {
   async signup(email: string, password: string, fullName: string, currency: Currency = 'INR'): Promise<User> {
     // Create user in PocketBase
-    await pb.collection('users').create({
-      email,
-      password,
-      passwordConfirm: password,
-      name: fullName,
-      currency,
-      role: 'user',
-      isActive: true,
-    });
+    await withTimeout(
+      pb.collection('users').create({
+        email,
+        password,
+        passwordConfirm: password,
+        name: fullName,
+        currency,
+        role: 'user',
+        isActive: true,
+      }),
+      REQUEST_TIMEOUT_MS
+    );
 
     // Auto-login after signup
-    const authData = await pb.collection('users').authWithPassword(email, password);
+    const authData = await withTimeout(pb.collection('users').authWithPassword(email, password), REQUEST_TIMEOUT_MS);
     const user = acceptAuthRecord(authData.record);
     if (!user) throw new Error('Your account has been deactivated. Contact an administrator.');
     return user;
@@ -84,7 +88,7 @@ export const authService = {
       throw new Error('Email and password are required');
     }
 
-    const authData = await pb.collection('users').authWithPassword(email, password);
+    const authData = await withTimeout(pb.collection('users').authWithPassword(email, password), REQUEST_TIMEOUT_MS);
     const user = acceptAuthRecord(authData.record);
     if (!user) {
       throw new Error('Your account has been deactivated. Contact an administrator.');
@@ -128,7 +132,7 @@ export const authService = {
       return null;
     }
     try {
-      const authData = await pb.collection('users').authRefresh();
+      const authData = await withTimeout(pb.collection('users').authRefresh(), REQUEST_TIMEOUT_MS);
       return acceptAuthRecord(authData.record);
     } catch (err) {
       if (isAuthRejection(err)) {
@@ -158,14 +162,17 @@ export const authService = {
   },
 
   async changePassword(userId: string, email: string, currentPassword: string, newPassword: string): Promise<void> {
-    await pb.collection('users').update(userId, {
-      oldPassword: currentPassword,
-      password: newPassword,
-      passwordConfirm: newPassword,
-    });
+    await withTimeout(
+      pb.collection('users').update(userId, {
+        oldPassword: currentPassword,
+        password: newPassword,
+        passwordConfirm: newPassword,
+      }),
+      REQUEST_TIMEOUT_MS
+    );
     // PocketBase may invalidate the current token after a password change: re-authenticate.
     try {
-      const authData = await pb.collection('users').authWithPassword(email, newPassword);
+      const authData = await withTimeout(pb.collection('users').authWithPassword(email, newPassword), REQUEST_TIMEOUT_MS);
       acceptAuthRecord(authData.record);
     } catch {
       // password was changed; the stored session may end on next refresh — surface via login
@@ -175,19 +182,22 @@ export const authService = {
   async updateAvatar(userId: string, file: File): Promise<User> {
     const formData = new FormData();
     formData.append('avatar', file);
-    const record = await pb.collection('users').update(userId, formData);
+    const record = await withTimeout(pb.collection('users').update(userId, formData), REQUEST_TIMEOUT_MS);
     const user = mapUser(record);
     persistSession(user);
     return user;
   },
 
   async updateProfile(userId: string, data: { fullName?: string; email?: string; currency?: string }): Promise<User> {
-    const record = await pb.collection('users').update(userId, {
-      ...(data.fullName !== undefined ? { name: data.fullName } : {}),
-      ...(data.email !== undefined ? { email: data.email } : {}),
-      ...(data.currency !== undefined ? { currency: data.currency } : {}),
-    });
-    const authData = await pb.collection('users').authRefresh();
+    const record = await withTimeout(
+      pb.collection('users').update(userId, {
+        ...(data.fullName !== undefined ? { name: data.fullName } : {}),
+        ...(data.email !== undefined ? { email: data.email } : {}),
+        ...(data.currency !== undefined ? { currency: data.currency } : {}),
+      }),
+      REQUEST_TIMEOUT_MS
+    );
+    const authData = await withTimeout(pb.collection('users').authRefresh(), REQUEST_TIMEOUT_MS);
     const user = mapUser(authData.record ?? record);
     persistSession(user);
     return user;

@@ -3,11 +3,9 @@ import { pb } from '@/lib/pocketbase';
 import { syncService } from './sync.service';
 import { isOnline } from '@/lib/db';
 import { mapTransactionRecord } from '@/utils/transaction';
-import { withTimeout } from '@/lib/timeout';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 
 const nowISO = (): string => new Date().toISOString();
-
-const REQUEST_TIMEOUT_MS = 15000;
 
 const resolveCategoryName = async (
   userId: string,

@@ -10,12 +10,11 @@ import {
   isOnline,
 } from '@/lib/db';
 import { queryClient } from '@/lib/query';
-import { withTimeout } from '@/lib/timeout';
+import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 import type { OutboxItem } from '@/types';
 import { isPermanentSyncError } from '@/utils/sync';
 
 const MAX_ATTEMPTS = 5;
-const REQUEST_TIMEOUT_MS = 15000;
 
 interface SyncResult {
   success: boolean;
@@ -88,12 +87,12 @@ const mapOutboxToPocketBase = async (item: OutboxItem): Promise<SyncResult> => {
       case 'update': {
         const id = await resolveId(String(data.id));
         const { id: _id, ...updates } = data;
-        await collection.update(id, updates);
+        await withTimeout(collection.update(id, updates), REQUEST_TIMEOUT_MS);
         break;
       }
       case 'delete': {
         const id = await resolveId(String(data.id));
-        await collection.delete(id);
+        await withTimeout(collection.delete(id), REQUEST_TIMEOUT_MS);
         break;
       }
       default:
