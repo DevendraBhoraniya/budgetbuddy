@@ -94,21 +94,27 @@ describe('exportTransactionsToPDF currency conversion', () => {
     expect(table[3][2]).toBe(formatCurrency(600, 'INR'));
   });
 
-  it('shows rates unavailable instead of summing unconverted amounts', async () => {
+  it('falls back to per-currency totals when rates are unavailable', async () => {
     mocks.fetchRates.mockRejectedValueOnce(new Error('rates offline'));
     const transactions = [
-      transaction({ id: 'tx1', amount: 10, currency: 'USD' }),
-      transaction({ id: 'tx2', amount: 50, currency: 'INR' }),
+      transaction({ id: 'tx1', type: 'income', amount: 10, currency: 'USD' }),
+      transaction({ id: 'tx2', type: 'expense', amount: 50, currency: 'INR' }),
+      transaction({ id: 'tx3', type: 'expense', amount: 5, currency: 'USD' }),
     ];
 
     await exportService.exportTransactionsToPDF(transactions, 'out.pdf', { currency: 'INR' });
 
-    const { expense, balance, table } = pdfParts();
-    expect(expense).toBe('Rates unavailable');
-    expect(balance).toBe('Rates unavailable');
-    expect(table[1][2]).toBe('Rates unavailable');
+    const { income, expense, balance, table } = pdfParts();
+    expect(income).toBe(formatCurrency(10, 'USD'));
+    expect(expense).toBe(`${formatCurrency(5, 'USD')}, ${formatCurrency(50, 'INR')}`);
+    expect(balance).toBe(`${formatCurrency(5, 'USD')}, ${formatCurrency(-50, 'INR')}`);
+    // Rows keep original amounts and currencies instead of showing unavailable.
+    expect(table[1][2]).toBe(formatCurrency(10, 'USD'));
+    expect(table[1][3]).toBe('USD');
     expect(table[2][2]).toBe(formatCurrency(50, 'INR'));
-    expect(table[3][2]).toBe('Rates unavailable');
+    expect(table[2][3]).toBe('INR');
+    expect(table[3][2]).toBe(formatCurrency(5, 'USD'));
+    expect(table[4][2]).toBe(`${formatCurrency(5, 'USD')}, ${formatCurrency(-50, 'INR')}`);
   });
 
   it('does not fetch rates when every transaction is already in the selected currency', async () => {

@@ -10,10 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FileSpreadsheet, FileText } from '@/components/ui/icon';
 import { Toast } from '@/components/overlays/toast-provider';
+import { formatCurrency, formatPerCurrency } from '@/utils/formatters';
+import { sumConverted } from '@/lib/currency';
 
 export const Export = () => {
   const { user } = useAuth();
-  const { currency: appCurrency } = useCurrency();
+  const { currency: appCurrency, convert } = useCurrency();
   const { exportToCSV, exportToExcel, exportToPDF } = useExport();
   const [exporting, setExporting] = useState(false);
   const [fromDate, setFromDate] = useState('');
@@ -48,8 +50,11 @@ export const Export = () => {
     }
   };
 
-  const income = transactions.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-  const expense = transactions.filter((t) => t.type === 'expense').reduce((s, t) => s - t.amount, 0);
+  const income = sumConverted(transactions.filter((t) => t.type === 'income').map((t) => convert(t.amount, t.currency)));
+  const expense = sumConverted(transactions.filter((t) => t.type === 'expense').map((t) => convert(t.amount, t.currency)));
+  const summary = income !== null && expense !== null
+    ? `Income: +${formatCurrency(income, appCurrency)}, Expense: -${formatCurrency(Math.abs(expense), appCurrency)}, Balance: ${formatCurrency(income - expense, appCurrency)}` 
+    : `Income: ${formatPerCurrency(transactions, (t) => t.income, appCurrency)}, Expense: ${formatPerCurrency(transactions, (t) => t.expense, appCurrency)}, Balance: ${formatPerCurrency(transactions, (t) => t.income - t.expense, appCurrency)}`;
 
   return (
     <div className="space-y-6">
@@ -100,7 +105,7 @@ export const Export = () => {
         <CardContent className="space-y-4">
           <p className="text-body text-muted">
             Export {totalItems} {totalItems === 1 ? 'transaction' : 'transactions'}
-            {totalItems > 0 && ` (Income: +${income.toFixed(2)}, Expense: -${Math.abs(expense).toFixed(2)}, Balance: ${(income + expense).toFixed(2)})`}
+            {totalItems > 0 && ` (${summary})`}
           </p>
           <div className="flex gap-3 flex-wrap">
             <Button onClick={() => void handleExport('csv')} disabled={exporting} className="min-w-36">

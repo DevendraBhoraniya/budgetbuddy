@@ -1,6 +1,6 @@
 import { Transaction } from '../types';
 import { downloadBlob } from '@/utils/download';
-import { formatConverted } from '@/utils/formatters';
+import { formatCurrency, formatPerCurrency } from '@/utils/formatters';
 import { convertAmount, currencyLib, sumConverted } from '@/lib/currency';
 
 // Load the spreadsheet library on demand so it stays out of the initial bundle.
@@ -97,6 +97,15 @@ export const exportService = {
     const income = sumOf('income');
     const expense = sumOf('expense');
     const balance = income === null || expense === null ? null : income - expense;
+    const incomeText = income !== null
+      ? formatCurrency(income, targetCurrency)
+      : formatPerCurrency(transactions, (t) => t.income, targetCurrency);
+    const expenseText = expense !== null
+      ? formatCurrency(Math.abs(expense), targetCurrency)
+      : formatPerCurrency(transactions, (t) => t.expense, targetCurrency);
+    const balanceText = balance !== null
+      ? formatCurrency(balance, targetCurrency)
+      : formatPerCurrency(transactions, (t) => t.income - t.expense, targetCurrency);
 
     const dateLabel = options?.from || options?.to
       ? `${options.from} to ${options.to}`
@@ -111,7 +120,9 @@ export const exportService = {
       ['Date', 'Type', 'Amount', ...(showCurrency ? ['Currency'] : []), 'Category', 'Payment Method', 'Note'],
     ];
     for (const t of converted) {
-      const amountText = formatConverted(t.convertedAmount, targetCurrency);
+      const amountText = t.convertedAmount === null
+        ? formatCurrency(t.amount, t.currency)
+        : formatCurrency(t.convertedAmount, targetCurrency);
       const row: (string | number)[] = [
         formatDateDisplay(t.date),
         t.type.charAt(0).toUpperCase() + t.type.slice(1),
@@ -126,7 +137,7 @@ export const exportService = {
     tableBody.push([
       'Total',
       '',
-      formatConverted(balance, targetCurrency),
+      balanceText,
       ...(showCurrency ? [''] : []),
       '',
       '',
@@ -168,14 +179,14 @@ export const exportService = {
             {
               columns: [
                 { text: 'Income', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
-                { text: formatConverted(income, targetCurrency), fontSize: 14, bold: true, color: '#22c55e' },
+                { text: incomeText, fontSize: 14, bold: true, color: '#22c55e' },
               ],
               width: '33%',
             },
             {
               columns: [
                 { text: 'Expense', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
-                { text: formatConverted(expense === null ? null : Math.abs(expense), targetCurrency), fontSize: 14, bold: true, color: '#dc2626' },
+                { text: expenseText, fontSize: 14, bold: true, color: '#dc2626' },
               ],
               width: '33%',
             },
@@ -183,7 +194,7 @@ export const exportService = {
               columns: [
                 { text: 'Net Balance', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
                 {
-                  text: formatConverted(balance, targetCurrency),
+                  text: balanceText,
                   fontSize: 14,
                   bold: true,
                   color: balance === null ? '#666666' : balance >= 0 ? '#104528' : '#dc2626',
