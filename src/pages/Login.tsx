@@ -143,6 +143,7 @@ export const Login = () => {
             { href: '/privacy', label: 'Privacy Policy' },
             { href: '/terms', label: 'Terms' },
             { href: '/cookies', label: 'Storage & cookies' },
+            { href: '/licenses', label: 'Licenses' },
           ].map((item) => (
             <a
               key={item.href}

@@ -43,6 +43,7 @@ const publicPages: Array<{ path: string; heading: string | RegExp }> = [
   { path: '/privacy', heading: 'Privacy Policy' },
   { path: '/terms', heading: 'Terms of Service' },
   { path: '/cookies', heading: 'Cookie & Storage Policy' },
+  { path: '/licenses', heading: 'Third-Party Licenses' },
 ];
 
 const authPages: Array<{ path: string; heading: string | RegExp }> = [

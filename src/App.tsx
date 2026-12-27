@@ -38,11 +38,13 @@ const NotFound = lazyPage(() => import('./pages/NotFound'), 'NotFound');
 const Privacy = lazyPage(() => import('./pages/Privacy'), 'Privacy');
 const Terms = lazyPage(() => import('./pages/Terms'), 'Terms');
 const Cookies = lazyPage(() => import('./pages/Cookies'), 'Cookies');
+const Licenses = lazyPage(() => import('./pages/Licenses'), 'Licenses');
 
 const LEGAL_PAGES: Partial<Record<string, React.LazyExoticComponent<() => React.JSX.Element>>> = {
   '/privacy': Privacy,
   '/terms': Terms,
   '/cookies': Cookies,
+  '/licenses': Licenses,
 };
 
 const PAGE_META: Record<string, { title: string; description: string }> = {
@@ -64,12 +66,14 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
   privacy: { title: 'Privacy Policy · BudgetBuddy', description: 'What data BudgetBuddy collects, why, where it is stored and your rights.' },
   terms: { title: 'Terms of Service · BudgetBuddy', description: 'Terms for using BudgetBuddy.' },
   cookies: { title: 'Cookie & Storage Policy · BudgetBuddy', description: 'Cookies, local storage, IndexedDB and caches used by BudgetBuddy.' },
+  licenses: { title: 'Third-Party Licenses · BudgetBuddy', description: 'Licences for the fonts, icons, images and software BudgetBuddy uses.' },
 };
 
 const resolveRouteKey = (path: string, isAuthenticated: boolean) => {
   if (path === '/privacy') return 'privacy';
   if (path === '/terms') return 'terms';
   if (path === '/cookies') return 'cookies';
+  if (path === '/licenses') return 'licenses';
   if (!isAuthenticated) return path === '/login' ? 'login' : 'home';
   if (path === '/' || path === '/dashboard') return 'dashboard';
   const key = path.replace(/^\//, '').replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());

@@ -310,6 +310,7 @@ export const Settings = () => {
             { href: '/privacy', label: 'Privacy Policy' },
             { href: '/terms', label: 'Terms of Service' },
             { href: '/cookies', label: 'Cookie & Storage Policy' },
+            { href: '/licenses', label: 'Third-Party Licenses' },
           ].map((item) => (
             <a
               key={item.href}

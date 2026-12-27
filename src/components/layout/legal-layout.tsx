@@ -12,9 +12,11 @@ export const LEGAL_LINKS = [
 interface LegalLayoutProps {
   title: string;
   children: ReactNode;
+  /** Shows the "template — not legal advice" banner. True for policy drafts, false for factual pages like licences. */
+  templateNote?: boolean;
 }
 
-export const LegalLayout = ({ title, children }: LegalLayoutProps) => {
+export const LegalLayout = ({ title, children, templateNote = true }: LegalLayoutProps) => {
   const { navigate, path } = useNavigation();
   const linkProps = (href: string) => ({
     href,
@@ -54,10 +56,12 @@ export const LegalLayout = ({ title, children }: LegalLayoutProps) => {
 
       <main id="main" className="container-page py-10 sm:py-16">
         <div className="mx-auto max-w-3xl">
-          <p role="note" className="rounded-lg border border-warning bg-warning-light px-4 py-3 text-body-sm text-warning-foreground">
-            Template — not legal advice — review before relying on it.
-          </p>
-          <h1 className="mt-8 font-display text-h1 text-foreground">{title}</h1>
+          {templateNote && (
+            <p role="note" className="rounded-lg border border-warning bg-warning-light px-4 py-3 text-body-sm text-warning-foreground">
+              Template — not legal advice — review before relying on it.
+            </p>
+          )}
+          <h1 className={templateNote ? 'mt-8 font-display text-h1 text-foreground' : 'font-display text-h1 text-foreground'}>{title}</h1>
           <p className="mt-2 text-body-sm text-muted">
             Version {LEGAL_POLICY_VERSION} · Last updated {LEGAL_LAST_UPDATED}
           </p>
