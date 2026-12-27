@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useNavigation } from '@/contexts/NavigationContext';
@@ -31,6 +32,10 @@ export const Settings = () => {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState('');
   const [passwordError, setPasswordError] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -90,6 +95,21 @@ export const Settings = () => {
       setPasswordMessage(err instanceof Error ? err.message : 'Failed to change password.');
     } finally {
       setPasswordSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText !== 'DELETE' || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await authService.deleteAccount();
+      setDeleteOpen(false);
+      navigate('/login');
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete your account. Please try again.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -227,8 +247,57 @@ export const Settings = () => {
           >
             Logout
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => { setDeleteOpen(true); setDeleteConfirmText(''); setDeleteError(''); }}
+            className="w-full border-error text-error-foreground hover:bg-error-light"
+          >
+            Delete account and all data
+          </Button>
         </CardContent>
       </Card>
+
+      <Dialog open={deleteOpen} onOpenChange={(open) => { if (!deleting) setDeleteOpen(open); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete account and all data</DialogTitle>
+            <DialogDescription>
+              This permanently deletes your account and all your transactions, categories, budgets, savings goals and
+              bill reminders on the server, and clears the app data stored on this device. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-body-sm text-muted">
+              Deleted data can remain in encrypted backups for up to 48 hours before those backups are replaced.
+              If you can no longer sign in, use the contact details in the Privacy Policy to ask us to delete your
+              account manually.
+            </p>
+            {deleteError && <p className="text-body-sm text-error-foreground" role="alert">{deleteError}</p>}
+            <div className="space-y-1.5">
+              <Label htmlFor="delete-confirm">Type DELETE to confirm</Label>
+              <Input
+                id="delete-confirm"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                autoComplete="off"
+                disabled={deleting}
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleDeleteAccount()}
+              disabled={deleteConfirmText !== 'DELETE' || deleting}
+            >
+              {deleting ? 'Deleting…' : 'Delete my account'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>
@@ -236,6 +305,7 @@ export const Settings = () => {
         </CardHeader>
         <CardContent className="space-y-2">
           {[
+            { href: '/backup', label: 'Download my data (JSON backup)' },
             { href: '/privacy', label: 'Privacy Policy' },
             { href: '/terms', label: 'Terms of Service' },
             { href: '/cookies', label: 'Cookie & Storage Policy' },

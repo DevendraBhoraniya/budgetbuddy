@@ -64,6 +64,44 @@ test.describe('BudgetBuddy Pages', () => {
     expect(record.acceptedTermsAt).toBeTruthy();
   });
 
+  test('Delete account and all data removes the account and signs out', async ({ page }) => {
+    const pbUrl = process.env.VITE_POCKETBASE_URL ?? 'http://127.0.0.1:8090';
+    const email = `e2e-delete-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@test.local`;
+    const password = 'e2e-password-123';
+    const created = await page.request.post(`${pbUrl}/api/collections/users/records`, {
+      data: {
+        email, password, passwordConfirm: password, name: 'Delete Me',
+        acceptedTermsVersion: '1.0', acceptedTermsAt: new Date().toISOString(), ageConfirmed: true,
+      },
+    });
+    expect(created.ok()).toBeTruthy();
+
+    await page.goto('/login');
+    await page.locator('input[type="email"]').fill(email);
+    await page.locator('input[type="password"]').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.locator('h1:has-text("Dashboard")').waitFor({ timeout: 20000 });
+
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Delete account and all data' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('up to 48 hours')).toBeVisible();
+    const confirmButton = dialog.getByRole('button', { name: 'Delete my account' });
+    await expect(confirmButton).toBeDisabled();
+    await dialog.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await expect(confirmButton).toBeEnabled();
+    await confirmButton.click();
+
+    await expect(page).toHaveURL(/.*\/login/);
+    // The account is gone: the old credentials no longer work.
+    await page.locator('input[type="email"]').fill(email);
+    await page.locator('input[type="password"]').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('alert')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('h1:has-text("Dashboard")')).toHaveCount(0);
+  });
+
   test('Signing in lands on the dashboard', async ({ page, account }) => {
     await login(page, account);
     await expect(page).toHaveURL(/.*\/dashboard/);

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   queryClear: vi.fn(),
   removeItem: vi.fn(),
   authRefresh: vi.fn(),
+  pbSend: vi.fn(),
   authStore: { clear: vi.fn(), save: vi.fn(), isValid: false, record: null as Record<string, unknown> | null, token: '' },
 }));
 
@@ -17,6 +18,7 @@ vi.mock('@/lib/pocketbase', () => ({
   pb: {
     authStore: mocks.authStore,
     collection: vi.fn(() => ({ authRefresh: mocks.authRefresh })),
+    send: mocks.pbSend,
   },
 }));
 
@@ -117,6 +119,36 @@ describe('authService.logout', () => {
     expect(mocks.removeItem).not.toHaveBeenCalled();
     expect(mocks.authStore.clear).not.toHaveBeenCalled();
     expect(mocks.queryClear).not.toHaveBeenCalled();
+  });
+});
+
+describe('authService.deleteAccount', () => {
+  it('calls the server route, then discards offline data, session and caches', async () => {
+    mocks.pbSend.mockResolvedValueOnce({ deleted: true });
+    mocks.authStore.isValid = true;
+
+    await authService.deleteAccount();
+
+    expect(mocks.pbSend).toHaveBeenCalledWith('/api/budgetbuddy/delete-account', { method: 'POST' });
+    expect(mocks.clearOfflineData).toHaveBeenCalledTimes(1);
+    expect(mocks.removeItem).toHaveBeenCalledWith('bb_session');
+    expect(mocks.authStore.clear).toHaveBeenCalledTimes(1);
+    expect(mocks.queryClear).toHaveBeenCalledTimes(1);
+    expect(mocks.clearApiCache).toHaveBeenCalledTimes(1);
+    // The outbox must be discarded, never synced for a deleted account.
+    expect(mocks.processOutbox).not.toHaveBeenCalled();
+  });
+
+  it('keeps local data untouched when the server rejects the deletion', async () => {
+    mocks.pbSend.mockRejectedValueOnce(new Error('server unavailable'));
+
+    await expect(authService.deleteAccount()).rejects.toThrow('server unavailable');
+
+    expect(mocks.clearOfflineData).not.toHaveBeenCalled();
+    expect(mocks.removeItem).not.toHaveBeenCalled();
+    expect(mocks.authStore.clear).not.toHaveBeenCalled();
+    expect(mocks.queryClear).not.toHaveBeenCalled();
+    expect(mocks.clearApiCache).not.toHaveBeenCalled();
   });
 });
 

@@ -108,6 +108,26 @@ routerAdd('POST', '/api/budgetbuddy/bill-reminders/{id}/toggle-paid', (e) => {
   return e.json(200, updated);
 }, $apis.requireAuth());
 
+// Hard-delete the authenticated user's account and every record they own,
+// including soft-deleted leftovers. The last admin cannot delete themselves.
+routerAdd('POST', '/api/budgetbuddy/delete-account', (e) => {
+  const userId = e.requestInfo().auth.id;
+  $app.runInTransaction((txApp) => {
+    const user = txApp.findRecordById('users', userId);
+    if (user.getString('role') === 'admin') {
+      let admins = 0;
+      for (const _ of txApp.findAllRecords('users', $dbx.hashExp({ role: 'admin' }))) admins++;
+      if (admins <= 1) throw new BadRequestError('The last admin account cannot be deleted. Make another user an admin first.');
+    }
+    // Children before parents: budgets reference categories via a relation.
+    for (const name of ['transactions', 'budgets', 'savings_goals', 'bill_reminders', 'categories']) {
+      for (const record of txApp.findAllRecords(name, $dbx.hashExp({ userId }))) txApp.delete(record);
+    }
+    txApp.delete(user);
+  });
+  return e.json(200, { deleted: true });
+}, $apis.requireAuth());
+
 // #2: replace only the authenticated owner's rows in a single transaction so a
 // failed import leaves the previous data untouched.
 routerAdd('POST', '/api/budgetbuddy/import', (e) => {

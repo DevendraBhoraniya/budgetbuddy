@@ -67,7 +67,8 @@ export const authService = {
     if (!consent.acceptedTerms || !consent.ageConfirmed) {
       throw new Error('You must confirm you are 18 or older and agree to the Terms and Privacy Policy.');
     }
-    // Create user in PocketBase
+    // Create user in PocketBase. role/isActive are server-enforced (see
+    // pb_hooks) and are deliberately not sent by the client.
     await withTimeout(
       pb.collection('users').create({
         email,
@@ -75,8 +76,6 @@ export const authService = {
         passwordConfirm: password,
         name: fullName,
         currency,
-        role: 'user',
-        isActive: true,
         ...consentFields(),
       }),
       REQUEST_TIMEOUT_MS
@@ -185,6 +184,14 @@ export const authService = {
     const accepted: User = { ...user, ...fields };
     persistSession(accepted);
     return accepted;
+  },
+
+  // Hard-deletes the account and all server data, then discards every local
+  // trace: offline outbox, id map, session, query cache and API cache.
+  async deleteAccount(): Promise<void> {
+    await withTimeout(pb.send('/api/budgetbuddy/delete-account', { method: 'POST' }), REQUEST_TIMEOUT_MS);
+    await clearOfflineData();
+    await teardownSession();
   },
 
   // Sends a queued offline acceptance once the server is reachable.

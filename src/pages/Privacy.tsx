@@ -132,7 +132,7 @@ export const Privacy = () => (
 
     <PolicySection title="7. Your rights">
       <ul className="list-disc space-y-2 pl-5">
-        <li><strong className="text-foreground">Access and portability:</strong> download your financial data as JSON from the <InternalLink href="/backup">Backup page</InternalLink> or as CSV, Excel or PDF from the <InternalLink href="/export">Export page</InternalLink>. For a copy of account details we hold, email <ContactEmail />.</li>
+        <li><strong className="text-foreground">Access and portability:</strong> <InternalLink href="/backup">download my data</InternalLink> as a JSON backup, or export as CSV, Excel or PDF from the <InternalLink href="/export">Export page</InternalLink>. For a copy of account details we hold, email <ContactEmail />.</li>
         <li><strong className="text-foreground">Correction:</strong> update your name, email, currency, photo and password in <InternalLink href="/settings">Settings</InternalLink>, or ask us.</li>
         <li><strong className="text-foreground">Deletion:</strong> use Settings → Delete account and all data. It permanently deletes your account and all your financial records on the server (including soft-deleted leftovers), and clears the local data on that device. If you cannot sign in, email <ContactEmail /> from your registered email address and we will handle it manually. Backups can retain deleted data for up to 48 hours as described above.</li>
         <li><strong className="text-foreground">Withdraw consent:</strong> stop using the service or delete your account. Withdrawal does not affect processing that was lawful before it.</li>
