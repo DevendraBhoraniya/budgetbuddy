@@ -80,16 +80,17 @@ export const Transactions = () => {
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative w-full sm:w-72 shrink-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" aria-hidden="true" />
             <Input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search"
+              aria-label="Search transactions"
               className="pl-10 h-10"
             />
           </div>
           <Select value={filterType} onValueChange={(v: string) => { setFilterType(v as 'all' | 'income' | 'expense'); setPage(1); }}>
-            <SelectTrigger className="h-10 w-full sm:w-auto shrink-0">
+            <SelectTrigger className="h-10 w-full sm:w-auto shrink-0" aria-label="Filter by type">
               <SelectValue placeholder="All Types" />
             </SelectTrigger>
             <SelectContent>

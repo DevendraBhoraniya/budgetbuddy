@@ -184,9 +184,9 @@ export const Settings = () => {
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Preferred Currency</Label>
+              <Label htmlFor="preferred-currency">Preferred Currency</Label>
               <Select value={selectedCurrency} onValueChange={(v) => setSelectedCurrency(v as Currency)}>
-                <SelectTrigger>
+                <SelectTrigger id="preferred-currency" aria-label="Preferred Currency">
                   <SelectValue placeholder={selectedCurrency} />
                 </SelectTrigger>
                 <SelectContent>

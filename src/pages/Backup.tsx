@@ -57,6 +57,7 @@ export const Backup = () => {
           <div className="flex flex-wrap items-center gap-3">
             <Input
               type="file"
+              aria-label="Backup file to import"
               className="min-w-0 flex-1"
               accept=".json,application/json"
               disabled={importing || exporting}

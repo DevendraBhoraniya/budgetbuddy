@@ -55,12 +55,15 @@ export const Login = () => {
 
   return (
     <div className="flex w-full flex-col items-center justify-center gap-6 py-8 sm:py-12">
+      <a href="#login-heading" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 z-50 rounded-lg bg-primary-deep px-4 py-2 text-primary-foreground">
+        Skip to main content
+      </a>
       <Card className="w-full max-w-md">
         <div className="mb-2 flex justify-center pt-6 text-primary">
           <Wallet className="h-6 w-6" />
         </div>
         <CardHeader className="flex flex-col space-y-1 text-center pb-2">
-          <h1 className="text-h2 text-foreground">{mode === 'login' ? 'Sign in' : 'Create account'}</h1>
+          <h1 id="login-heading" className="text-h2 text-foreground">{mode === 'login' ? 'Sign in' : 'Create account'}</h1>
           <CardDescription>Manage your income and expenses with BudgetBuddy</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">

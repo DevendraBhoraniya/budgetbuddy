@@ -30,7 +30,7 @@ export const TopBar = () => {
               ) : (
                 <User className="h-4 w-4 flex-shrink-0" />
               )}
-              <span className="hidden sm:inline text-body-sm">{user?.fullName || 'Account'}</span>
+              <span className="sr-only sm:not-sr-only text-body-sm">{user?.fullName || 'Account'}</span>
               <ChevronRight className="ml-1 h-3 w-3 flex-shrink-0" />
             </Button>
           </DropdownMenuTrigger>

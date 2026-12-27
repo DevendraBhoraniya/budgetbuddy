@@ -34,10 +34,13 @@ export const ExpenseCalendar = ({ month, expensesByDay, currency }: ExpenseCalen
           const expense = expensesByDay.get(day) ?? 0;
           const intensity = expense > 0 && maxExpense > 0 ? expense / maxExpense : 0;
           const alpha = expense > 0 ? 0.14 + intensity * 0.74 : 0;
+          const label = expense > 0 ? `${formatDate(day)}: ${formatCurrency(expense, currency)} spent` : `${formatDate(day)}: no spending`;
           return (
             <div
               key={day}
-              title={expense > 0 ? `${formatDate(day)}: ${formatCurrency(expense, currency)} spent` : `${formatDate(day)}: no spending`}
+              role="img"
+              aria-label={label}
+              title={label}
               className={cn(
                 'flex aspect-square items-center justify-center rounded-md text-caption',
                 day === today && 'ring-2 ring-primary ring-inset',
@@ -53,7 +56,7 @@ export const ExpenseCalendar = ({ month, expensesByDay, currency }: ExpenseCalen
       <div className="mt-3 flex items-center gap-2 text-caption text-muted">
         <span>Less</span>
         {[0.15, 0.4, 0.65, 0.88].map((alpha) => (
-          <span key={alpha} className="h-3 w-3 rounded-sm" style={{ backgroundColor: `hsl(var(--accent) / ${alpha})` }} />
+          <span key={alpha} aria-hidden="true" className="h-3 w-3 rounded-sm" style={{ backgroundColor: `hsl(var(--accent) / ${alpha})` }} />
         ))}
         <span>More spending</span>
       </div>

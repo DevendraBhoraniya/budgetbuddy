@@ -114,7 +114,7 @@ export const PolicySection = ({ title, children }: { title: string; children: Re
 );
 
 export const PolicyTable = ({ head, rows }: { head: string[]; rows: ReactNode[][] }) => (
-  <div className="overflow-x-auto">
+  <div className="overflow-x-auto" role="region" aria-label="Scrollable data table" tabIndex={0}>
     <table className="w-full border-collapse text-left text-body-sm">
       <thead>
         <tr className="border-b border-border text-foreground">

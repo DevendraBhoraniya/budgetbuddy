@@ -33,6 +33,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@types/pdfmake": "^0.3.6",
     "@types/react": "^18.3.0",
