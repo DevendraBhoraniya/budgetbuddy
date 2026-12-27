@@ -32,6 +32,15 @@ const Export = lazyPage(() => import('./pages/Export'), 'Export');
 const Backup = lazyPage(() => import('./pages/Backup'), 'Backup');
 const Analytics = lazyPage(() => import('./pages/Analytics'), 'Analytics');
 const NotFound = lazyPage(() => import('./pages/NotFound'), 'NotFound');
+const Privacy = lazyPage(() => import('./pages/Privacy'), 'Privacy');
+const Terms = lazyPage(() => import('./pages/Terms'), 'Terms');
+const Cookies = lazyPage(() => import('./pages/Cookies'), 'Cookies');
+
+const LEGAL_PAGES: Partial<Record<string, React.LazyExoticComponent<() => React.JSX.Element>>> = {
+  '/privacy': Privacy,
+  '/terms': Terms,
+  '/cookies': Cookies,
+};
 
 const PAGE_META: Record<string, { title: string; description: string }> = {
   home: { title: 'BudgetBuddy — Your money, kept in one ledger', description: 'Track income, budgets, savings goals and bills. Offline-first, self-hosted personal finance.' },
@@ -49,9 +58,15 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
   settings: { title: 'Settings · BudgetBuddy', description: 'Manage your account and preferences.' },
   admin: { title: 'Admin Panel · BudgetBuddy', description: 'Manage BudgetBuddy users.' },
   notFound: { title: 'Page not found · BudgetBuddy', description: 'The page you are looking for does not exist.' },
+  privacy: { title: 'Privacy Policy · BudgetBuddy', description: 'What data BudgetBuddy collects, why, where it is stored and your rights.' },
+  terms: { title: 'Terms of Service · BudgetBuddy', description: 'Terms for using BudgetBuddy.' },
+  cookies: { title: 'Cookie & Storage Policy · BudgetBuddy', description: 'Cookies, local storage, IndexedDB and caches used by BudgetBuddy.' },
 };
 
 const resolveRouteKey = (path: string, isAuthenticated: boolean) => {
+  if (path === '/privacy') return 'privacy';
+  if (path === '/terms') return 'terms';
+  if (path === '/cookies') return 'cookies';
   if (!isAuthenticated) return path === '/login' ? 'login' : 'home';
   if (path === '/' || path === '/dashboard') return 'dashboard';
   const key = path.replace(/^\//, '').replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -77,9 +92,19 @@ const Routes = () => {
   const { path } = useNavigation();
   const { isAuthenticated, isLoading } = useAuth();
 
+  const LegalPage = LEGAL_PAGES[path];
+
   useEffect(() => {
-    if (!isLoading) applyPageMeta(resolveRouteKey(path, isAuthenticated));
-  }, [path, isAuthenticated, isLoading]);
+    if (!isLoading || LegalPage) applyPageMeta(resolveRouteKey(path, isAuthenticated));
+  }, [path, isAuthenticated, isLoading, LegalPage]);
+
+  if (LegalPage) {
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh] bg-background" role="status" aria-label="Loading" />}>
+        <LegalPage />
+      </Suspense>
+    );
+  }
 
   const renderPage = () => {
     if (!isAuthenticated) {

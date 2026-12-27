@@ -40,8 +40,13 @@ export const Login = () => {
     }
   };
 
+  const handleLegalClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    navigate(href);
+  };
+
   return (
-    <div className="flex w-full items-center justify-center py-8 sm:py-12">
+    <div className="flex w-full flex-col items-center justify-center gap-6 py-8 sm:py-12">
       <Card className="w-full max-w-md">
         <div className="mb-2 flex justify-center pt-6 text-primary">
           <Wallet className="h-6 w-6" />
@@ -90,6 +95,24 @@ export const Login = () => {
           </CardFooter>
         </CardContent>
       </Card>
+      <footer>
+        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2" aria-label="Legal">
+          {[
+            { href: '/privacy', label: 'Privacy Policy' },
+            { href: '/terms', label: 'Terms' },
+            { href: '/cookies', label: 'Cookie & Storage Policy' },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={(e) => handleLegalClick(e, item.href)}
+              className="text-body-sm text-muted transition-fast hover:text-foreground"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </footer>
     </div>
   );
 };

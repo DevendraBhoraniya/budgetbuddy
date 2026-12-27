@@ -7,6 +7,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Label } from '@/components/ui/label';
 import { CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { useNavigation } from '@/contexts/NavigationContext';
 import { authService } from '@/services/auth.service';
 import { logoutWithConfirm } from '@/utils/logout';
 import { StatusBanner } from '@/components/data-display/status-banner';
@@ -16,6 +17,7 @@ import type { Currency } from '@/types';
 export const Settings = () => {
   const { user, logout, refreshUser } = useAuth();
   const { currency, setCurrency } = useCurrency();
+  const { navigate } = useNavigation();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -225,6 +227,31 @@ export const Settings = () => {
           >
             Logout
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Legal &amp; privacy</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {[
+            { href: '/privacy', label: 'Privacy Policy' },
+            { href: '/terms', label: 'Terms of Service' },
+            { href: '/cookies', label: 'Cookie & Storage Policy' },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(item.href);
+              }}
+              className="block rounded-sm py-1 text-body text-link underline-offset-4 hover:underline"
+            >
+              {item.label}
+            </a>
+          ))}
         </CardContent>
       </Card>
     </div>

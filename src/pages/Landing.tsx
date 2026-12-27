@@ -84,6 +84,12 @@ const navItems = [
   { href: '#privacy', label: 'Privacy' },
 ];
 
+const legalLinks = [
+  { href: '/privacy', label: 'Privacy Policy' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/cookies', label: 'Cookies' },
+];
+
 /** First-month-plausible hero figures (§5): one salary credit, expenses, one goal part-funded. */
 const HERO = {
   income: 52000,
@@ -583,6 +589,18 @@ export const Landing = () => {
               Open source · Built with React, PocketBase and Tailwind
             </p>
           </div>
+          <nav className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-border pt-6 md:justify-start" aria-label="Legal">
+            {legalLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.href)}
+                className="text-body-sm text-muted transition-fast hover:text-foreground"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>
