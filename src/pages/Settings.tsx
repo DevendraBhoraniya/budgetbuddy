@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useLogout } from '@/hooks/useLogout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,15 +11,15 @@ import { CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { authService } from '@/services/auth.service';
-import { logoutWithConfirm } from '@/utils/logout';
 import { StatusBanner } from '@/components/data-display/status-banner';
 import { avatarUrl } from '@/utils/user';
 import type { Currency } from '@/types';
 
 export const Settings = () => {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { currency, setCurrency } = useCurrency();
   const { navigate } = useNavigation();
+  const { requestLogout, logoutDialog } = useLogout();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -242,7 +243,7 @@ export const Settings = () => {
           </div>
           <Button
             variant="destructive"
-            onClick={() => logoutWithConfirm(logout)}
+            onClick={() => void requestLogout()}
             className="w-full"
           >
             Logout
@@ -324,6 +325,8 @@ export const Settings = () => {
           ))}
         </CardContent>
       </Card>
+
+      {logoutDialog}
     </div>
   );
 };

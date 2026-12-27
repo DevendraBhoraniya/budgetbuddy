@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useBackup } from '@/hooks/useBackup';
 import { Download } from '@/components/ui/icon';
 import { useCurrency } from '@/contexts/CurrencyContext';
@@ -11,7 +13,14 @@ export const Backup = () => {
   const { user } = useAuth();
   const { currency: preferredCurrency } = useCurrency();
   const { exportBackup, importBackup, exporting, importing, message, isError } = useBackup(user?.id ?? '', preferredCurrency);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   if (!user) return null;
+
+  const confirmImport = async () => {
+    if (!pendingFile) return;
+    await importBackup(pendingFile);
+    setPendingFile(null);
+  };
 
   return (
     <div className="space-y-6">
@@ -51,11 +60,9 @@ export const Backup = () => {
               className="min-w-0 flex-1"
               accept=".json,application/json"
               disabled={importing || exporting}
-              onChange={async (e) => {
+              onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file && window.confirm('Importing a backup replaces all of your current data. A pre-import backup will be downloaded first. Continue?')) {
-                  await importBackup(file);
-                }
+                if (file) setPendingFile(file);
                 e.target.value = '';
               }}
             />
@@ -63,6 +70,26 @@ export const Backup = () => {
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={pendingFile !== null} onOpenChange={(open) => { if (!open && !importing) setPendingFile(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Replace all your current data?</DialogTitle>
+            <DialogDescription>
+              Importing a backup replaces all of your current transactions, categories, budgets, savings goals and bill
+              reminders. A backup of your current data is downloaded first, so you can restore it if needed.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setPendingFile(null)} disabled={importing}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => void confirmImport()} disabled={importing}>
+              {importing ? 'Importing…' : 'Replace my data'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {message && <StatusBanner variant={isError ? 'error' : 'success'}>{message}</StatusBanner>}
     </div>

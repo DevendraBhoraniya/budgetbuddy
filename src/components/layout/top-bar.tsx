@@ -10,12 +10,13 @@ import {
   ChevronRight,
 } from '@/components/ui/icon';
 import { avatarUrl } from '@/utils/user';
-import { logoutWithConfirm } from '@/utils/logout';
+import { useLogout } from '@/hooks/useLogout';
 
 export const TopBar = () => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { navigate } = useNavigation();
+  const { requestLogout, logoutDialog } = useLogout();
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center border-b border-border bg-background/80 px-3 backdrop-blur-sm lg:px-4 shrink-0">
@@ -37,7 +38,7 @@ export const TopBar = () => {
             <DropdownMenuLabel className="px-2 py-1.5">Account</DropdownMenuLabel>
             <DropdownMenuItem className="flex items-center gap-2 px-2 py-1.5" onClick={() => navigate('/settings')}>Settings</DropdownMenuItem>
             <DropdownMenuSeparator className="my-1" />
-            <DropdownMenuItem className="text-error-foreground flex items-center gap-2 px-2 py-1.5" onClick={() => logoutWithConfirm(logout)}>Sign out</DropdownMenuItem>
+            <DropdownMenuItem className="text-error-foreground flex items-center gap-2 px-2 py-1.5" onClick={() => void requestLogout()}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <button
@@ -48,6 +49,7 @@ export const TopBar = () => {
           <RefreshCw className="h-4 w-4 flex-shrink-0" />
         </button>
       </div>
+      {logoutDialog}
     </header>
   );
 };

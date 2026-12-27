@@ -46,7 +46,7 @@ const LEGAL_PAGES: Partial<Record<string, React.LazyExoticComponent<() => React.
 };
 
 const PAGE_META: Record<string, { title: string; description: string }> = {
-  home: { title: 'BudgetBuddy — Your money, kept in one ledger', description: 'Track income, budgets, savings goals and bills. Offline-first, self-hosted personal finance.' },
+  home: { title: 'BudgetBuddy — Your money, kept in one ledger', description: 'Track income, budgets, savings goals and bills. Offline-first, self-hostable personal finance.' },
   login: { title: 'Sign in · BudgetBuddy', description: 'Sign in or create your BudgetBuddy account.' },
   dashboard: { title: 'Dashboard · BudgetBuddy', description: 'Your balance, budgets, recent transactions and goals at a glance.' },
   transactions: { title: 'Transactions · BudgetBuddy', description: 'Search and filter your income and expenses.' },

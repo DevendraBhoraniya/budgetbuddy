@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigation } from '@/contexts/NavigationContext';
-import { logoutWithConfirm } from '@/utils/logout';
+import { useLogout } from '@/hooks/useLogout';
 import {
   LayoutDashboard,
   List,
@@ -50,7 +50,8 @@ const adminItems = [
 
 export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
   const { path, navigate } = useNavigation();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const { requestLogout, logoutDialog } = useLogout(() => navigate('/login'));
   const handleClose = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   // The sidebar is only visually off-screen below lg; match lg (1024px) so the
@@ -92,12 +93,9 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
     handleClose();
   };
 
-  const handleLogout = async () => {
-    if (await logoutWithConfirm(logout)) navigate('/login');
-  };
-
   return (
     <>
+      {logoutDialog}
       {open && (
         <div
           className="fixed inset-0 z-40 bg-overlay lg:hidden"
@@ -192,7 +190,7 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
           <Button
             variant="outline"
             className="w-full py-1.5"
-            onClick={handleLogout}
+            onClick={() => void requestLogout()}
             tabIndex={offScreen ? -1 : undefined}
           >
             <LogOut className="h-4 w-4 flex-shrink-0" />

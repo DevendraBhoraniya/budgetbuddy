@@ -280,7 +280,7 @@ export const Landing = () => {
                   Your money, kept in <span className="text-display-accent">one ledger</span>
                 </h1>
                 <p className="mt-6 max-w-xl text-body-lg text-muted">
-                  Log income and expenses, set a monthly budget, track savings goals and bills. Works offline, syncs when you are back, and your data stays on a server you own.
+                  Log income and expenses, set a monthly budget, track savings goals and bills. Works offline and syncs when you are back. Your data lives on the backend you choose — the operator's server, or one you host yourself.
                 </p>
                 <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
                   <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate('/login')}>
@@ -298,7 +298,7 @@ export const Landing = () => {
                   </Button>
                 </div>
                 <p className="mt-6 text-caption text-muted">
-                  Open source · Self-hosted · No tracking
+                  Open source · Free · No tracking
                 </p>
               </div>
 
@@ -501,13 +501,16 @@ export const Landing = () => {
                     Every record belongs to one user, and the server enforces it: requests for someone else's transactions, budgets, goals or bills are rejected — <strong>admin accounts included</strong>.
                   </p>
                   <ul className="list-disc space-y-2 pl-5">
-                    <li>Your financial data is visible only to you</li>
+                    <li>Your financial records are hidden from other users and from the app's admin role</li>
                     <li>Admins manage accounts — passwords, activation — but <strong>cannot view or export anyone else's data</strong></li>
                     <li>No analytics across users: the admin panel shows accounts, never financial totals</li>
-                    <li>Self-hosted on your own server — you control the machine and the data</li>
+                    <li>Can be self-hosted: run your own backend and control the machine and the data. The public demo runs on the operator's server</li>
                   </ul>
                   <p>
                     Passwords are hashed by PocketBase's built-in auth. Deactivated accounts lose access immediately, tokens included.
+                  </p>
+                  <p>
+                    <strong className="text-foreground">Honest limit:</strong> the operator running the server technically has database access. The app's rules protect your records from other users and app admins, not from the person running the machine — for that, host your own copy.
                   </p>
                 </div>
               </div>
@@ -523,8 +526,9 @@ export const Landing = () => {
                       'No tracking, analytics, or telemetry',
                       'No third-party scripts or cookies',
                       'No data sharing with advertisers',
-                      'No mandatory cloud sync — self-host only',
+                      'No mandatory cloud sync — data goes only to your chosen backend',
                       'No feature gating behind paywalls',
+                      'Free to use — no fees, no hidden charges',
                     ].map((item, i) => (
                       <li key={i} className="flex items-center gap-3">
                         <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
@@ -544,7 +548,7 @@ export const Landing = () => {
               Start your ledger in minutes
             </h2>
             <p className="mt-4 text-body-lg text-primary-foreground">
-              Self-host the backend on Render's free tier, or run everything on your own machine.
+              Free to use, with no fees or hidden charges. Self-host the backend on Render's free tier, or run everything on your own machine.
             </p>
             <div className="mt-8 flex justify-center">
               <Button size="lg" variant="secondary" className="w-full min-w-44 sm:w-auto" onClick={() => navigate('/login')}>
@@ -555,7 +559,7 @@ export const Landing = () => {
             <div className="mt-10 flex items-center gap-4 sm:gap-6">
               <span className="h-px flex-1 bg-primary-foreground/20" aria-hidden="true" />
               <p className="font-mono text-caption text-primary-foreground">
-                Open source · Self-hosted · No tracking
+                Open source · Free · No tracking
               </p>
               <span className="h-px flex-1 bg-primary-foreground/20" aria-hidden="true" />
             </div>

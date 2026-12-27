@@ -4,7 +4,7 @@ Personal income & expense tracker with balance analysis, charts, budgets, saving
 
 **Stack:** React 18 + Vite + TypeScript + Tailwind CSS · PocketBase (self-hosted on Render free tier) · TanStack Query · Recharts · lucide-react · react-hook-form + zod · VitePWA
 
-**Users:** Max ~20. One admin manages all users together. Every user's financial data stays completely private.
+**Users:** sized for small personal deployments (~20 users max is a practical guideline, not a hard limit). One admin manages all accounts. Each user's financial data is hidden from other users and from the app's admin role; the server operator can still technically access the database and backups — see `docs/compliance-audit.md`.
 
 ---
 

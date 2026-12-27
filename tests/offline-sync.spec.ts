@@ -44,19 +44,20 @@ test('logout with pending outbox keeps the session on cancel and discards on con
   await addTransaction(page, note);
   await expect(page.locator('tr', { hasText: note })).toHaveCount(1);
 
-  let prompt = '';
-  page.once('dialog', async (dialog) => {
-    prompt = dialog.message();
-    await dialog.dismiss();
-  });
   await page.click('aside button:has-text("Logout")');
-  await expect.poll(() => prompt).toContain('1 unsynced changes');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Stay logged in' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Log out and discard 1 unsynced change' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Stay logged in' }).click();
+  await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/transactions/);
   await expect(page.getByRole('button', { name: 'Add Transaction' }).first()).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('bb_session'))).not.toBeNull();
 
-  page.once('dialog', (dialog) => dialog.accept());
   await page.click('aside button:has-text("Logout")');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Log out and discard 1 unsynced change' }).click();
   await expect(page).toHaveURL(/\/login/);
   expect(await page.evaluate(() => localStorage.getItem('bb_session'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
