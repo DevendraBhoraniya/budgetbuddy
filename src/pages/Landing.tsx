@@ -1,4 +1,5 @@
 import { useNavigation } from '@/contexts/NavigationContext';
+import { legalConfig } from '@/config/legal';
 import { useInView } from '@/hooks/useInView';
 import { useTweenNumber } from '@/hooks/useTweenNumber';
 import { cn } from '@/lib/utils';
@@ -591,6 +592,8 @@ export const Landing = () => {
             </nav>
             <p className="text-body-sm text-muted">
               Open source · Built with React, PocketBase and Tailwind
+              <br />
+              Operated by {legalConfig.operatorName}
             </p>
           </div>
           <nav className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-border pt-6 md:justify-start" aria-label="Legal">

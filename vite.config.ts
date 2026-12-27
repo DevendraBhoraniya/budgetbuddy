@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { API_CACHE_NAME, CURRENCY_CACHE_NAME } from './src/constants';
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -40,10 +40,28 @@ export default defineConfig(({ mode }) => {
     },
   };
 
+  // Warns (never fails) while operator details in src/config/legal.ts are
+  // still placeholders, so the legal pages cannot ship unnoticed with them.
+  const legalPlaceholderPlugin: Plugin = {
+    name: 'warn-legal-placeholders',
+    apply: 'build',
+    closeBundle() {
+      const source = readFileSync(path.resolve(__dirname, 'src/config/legal.ts'), 'utf8');
+      const placeholders = [...source.matchAll(/^\s*(\w+):\s*'PLACEHOLDER:([^']*)'/gm)].map((m) => `${m[1]} — ${m[2]}`);
+      if (placeholders.length > 0) {
+        console.warn(
+          `\n[BudgetBuddy] ${placeholders.length} legal placeholder(s) still to fill in src/config/legal.ts:\n` +
+          placeholders.map((p) => `  - ${p}`).join('\n') + '\n'
+        );
+      }
+    },
+  };
+
   return {
     plugins: [
       react(),
       headersPlugin,
+      legalPlaceholderPlugin,
       !isDev && VitePWA({
         registerType: 'prompt',
         includeAssets: ['favicon.ico', 'robots.txt'],
