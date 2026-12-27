@@ -1,7 +1,8 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import { writeFileSync } from 'node:fs';
 import { API_CACHE_NAME, CURRENCY_CACHE_NAME } from './src/constants';
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -16,11 +17,33 @@ export default defineConfig(({ mode }) => {
   if (!pocketbaseUrl) {
     throw new Error('VITE_POCKETBASE_URL is required. Set it in your .env file (see .env.example).');
   }
-  const pocketbasePattern = new RegExp(`^${escapeRegExp(new URL(pocketbaseUrl).origin)}/`);
+  const pocketbaseOrigin = new URL(pocketbaseUrl).origin;
+  const pocketbasePattern = new RegExp(`^${escapeRegExp(pocketbaseOrigin)}/`);
+
+  // Cloudflare Pages and Netlify apply dist/_headers at deploy time. It is
+  // generated at build time so connect-src allows exactly the configured
+  // PocketBase backend plus the Frankfurter rates API, nothing more. Render's
+  // static sites do not read _headers — there, headers are not applied.
+  const headersPlugin: Plugin = {
+    name: 'generate-dist-headers',
+    apply: 'build',
+    closeBundle() {
+      writeFileSync(
+        path.resolve(__dirname, 'dist/_headers'),
+        `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ${pocketbaseOrigin} https://api.frankfurter.app; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none';
+`
+      );
+    },
+  };
 
   return {
     plugins: [
       react(),
+      headersPlugin,
       !isDev && VitePWA({
         registerType: 'prompt',
         includeAssets: ['favicon.ico', 'robots.txt'],

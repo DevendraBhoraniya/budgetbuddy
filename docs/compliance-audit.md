@@ -96,6 +96,6 @@ No cookies are set by the app (PocketBase token auth is stored by the JS SDK in 
 | Render | All account and financial data, backups during restore | Backend hosting (PocketBase) | Kept |
 | Cloudflare Pages / Netlify | Standard HTTP request metadata (IP, UA) | Static frontend hosting | Kept |
 | GitHub (Actions + private backup repo) | Encrypted database backups; plaintext backup briefly on runner | Hourly encrypted backups | Kept + disclosed |
-| Frankfurter (`api.frankfurter.app`) | Currency codes only (e.g. USD, INR) | Exchange rates | Kept + disclosed |
-| Google Fonts | IP, UA, referrer via CSS/font requests | Web fonts | Removed in Step 4 (self-hosted) |
+| Frankfurter (`api.frankfurter.app`) | Currency codes only — the request is `GET /latest?from=EUR`; no user data, no API key (verified in `src/lib/currency.ts`) | Exchange rates | Kept + disclosed (Step 4 confirmed) |
+| Google Fonts | IP, UA, referrer via CSS/font requests | Web fonts | Removed (Step 4 done): all three families (Plus Jakarta Sans, Inter, JetBrains Mono) self-hosted from `public/fonts/` under the SIL OFL 1.1 (licence files in `public/fonts/licenses/`); Google Fonts links removed from `index.html`; CSP `style-src`/`font-src` no longer allow any external origin; verified zero requests to fonts.googleapis.com / fonts.gstatic.com |
 | UptimeRobot / cron-job.org (optional) | Health-check pings to `/api/health` | Keep-alive | Documented |
