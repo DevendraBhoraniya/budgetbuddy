@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, completePostLogin } from './fixtures';
 
 // The configured account is required: no hardcoded credentials and no fallback.
 const E2E_EMAIL = process.env.E2E_EMAIL;
@@ -10,5 +10,5 @@ test('configured E2E account can sign in', async ({ page }) => {
   await page.locator('input[type="email"]').fill(E2E_EMAIL!);
   await page.locator('input[type="password"]').fill(E2E_PASSWORD!);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.locator('h1:has-text("Dashboard")')).toBeVisible({ timeout: 20000 });
+  await completePostLogin(page);
 });

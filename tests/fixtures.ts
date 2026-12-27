@@ -17,6 +17,8 @@ export const test = base.extend<{}, { account: E2EAccount }>({
       await page.getByPlaceholder('Full name').fill(`E2E Worker ${workerInfo.workerIndex}`);
       await page.locator('input[type="email"]').fill(email);
       await page.locator('input[type="password"]').fill(password);
+      await page.getByRole('checkbox', { name: /I agree to the Terms of Service/ }).check();
+      await page.getByRole('checkbox', { name: 'I am 18 or older.' }).check();
       await page.getByRole('button', { name: 'Create account' }).click();
       await page.locator('h1:has-text("Dashboard")').waitFor({ timeout: 30000 });
       await context.close();
@@ -27,12 +29,31 @@ export const test = base.extend<{}, { account: E2EAccount }>({
   ],
 });
 
+// After sign-in the app shows either the dashboard or the consent gate
+// (accounts created before consent fields existed must accept once).
+export const completePostLogin = async (page: Page) => {
+  const gate = page.getByRole('heading', { name: 'Before you continue' });
+  const dashboard = page.locator('h1:has-text("Dashboard")');
+  // Race: whichever appears first wins; the loser's wait is abandoned, not awaited.
+  await Promise.race([
+    gate.waitFor({ timeout: 20000 }).catch(() => null),
+    dashboard.waitFor({ timeout: 20000 }).catch(() => null),
+  ]);
+  if (await gate.isVisible()) {
+    await page.getByRole('checkbox', { name: /I agree to the Terms of Service/ }).check();
+    await page.getByRole('checkbox', { name: 'I am 18 or older.' }).check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(gate).toHaveCount(0, { timeout: 20000 });
+  }
+  await dashboard.waitFor({ timeout: 20000 });
+};
+
 export const login = async (page: Page, account: E2EAccount) => {
   await page.goto('/login');
   await page.locator('input[type="email"]').fill(account.email);
   await page.locator('input[type="password"]').fill(account.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.locator('h1:has-text("Dashboard")').waitFor({ timeout: 20000 });
+  await completePostLogin(page);
 };
 
 export { expect };

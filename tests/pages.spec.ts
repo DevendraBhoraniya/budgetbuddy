@@ -13,6 +13,57 @@ test.describe('BudgetBuddy Pages', () => {
     await expect(page.locator('input[type="password"]')).toBeVisible();
   });
 
+  test('Signup requires the consent and age checkboxes, unticked by default', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Sign up' }).click();
+    await expect(page.getByRole('checkbox', { name: /I agree to the Terms of Service/ })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'I am 18 or older.' })).not.toBeChecked();
+    await page.getByPlaceholder('Full name').fill('No Consent');
+    await page.locator('input[type="email"]').fill(`e2e-noconsent-${Date.now()}@test.local`);
+    await page.locator('input[type="password"]').fill('e2e-password-123');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('alert')).toContainText('Confirm you are 18 or older');
+    await expect(page.locator('h1:has-text("Dashboard")')).toHaveCount(0);
+  });
+
+  test('Storage notice is non-blocking, dismissible and remembered', async ({ page }) => {
+    await page.goto('/login');
+    const notice = page.getByRole('complementary', { name: 'Storage notice' });
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole('link', { name: 'Cookie & storage policy' })).toBeVisible();
+    await notice.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(notice).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('complementary', { name: 'Storage notice' })).toHaveCount(0);
+  });
+
+  test('Existing account without recorded consent is gated until it accepts', async ({ page }) => {
+    const pbUrl = process.env.VITE_POCKETBASE_URL ?? 'http://127.0.0.1:8090';
+    const email = `e2e-existing-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@test.local`;
+    const password = 'e2e-password-123';
+    const created = await page.request.post(`${pbUrl}/api/collections/users/records`, {
+      data: { email, password, passwordConfirm: password, name: 'Existing User' },
+    });
+    expect(created.ok()).toBeTruthy();
+    await page.goto('/login');
+    await page.locator('input[type="email"]').fill(email);
+    await page.locator('input[type="password"]').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Before you continue' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    await page.getByRole('checkbox', { name: /I agree to the Terms of Service/ }).check();
+    await page.getByRole('checkbox', { name: 'I am 18 or older.' }).check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.locator('h1:has-text("Dashboard")')).toBeVisible();
+    const auth = await page.request.post(`${pbUrl}/api/collections/users/auth-with-password`, {
+      data: { identity: email, password },
+    });
+    const record = (await auth.json()).record;
+    expect(record.acceptedTermsVersion).toBe('1.0');
+    expect(record.ageConfirmed).toBe(true);
+    expect(record.acceptedTermsAt).toBeTruthy();
+  });
+
   test('Signing in lands on the dashboard', async ({ page, account }) => {
     await login(page, account);
     await expect(page).toHaveURL(/.*\/dashboard/);

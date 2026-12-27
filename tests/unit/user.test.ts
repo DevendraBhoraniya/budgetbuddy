@@ -11,6 +11,9 @@ describe('mapUser', () => {
       isActive: true,
       currency: 'INR',
       avatar: undefined,
+      acceptedTermsVersion: '',
+      acceptedTermsAt: undefined,
+      ageConfirmed: false,
     });
   });
 

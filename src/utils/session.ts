@@ -1,11 +1,13 @@
 import { pb } from '@/lib/pocketbase';
 import { queryClient } from '@/lib/query';
 import { clearApiCache } from '@/utils/cache';
+import { clearPendingConsent } from '@/utils/consent';
 
 export const SESSION_KEY = 'bb_session';
 
 export const clearStoredSession = (): void => {
   localStorage.removeItem(SESSION_KEY);
+  clearPendingConsent();
   pb.authStore.clear();
 };
 

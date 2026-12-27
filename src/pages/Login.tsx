@@ -14,6 +14,8 @@ export const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -21,16 +23,22 @@ export const Login = () => {
     e.preventDefault();
     if (submitting) return;
     setError('');
+    if (mode === 'signup') {
+      if (!fullName.trim()) {
+        setError('Full name is required');
+        return;
+      }
+      if (!acceptedTerms || !ageConfirmed) {
+        setError('Confirm you are 18 or older and agree to the Terms and Privacy Policy.');
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       if (mode === 'login') {
         await login(email, password);
       } else {
-        if (!fullName.trim()) {
-          setError('Full name is required');
-          return;
-        }
-        await signup(email, password, fullName);
+        await signup(email, password, fullName, { acceptedTerms, ageConfirmed });
       }
       navigate('/dashboard');
     } catch (err) {
@@ -77,6 +85,37 @@ export const Login = () => {
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
+            {mode === 'signup' && (
+              <div className="space-y-2.5">
+                <div className="flex items-start gap-2">
+                  <input
+                    id="signup-terms"
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  />
+                  <label htmlFor="signup-terms" className="text-body-sm text-muted">
+                    I agree to the{' '}
+                    <a href="/terms" onClick={(e) => handleLegalClick(e, '/terms')} className="text-link underline-offset-4 hover:underline">Terms of Service</a>{' '}
+                    and{' '}
+                    <a href="/privacy" onClick={(e) => handleLegalClick(e, '/privacy')} className="text-link underline-offset-4 hover:underline">Privacy Policy</a>.
+                  </label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="signup-age"
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => setAgeConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  />
+                  <label htmlFor="signup-age" className="text-body-sm text-muted">
+                    I am 18 or older.
+                  </label>
+                </div>
+              </div>
+            )}
             {error && <p className="text-body-sm text-error-foreground" role="alert">{error}</p>}
             <Button type="submit" className="w-full" size="default" disabled={submitting}>
               {submitting ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign in' : 'Create account'}
@@ -100,7 +139,7 @@ export const Login = () => {
           {[
             { href: '/privacy', label: 'Privacy Policy' },
             { href: '/terms', label: 'Terms' },
-            { href: '/cookies', label: 'Cookie & Storage Policy' },
+            { href: '/cookies', label: 'Storage & cookies' },
           ].map((item) => (
             <a
               key={item.href}

@@ -87,7 +87,7 @@ const navItems = [
 const legalLinks = [
   { href: '/privacy', label: 'Privacy Policy' },
   { href: '/terms', label: 'Terms' },
-  { href: '/cookies', label: 'Cookies' },
+  { href: '/cookies', label: 'Storage & cookies' },
 ];
 
 /** First-month-plausible hero figures (§5): one salary credit, expenses, one goal part-funded. */

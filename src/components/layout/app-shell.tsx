@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Sidebar } from './sidebar';
+import { StorageNotice } from './storage-notice';
 import { TopBar } from './top-bar';
 import { MobileDock } from './mobile-dock';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,7 @@ export const AppShell = ({ children }: AppShellProps) => {
       <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar />
+        <StorageNotice />
         <main className="flex-1 overflow-x-hidden overflow-y-auto bg-background p-4 pb-24 lg:p-6 lg:pb-6">
           <div key={path} className="animate-page-in mx-auto w-full max-w-[1600px]">
             {children}

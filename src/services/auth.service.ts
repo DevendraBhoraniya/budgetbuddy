@@ -1,10 +1,11 @@
-import type { RecordModel } from 'pocketbase';
-import { User, Currency } from '../types';
+import { ClientResponseError, type RecordModel } from 'pocketbase';
+import { User, Currency, SignupConsent } from '../types';
 import { pb } from '@/lib/pocketbase';
 import { mapUser } from '@/utils/user';
-import { clearOfflineData } from '@/lib/db';
+import { clearOfflineData, isOnline } from '@/lib/db';
 import { REQUEST_TIMEOUT_MS, withTimeout } from '@/lib/timeout';
 import { SESSION_KEY, teardownSession } from '@/utils/session';
+import { clearPendingConsent, consentFields, readPendingConsent, savePendingConsent, withPendingConsent } from '@/utils/consent';
 import { syncService } from './sync.service';
 
 interface SessionData {
@@ -41,19 +42,31 @@ const isAuthRejection = (err: unknown): boolean => {
   return status === 401 || status === 403;
 };
 
+const isTransientFailure = (error: unknown): boolean =>
+  !(error instanceof ClientResponseError) || error.status === 0 || error.status >= 500;
+
 // Returns null (and clears the session) when the account is deactivated.
 const acceptAuthRecord = async (record: RecordModel): Promise<User | null> => {
   if (record.isActive === false) {
     await teardownSession();
     return null;
   }
-  const user = mapUser(record);
+  const user = withPendingConsent(mapUser(record));
   persistSession(user);
   return user;
 };
 
 export const authService = {
-  async signup(email: string, password: string, fullName: string, currency: Currency = 'INR'): Promise<User> {
+  async signup(
+    email: string,
+    password: string,
+    fullName: string,
+    consent: SignupConsent,
+    currency: Currency = 'INR'
+  ): Promise<User> {
+    if (!consent.acceptedTerms || !consent.ageConfirmed) {
+      throw new Error('You must confirm you are 18 or older and agree to the Terms and Privacy Policy.');
+    }
     // Create user in PocketBase
     await withTimeout(
       pb.collection('users').create({
@@ -64,6 +77,7 @@ export const authService = {
         currency,
         role: 'user',
         isActive: true,
+        ...consentFields(),
       }),
       REQUEST_TIMEOUT_MS
     );
@@ -140,7 +154,7 @@ export const authService = {
         void teardownSession();
         return null;
       }
-      return mapUser(record);
+      return withPendingConsent(mapUser(record));
     }
     const session = readStoredSession();
     if (!session?.user) return null;
@@ -148,7 +162,44 @@ export const authService = {
       void teardownSession();
       return null;
     }
-    return pb.authStore.isValid ? session.user : null;
+    return pb.authStore.isValid ? withPendingConsent(session.user) : null;
+  },
+
+  // Records Terms acceptance. When offline or on a network failure the
+  // acceptance is queued locally and flushed on reconnect so the gate is not
+  // bypassed but the user is not locked out.
+  async acceptTerms(user: User): Promise<User> {
+    const fields = consentFields();
+    if (isOnline()) {
+      try {
+        const record = await withTimeout(pb.collection('users').update(user.id, fields), REQUEST_TIMEOUT_MS);
+        clearPendingConsent();
+        const accepted = mapUser(record);
+        persistSession(accepted);
+        return accepted;
+      } catch (error) {
+        if (!isTransientFailure(error)) throw error;
+      }
+    }
+    savePendingConsent(user.id, fields);
+    const accepted: User = { ...user, ...fields };
+    persistSession(accepted);
+    return accepted;
+  },
+
+  // Sends a queued offline acceptance once the server is reachable.
+  async flushPendingConsent(userId: string): Promise<User | null> {
+    const pending = readPendingConsent(userId);
+    if (!pending || !isOnline()) return null;
+    try {
+      const record = await withTimeout(pb.collection('users').update(userId, pending), REQUEST_TIMEOUT_MS);
+      clearPendingConsent();
+      const user = mapUser(record);
+      persistSession(user);
+      return user;
+    } catch {
+      return null;
+    }
   },
 
   async changePassword(userId: string, email: string, currentPassword: string, newPassword: string): Promise<void> {

@@ -12,6 +12,14 @@ export interface User {
   isActive: boolean;
   currency: Currency;
   avatar?: string;
+  acceptedTermsVersion?: string;
+  acceptedTermsAt?: string;
+  ageConfirmed?: boolean;
+}
+
+export interface SignupConsent {
+  acceptedTerms: boolean;
+  ageConfirmed: boolean;
 }
 
 export interface Category {

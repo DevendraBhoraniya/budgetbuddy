@@ -67,6 +67,17 @@ No cookies are set by the app (PocketBase token auth is stored by the JS SDK in 
 | README | "Every user's financial data stays completely private" | Not absolute: operator/superuser, hosts, backups | Rewrite |
 | index.html meta / README | "self-hosted personal finance" | Refers to self-hostable app | Qualify to "self-hostable" / "with a server you control or the operator's" |
 
+## Step 2 form-gap review (consent and notice coverage)
+
+| Form / surface | Finding | Action |
+|----------------|---------|--------|
+| Signup (Login page) | Collected name, email, password only; no consent or age check | Fixed in Step 2: unticked "I agree to the Terms of Service and Privacy Policy" + "I am 18 or older" checkboxes, stored via `acceptedTermsVersion`/`acceptedTermsAt`/`ageConfirmed` |
+| Sign-in | No consent collected (correct: acceptance happens at signup or via the first-login gate) | None needed |
+| First login (existing accounts) | No acceptance recorded anywhere | Fixed in Step 2: blocking gate until both unticked checkboxes are confirmed; offline acceptance is queued and flushed on reconnect |
+| Admin page (in-app) | No create-user form exists — only user list and password reset. Users can only be created through the PocketBase superuser UI (operator tool) | No in-app gap. Admin-created accounts hit the first-login consent gate by design |
+| Backup import | Destructive replace; uses `window.confirm` with ambiguous OK/Cancel | No consent gap (import never touches profile or consent fields). `window.confirm` replaced with a proper dialog in Step 5 |
+| Backup export / Export page | Read-only downloads of the user's own data | No consent needed; linked from Privacy Policy as the access/portability route (Step 3) |
+
 ## Other audit notes
 
 - `src/components/overlays/error-boundary.tsx` logs the raw error/errorInfo with `console.error`; may include user data in console only (no remote reporting). Step 3 removes/quiets it.

@@ -10,6 +10,9 @@ export type UserRecord = {
   currency?: string;
   isActive?: boolean;
   avatar?: string;
+  acceptedTermsVersion?: string;
+  acceptedTermsAt?: string;
+  ageConfirmed?: boolean;
 };
 
 export const avatarUrl = (user: Pick<User, 'id' | 'avatar'>): string | null =>
@@ -24,4 +27,7 @@ export const mapUser = (record: UserRecord): User => ({
   isActive: record.isActive !== false,
   currency: (record.currency || 'INR') as Currency,
   avatar: record.avatar,
+  acceptedTermsVersion: record.acceptedTermsVersion || '',
+  acceptedTermsAt: record.acceptedTermsAt || undefined,
+  ageConfirmed: record.ageConfirmed === true,
 });

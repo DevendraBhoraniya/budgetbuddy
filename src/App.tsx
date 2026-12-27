@@ -13,6 +13,9 @@ import { ErrorBoundary } from '@/components/overlays/error-boundary';
 import { registerSyncHandlers } from '@/services/sync.service';
 import { recurringService } from '@/services/recurring.service';
 import { applyTheme, getThemePreference } from '@/lib/theme';
+import { hasCurrentConsent } from '@/utils/consent';
+import { ConsentGate } from '@/components/layout/consent-gate';
+import { StorageNotice } from '@/components/layout/storage-notice';
 
 const lazyPage = <T extends Record<string, React.ComponentType>>(loader: () => Promise<T>, name: keyof T) =>
   lazy(() => loader().then((module) => ({ default: module[name] })));
@@ -90,7 +93,7 @@ const applyPageMeta = (key: string) => {
 
 const Routes = () => {
   const { path } = useNavigation();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   const LegalPage = LEGAL_PAGES[path];
 
@@ -142,6 +145,10 @@ const Routes = () => {
     );
   }
 
+  if (isAuthenticated && !hasCurrentConsent(user)) {
+    return <ConsentGate />;
+  }
+
   const page = (
     <Suspense
       fallback={
@@ -164,9 +171,10 @@ const Routes = () => {
       {isAuthenticated ? (
         <AppShell>{page}</AppShell>
       ) : (
-        <main className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
-          {page}
-        </main>
+        <div className="flex min-h-[100dvh] flex-col bg-background">
+          <StorageNotice />
+          <main className="flex flex-1 items-center justify-center px-4">{page}</main>
+        </div>
       )}
     </div>
   );
