@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { ClientResponseError } from 'pocketbase';
 import { authService, UnsyncedChangesError } from '@/services/auth.service';
+import type { User } from '@/types';
 
 const mocks = vi.hoisted(() => ({
   processOutbox: vi.fn(),
@@ -11,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   removeItem: vi.fn(),
   authRefresh: vi.fn(),
   pbSend: vi.fn(),
+  isOnline: vi.fn(),
+  setItem: vi.fn(),
+  getItem: vi.fn(() => null),
   authStore: { clear: vi.fn(), save: vi.fn(), isValid: false, record: null as Record<string, unknown> | null, token: '' },
 }));
 
@@ -35,6 +39,7 @@ vi.mock('@/services/sync.service', () => ({
 
 vi.mock('@/lib/db', () => ({
   clearOfflineData: mocks.clearOfflineData,
+  isOnline: mocks.isOnline,
 }));
 
 vi.mock('@/utils/cache', () => ({
@@ -47,7 +52,7 @@ vi.mock('@/utils/user', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubGlobal('localStorage', { removeItem: mocks.removeItem, getItem: vi.fn(), setItem: vi.fn() });
+  vi.stubGlobal('localStorage', { removeItem: mocks.removeItem, getItem: mocks.getItem, setItem: mocks.setItem });
   mocks.processOutbox.mockResolvedValue({ processed: 0, failed: 0, dropped: 0 });
   mocks.getPendingCount.mockResolvedValue(0);
   mocks.clearOfflineData.mockResolvedValue(undefined);
@@ -149,6 +154,20 @@ describe('authService.deleteAccount', () => {
     expect(mocks.authStore.clear).not.toHaveBeenCalled();
     expect(mocks.queryClear).not.toHaveBeenCalled();
     expect(mocks.clearApiCache).not.toHaveBeenCalled();
+  });
+});
+
+describe('authService.acceptTerms', () => {
+  it('queues the acceptance locally and returns a consented user when offline', async () => {
+    mocks.isOnline.mockReturnValue(false);
+    const user: User = { id: 'u1', email: 'u@test.local', fullName: 'U', role: 'user', isActive: true, currency: 'INR' };
+
+    const result = await authService.acceptTerms(user);
+
+    expect(result.ageConfirmed).toBe(true);
+    expect(result.acceptedTermsVersion).toBe('1.0');
+    // Queued for the server (localStorage) rather than sent now, so the user is not blocked.
+    expect(mocks.setItem).toHaveBeenCalled();
   });
 });
 

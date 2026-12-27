@@ -34,11 +34,19 @@ export const test = base.extend<{}, { account: E2EAccount }>({
 export const completePostLogin = async (page: Page) => {
   const gate = page.getByRole('heading', { name: 'Before you continue' });
   const dashboard = page.locator('h1:has-text("Dashboard")');
-  // Race: whichever appears first wins; the loser's wait is abandoned, not awaited.
-  await Promise.race([
-    gate.waitFor({ timeout: 20000 }).catch(() => null),
-    dashboard.waitFor({ timeout: 20000 }).catch(() => null),
-  ]);
+  // Either the dashboard (consent already recorded) or the consent gate
+  // (existing account) appears. Poll instead of racing so a slow dev server
+  // under parallel load doesn't cut the wait short.
+  await expect
+    .poll(
+      async () => {
+        if (await gate.isVisible().catch(() => false)) return 'gate';
+        if (await dashboard.isVisible().catch(() => false)) return 'dashboard';
+        return 'pending';
+      },
+      { timeout: 45000, intervals: [250, 500, 1000] }
+    )
+    .not.toBe('pending');
   if (await gate.isVisible()) {
     await page.getByRole('checkbox', { name: /I agree to the Terms of Service/ }).check();
     await page.getByRole('checkbox', { name: 'I am 18 or older.' }).check();

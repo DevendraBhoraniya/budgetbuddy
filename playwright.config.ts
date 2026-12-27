@@ -19,6 +19,8 @@ export default defineConfig({
   // queue and cause intermittent login/render timeouts. Cap it for stability.
   workers: process.env.CI ? 1 : 3,
   reporter: 'html',
+  // Headroom for the Vite dev server + local PocketBase under parallel load.
+  timeout: 60_000,
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on',
