@@ -43,7 +43,7 @@ export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormPr
       }}
       className="space-y-5"
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="bill-name">Bill Name</Label>
           <Input id="bill-name" name="name" defaultValue={defaultValues?.name ?? ''} required />
@@ -53,7 +53,7 @@ export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormPr
           <Input id="bill-amount" name="amount" type="number" step="0.01" min="0" defaultValue={String(defaultValues?.amount ?? '')} required className="font-mono tabular-nums" />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="bill-due-date">Due Date</Label>
           <Input id="bill-due-date" name="dueDate" type="date" defaultValue={defaultValues?.dueDate ?? ''} required />
@@ -81,9 +81,9 @@ export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormPr
           checked={repeatMonthly}
           onCheckedChange={setRepeatMonthly}
         />
-        <Label htmlFor="repeatMonthly" className="text-sm text-muted-foreground cursor-pointer">Repeat monthly</Label>
+        <Label htmlFor="repeatMonthly" className="text-body-sm text-muted cursor-pointer">Repeat monthly</Label>
       </div>
-      {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
+      {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting}>
         {submitting ? 'Saving…' : 'Save Reminder'}
       </Button>

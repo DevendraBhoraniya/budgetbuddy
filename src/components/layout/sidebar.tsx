@@ -100,7 +100,7 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
     <>
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-overlay lg:hidden"
           onClick={handleClose}
           aria-hidden="true"
         />
@@ -118,7 +118,7 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
           <span className="truncate text-h3 text-foreground">BudgetBuddy</span>
           <button
             onClick={handleClose}
-            className="flex h-10 w-10 items-center justify-center lg:hidden rounded-md text-muted hover:bg-muted"
+            className="flex h-10 w-10 items-center justify-center lg:hidden rounded-md text-muted hover:bg-surface-hover"
             aria-label="Close sidebar"
             tabIndex={offScreen ? -1 : undefined}
           >
@@ -136,14 +136,14 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
                 onClick={handleNavClick(item.href)}
                 tabIndex={offScreen ? -1 : undefined}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background',
+                  'flex min-h-10 items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   item.href === path
-                    ? 'bg-primary-light text-primary'
-                    : 'hover:bg-muted hover:text-foreground'
+                    ? 'bg-primary-light text-on-primary-light'
+                    : 'hover:bg-surface-hover hover:text-foreground'
                 )}
               >
-                <item.icon className={cn('h-4 w-4 shrink-0', item.href === path && 'text-primary')} />
+                <item.icon className={cn('h-4 w-4 shrink-0', item.href === path && 'text-on-primary-light')} />
                 <span className="truncate">{item.name}</span>
               </a>
             </div>
@@ -160,14 +160,14 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
                   onClick={handleNavClick(item.href)}
                   tabIndex={offScreen ? -1 : undefined}
                   className={cn(
-                    'flex items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
-                    'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background',
+                    'flex min-h-10 items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                     item.href === path
-                      ? 'bg-primary/10 text-primary'
-                      : 'hover:bg-muted hover:text-foreground'
+                      ? 'bg-primary-light text-on-primary-light'
+                      : 'hover:bg-surface-hover hover:text-foreground'
                   )}
                 >
-                  <item.icon className={cn('h-4 w-4 flex-shrink-0', item.href === path && 'text-primary')} />
+                  <item.icon className={cn('h-4 w-4 flex-shrink-0', item.href === path && 'text-on-primary-light')} />
                   <span className="truncate">{item.name}</span>
                 </a>
               ))}

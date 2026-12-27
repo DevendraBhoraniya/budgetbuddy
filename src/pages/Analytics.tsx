@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOnline } from '@/hooks/useOnline';
 import { useTransactions } from '@/hooks/useTransactions';
+import { offlineEmptyMessage } from '@/utils/sync';
+import { StatusBanner } from '@/components/data-display/status-banner';
 import { ChartPanel } from '@/components/charts/chart-panel';
 import { MonthlyChart } from '@/components/charts/monthly-chart';
 import { ExpenseCalendar } from '@/components/charts/expense-calendar';
@@ -19,6 +22,7 @@ const MONTHS_IN_RANGE = 6;
 
 export const Analytics = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { currency: appCurrency, convert } = useCurrency();
   const currentMonth = currentMonthISO();
   const previousMonth = monthKeyOffset(currentMonth, -1);
@@ -107,7 +111,11 @@ export const Analytics = () => {
 
   const shareList = (items: typeof byCategoryData) => (
     <div className="space-y-4">
-      {items.length === 0 && <p className="text-body text-muted">No expenses this month</p>}
+      {items.length === 0 && (
+        <p className="text-body text-muted">
+          {online ? 'No expenses this month' : offlineEmptyMessage('expenses')}
+        </p>
+      )}
       {items.map((item) => (
         <div key={item.name}>
           <div className="flex items-baseline justify-between gap-2">
@@ -131,6 +139,10 @@ export const Analytics = () => {
         <h1 className="text-h1 text-foreground">Analytics</h1>
         <p className="text-body text-muted mt-1">{formatMonth(currentMonth)}</p>
       </div>
+
+      {!online && (
+        <StatusBanner variant="warning">Device is offline. Showing data saved on this device.</StatusBanner>
+      )}
 
       <div className="grid-stats">
         {stats.map((stat) => (

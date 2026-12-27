@@ -11,7 +11,7 @@ type CategoryFormProps = {
 
 export const CategoryForm = ({ onSubmit, defaultValues }: CategoryFormProps) => {
   const [type, setType] = useState<'income' | 'expense'>(defaultValues?.type || 'expense');
-  const [color, setColor] = useState(defaultValues?.color || '#6b7280');
+  const [color, setColor] = useState(defaultValues?.color || '#059467');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -36,7 +36,7 @@ export const CategoryForm = ({ onSubmit, defaultValues }: CategoryFormProps) => 
         <Label htmlFor="category-name">Category Name</Label>
         <Input id="category-name" name="name" defaultValue={defaultValues?.name ?? ''} required />
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="category-type">Type</Label>
           <Select value={type} onValueChange={(v: string) => setType(v as 'income' | 'expense')}>
@@ -56,11 +56,11 @@ export const CategoryForm = ({ onSubmit, defaultValues }: CategoryFormProps) => 
             type="color"
             value={color}
             onChange={(e) => setColor(e.target.value)}
-            className="w-full h-10 rounded-lg border-0 cursor-pointer bg-transparent"
+            className="input h-10 cursor-pointer p-1"
           />
         </div>
       </div>
-      {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
+      {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting}>
         {submitting ? 'Saving…' : 'Save Category'}
       </Button>

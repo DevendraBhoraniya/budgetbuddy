@@ -25,6 +25,7 @@ test('two identical offline creates both sync after reconnect', async ({ page, c
   await addTransaction(page, note);
   await addTransaction(page, note);
   await expect(page.locator('tr', { hasText: note })).toHaveCount(2);
+  await expect(page.locator('button[aria-label^="Sync status"]')).toHaveAttribute('aria-label', /2 transactions pending/);
 
   await context.setOffline(false);
   await expect(page.getByText('Synced')).toBeVisible({ timeout: 30000 });

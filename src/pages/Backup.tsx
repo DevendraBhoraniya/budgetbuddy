@@ -45,9 +45,10 @@ export const Backup = () => {
           <p className="text-body text-muted">
             Upload a previously exported JSON backup file. This will replace all current data.
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Input
               type="file"
+              className="min-w-0 flex-1"
               accept=".json,application/json"
               disabled={importing || exporting}
               onChange={async (e) => {
@@ -58,7 +59,7 @@ export const Backup = () => {
                 e.target.value = '';
               }}
             />
-            {importing && <span className="text-sm text-muted">Importing…</span>}
+            {importing && <span className="text-body-sm text-muted">Importing…</span>}
           </div>
         </CardContent>
       </Card>

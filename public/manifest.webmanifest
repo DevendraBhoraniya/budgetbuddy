@@ -4,8 +4,8 @@
   "description": "Personal finance tracker with offline support",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#0B1F3B",
+  "background_color": "#f8fcfa",
+  "theme_color": "#056b50",
   "icons": [
     {
       "src": "/icons/icon-192.svg",

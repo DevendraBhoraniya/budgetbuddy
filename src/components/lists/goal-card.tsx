@@ -121,7 +121,7 @@ export const GoalCard = ({
                   autoFocus
                 />
               </div>
-              {addError && <p className="text-sm text-error" role="alert">{addError}</p>}
+              {addError && <p className="text-body-sm text-error-foreground" role="alert">{addError}</p>}
               <DialogFooter>
                 <Button type="submit" className="w-full" disabled={adding}>
                   {adding ? 'Adding…' : 'Add Amount'}

@@ -18,9 +18,11 @@ import {
 import { Table, TableHeader, TableBody, TableRow, TableHead } from '@/components/ui/table';
 import { todayISO } from '@/utils/dateHelpers';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { useOnline } from '@/hooks/useOnline';
 
 export const Bills = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { currency: preferredCurrency } = useCurrency();
   const { reminders, add, update, remove, togglePaid, loading } = useBillReminders(user?.id ?? '');
 
@@ -51,6 +53,7 @@ export const Bills = () => {
         <EmptyState
           title="No bill reminders yet"
           description="Set up bill reminders to track upcoming payments"
+          offline={!online}
           action={{ label: 'Add Bill', onClick: () => { setEditing(null); setOpen(true); } }}
         />
       ) : (

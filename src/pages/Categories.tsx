@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCategories } from '@/hooks/useCategories';
+import { useOnline } from '@/hooks/useOnline';
+import { offlineEmptyMessage } from '@/utils/sync';
 import { CategoryForm } from '@/components/forms/category-form';
 import { CategoryRow } from '@/components/lists/category-row';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,6 +20,7 @@ import {
 
 export const Categories = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { categories, add, update, remove, loading } = useCategories(user?.id ?? '');
 
   const [open, setOpen] = useState(false);
@@ -58,7 +61,7 @@ export const Categories = () => {
                 {!loading && categories.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={3} className="py-8 text-center text-muted">
-                      No categories yet
+                      {online ? 'No categories yet' : offlineEmptyMessage('categories')}
                     </TableCell>
                   </TableRow>
                 )}

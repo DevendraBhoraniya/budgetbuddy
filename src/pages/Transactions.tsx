@@ -22,11 +22,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useOnline } from '@/hooks/useOnline';
 
 const TRANSACTIONS_PER_PAGE = 20;
 
 export const Transactions = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -135,6 +137,7 @@ export const Transactions = () => {
         <EmptyState
           title={hasFilters ? 'No matching transactions' : 'No transactions yet'}
           description={hasFilters ? 'Try a different search or type filter.' : 'Start by adding your first income or expense.'}
+          offline={!online && !hasFilters}
           action={{
             label: 'Add Transaction',
             onClick: () => { setEditing(null); setOpen(true); },

@@ -108,46 +108,52 @@ const mapOutboxToPocketBase = async (item: OutboxItem): Promise<SyncResult> => {
   }
 };
 
+const dispatchWindowEvent = (name: string, detail?: unknown) => {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(detail === undefined ? new Event(name) : new CustomEvent(name, { detail }));
+};
+
 const processOutboxInternal = async (): Promise<SyncSummary> => {
   if (!isOnline()) return { processed: 0, failed: 0, dropped: 0 };
   const items = await outboxGetAll();
   if (items.length === 0) return { processed: 0, failed: 0, dropped: 0 };
 
-  let processed = 0;
-  let failed = 0;
-  let dropped = 0;
-  let lastDropError = '';
-  const syncedCollections = new Set<string>();
+  dispatchWindowEvent('budgetbuddy:sync-start');
+  try {
+    let processed = 0;
+    let failed = 0;
+    let dropped = 0;
+    let lastDropError = '';
+    const syncedCollections = new Set<string>();
 
-  for (const item of items) {
-    const result = await mapOutboxToPocketBase(item);
-    if (result.success) {
-      await outboxRemove(item.id);
-      processed++;
-      syncedCollections.add(item.collection);
-      continue;
+    for (const item of items) {
+      const result = await mapOutboxToPocketBase(item);
+      if (result.success) {
+        await outboxRemove(item.id);
+        processed++;
+        syncedCollections.add(item.collection);
+        continue;
+      }
+
+      failed++;
+      const attempts = (item.attempts ?? 0) + 1;
+      if (result.permanent || attempts >= MAX_ATTEMPTS) {
+        await outboxRemove(item.id);
+        dropped++;
+        lastDropError = result.error ?? '';
+      } else {
+        await outboxUpdate({ ...item, attempts, lastError: result.error });
+      }
     }
 
-    failed++;
-    const attempts = (item.attempts ?? 0) + 1;
-    if (result.permanent || attempts >= MAX_ATTEMPTS) {
-      await outboxRemove(item.id);
-      dropped++;
-      lastDropError = result.error ?? '';
-    } else {
-      await outboxUpdate({ ...item, attempts, lastError: result.error });
+    for (const collection of syncedCollections) {
+      void queryClient.invalidateQueries({ queryKey: [collection] });
     }
+    dispatchWindowEvent('budgetbuddy:outbox-change', dropped > 0 ? { dropped, error: lastDropError } : undefined);
+    return { processed, failed, dropped };
+  } finally {
+    dispatchWindowEvent('budgetbuddy:sync-end');
   }
-
-  for (const collection of syncedCollections) {
-    void queryClient.invalidateQueries({ queryKey: [collection] });
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('budgetbuddy:outbox-change', {
-      detail: dropped > 0 ? { dropped, error: lastDropError } : undefined,
-    }));
-  }
-  return { processed, failed, dropped };
 };
 
 let inFlight: Promise<SyncSummary> | null = null;
@@ -163,9 +169,12 @@ export const syncService = {
     }
   },
 
+  async getPendingItems(): Promise<OutboxItem[]> {
+    return outboxGetAll();
+  },
+
   async getPendingCount(): Promise<number> {
-    const items = await outboxGetAll();
-    return items.length;
+    return (await outboxGetAll()).length;
   },
 
   async addToOutbox(type: 'create' | 'update' | 'delete', collection: string, data: Record<string, unknown>): Promise<string> {

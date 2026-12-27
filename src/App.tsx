@@ -33,9 +33,53 @@ const Backup = lazyPage(() => import('./pages/Backup'), 'Backup');
 const Analytics = lazyPage(() => import('./pages/Analytics'), 'Analytics');
 const NotFound = lazyPage(() => import('./pages/NotFound'), 'NotFound');
 
+const PAGE_META: Record<string, { title: string; description: string }> = {
+  home: { title: 'BudgetBuddy — Your money, kept in one ledger', description: 'Track income, budgets, savings goals and bills. Offline-first, self-hosted personal finance.' },
+  login: { title: 'Sign in · BudgetBuddy', description: 'Sign in or create your BudgetBuddy account.' },
+  dashboard: { title: 'Dashboard · BudgetBuddy', description: 'Your balance, budgets, recent transactions and goals at a glance.' },
+  transactions: { title: 'Transactions · BudgetBuddy', description: 'Search and filter your income and expenses.' },
+  budgets: { title: 'Monthly Budgets · BudgetBuddy', description: 'Set monthly spending limits and track progress.' },
+  categories: { title: 'Categories · BudgetBuddy', description: 'Organise income and expenses by category.' },
+  savingsGoals: { title: 'Savings Goals · BudgetBuddy', description: 'Track savings targets and deposits.' },
+  bills: { title: 'Bill Reminders · BudgetBuddy', description: 'Keep one-off and monthly bills on schedule.' },
+  recurring: { title: 'Recurring Transactions · BudgetBuddy', description: 'Manage recurring income and expenses.' },
+  analytics: { title: 'Analytics · BudgetBuddy', description: 'Monthly income, spending and savings trends.' },
+  export: { title: 'Export Data · BudgetBuddy', description: 'Export transactions as CSV, Excel or PDF.' },
+  backup: { title: 'Backup & Restore · BudgetBuddy', description: 'Export or import your complete financial data.' },
+  settings: { title: 'Settings · BudgetBuddy', description: 'Manage your account and preferences.' },
+  admin: { title: 'Admin Panel · BudgetBuddy', description: 'Manage BudgetBuddy users.' },
+  notFound: { title: 'Page not found · BudgetBuddy', description: 'The page you are looking for does not exist.' },
+};
+
+const resolveRouteKey = (path: string, isAuthenticated: boolean) => {
+  if (!isAuthenticated) return path === '/login' ? 'login' : 'home';
+  if (path === '/' || path === '/dashboard') return 'dashboard';
+  const key = path.replace(/^\//, '').replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+  return Object.prototype.hasOwnProperty.call(PAGE_META, key) ? key : 'notFound';
+};
+
+const applyPageMeta = (key: string) => {
+  const meta = PAGE_META[key] ?? PAGE_META.notFound;
+  document.title = meta.title;
+  const fields: [string, string][] = [
+    ['meta[name="description"]', meta.description],
+    ['meta[property="og:title"]', meta.title],
+    ['meta[property="og:description"]', meta.description],
+    ['meta[name="twitter:title"]', meta.title],
+    ['meta[name="twitter:description"]', meta.description],
+  ];
+  for (const [selector, content] of fields) {
+    document.querySelector(selector)?.setAttribute('content', content);
+  }
+};
+
 const Routes = () => {
   const { path } = useNavigation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  useEffect(() => {
+    if (!isLoading) applyPageMeta(resolveRouteKey(path, isAuthenticated));
+  }, [path, isAuthenticated, isLoading]);
 
   const renderPage = () => {
     if (!isAuthenticated) {
@@ -62,6 +106,17 @@ const Routes = () => {
     }
   };
 
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
+        <div className="w-full max-w-md space-y-4" role="status" aria-label="Loading">
+          <Skeleton className="mx-auto h-9 w-48" />
+          <CardSkeleton />
+        </div>
+      </div>
+    );
+  }
+
   const page = (
     <Suspense
       fallback={
@@ -80,11 +135,11 @@ const Routes = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-[100dvh] bg-background">
       {isAuthenticated ? (
         <AppShell>{page}</AppShell>
       ) : (
-        <main className="flex min-h-screen items-center justify-center bg-background px-4">
+        <main className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
           {page}
         </main>
       )}

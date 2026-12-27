@@ -46,7 +46,7 @@ export const BillReminderRow = ({
           <Button variant="ghost" size="sm" onClick={() => onTogglePaid(reminder.id)}>
             {reminder.isPaid ? 'Mark unpaid' : 'Mark paid'}
           </Button>
-          <Button variant="ghost" size="sm" className="text-error hover:text-error/80" onClick={() => onDelete(reminder.id)}>
+          <Button variant="ghost" size="sm" className="text-error-foreground hover:opacity-80" onClick={() => onDelete(reminder.id)}>
             Delete
           </Button>
         </div>

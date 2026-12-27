@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRecurring } from '@/hooks/useRecurring';
 import { useCategories } from '@/hooks/useCategories';
+import { useOnline } from '@/hooks/useOnline';
+import { offlineEmptyMessage } from '@/utils/sync';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +36,7 @@ const RECURRENCE_PATTERNS: { value: 'daily' | 'weekly' | 'monthly' | 'yearly'; l
 
 export const Recurring = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { currency: appCurrency, convert } = useCurrency();
   const { templates, instances, generate, add, remove, loading } = useRecurring(user?.id ?? '');
   const { categories } = useCategories(user?.id ?? '');
@@ -166,7 +169,7 @@ export const Recurring = () => {
                     <TableCell className="text-muted">{formatDate(t.date)}</TableCell>
                     <TableCell className="text-muted">{t.recurrenceEndDate ? formatDate(t.recurrenceEndDate) : '—'}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" className="text-error" onClick={() => void handleDelete(t.id)}>Delete</Button>
+                      <Button variant="ghost" size="sm" className="text-error-foreground hover:opacity-80" onClick={() => void handleDelete(t.id)}>Delete</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -180,7 +183,7 @@ export const Recurring = () => {
                 {!loading && templates.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} className="py-8 text-center text-muted">
-                      No recurring templates yet
+                      {online ? 'No recurring templates yet' : offlineEmptyMessage('recurring templates')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -219,7 +222,7 @@ export const Recurring = () => {
                 {!loading && instances.filter((t) => t.parentTransactionId).length === 0 && (
                   <TableRow>
                     <TableCell colSpan={4} className="py-8 text-center text-muted">
-                      No instances generated yet
+                      {online ? 'No instances generated yet' : offlineEmptyMessage('instances')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -235,7 +238,7 @@ export const Recurring = () => {
             <DialogTitle>Add Recurring Transaction</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="rec-type">Type</Label>
                 <Select
@@ -260,7 +263,7 @@ export const Recurring = () => {
                 <Input id="rec-amount" type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required className="font-mono tabular-nums" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="rec-currency">Currency</Label>
                 <Select value={currency} onValueChange={(value) => setCurrency(value as Currency)}>
@@ -288,7 +291,7 @@ export const Recurring = () => {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="rec-payment-method">Payment Method</Label>
                 <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}>
@@ -307,7 +310,7 @@ export const Recurring = () => {
                 <Input id="rec-start-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="rec-pattern">Recurrence</Label>
                 <Select value={recurrencePattern} onValueChange={(v: string) => setRecurrencePattern(v as 'daily' | 'weekly' | 'monthly' | 'yearly')}>
@@ -330,7 +333,7 @@ export const Recurring = () => {
               <Label htmlFor="rec-note">Note</Label>
               <Input id="rec-note" type="text" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
-            {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
+            {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
             <DialogFooter>
               <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Saving…' : 'Add Recurring'}</Button>
             </DialogFooter>

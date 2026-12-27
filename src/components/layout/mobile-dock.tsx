@@ -38,8 +38,8 @@ export const MobileDock = ({ onMore }: MobileDockProps) => {
             aria-current={active ? 'page' : undefined}
             className={cn(
               'flex flex-1 flex-col items-center justify-center gap-1 py-2.5 transition-fast',
-              'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-              active ? 'text-primary' : 'text-muted hover:text-foreground'
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              active ? 'text-link' : 'text-muted hover:text-foreground'
             )}
           >
             <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -50,7 +50,7 @@ export const MobileDock = ({ onMore }: MobileDockProps) => {
       <button
         onClick={onMore}
         aria-label="More navigation"
-        className="flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-muted transition-fast hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-muted transition-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <Menu className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span className="text-caption">More</span>

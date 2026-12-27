@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Plus } from '@/components/ui/icon';
 import { formatConverted } from '@/utils/formatters';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { useOnline } from '@/hooks/useOnline';
 import { spentForBudget } from '@/utils/budget';
 import { addMonths, currentMonthISO, formatMonth } from '@/utils/dateHelpers';
 import {
@@ -22,6 +23,7 @@ import {
 
 export const Budgets = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { currency: appCurrency, convert } = useCurrency();
   const { budgets, add, remove, loading } = useBudgets(user?.id ?? '');
   const months = budgets.map((b) => b.month).sort();
@@ -59,6 +61,7 @@ export const Budgets = () => {
         <EmptyState
           title="No budgets yet"
           description="Set monthly spending limits to track your budget"
+          offline={!online}
           action={{ label: 'Add Budget', onClick: () => setOpen(true) }}
         />
       ) : (

@@ -103,7 +103,7 @@ const Kicker = ({ text, centered = false }: { text: string; centered?: boolean }
 const SyncNode = ({ icon: Icon, label, status }: { icon: React.ComponentType<{ className?: string }>; label: string; status: string }) => (
   <div className="flex flex-col items-center gap-1.5 text-center">
     <span className="rounded-lg border border-border bg-background p-2.5">
-      <Icon className="h-4 w-4 text-[hsl(var(--light-600))]" />
+      <Icon className="h-4 w-4 text-light-600" />
     </span>
     <span className="font-mono text-caption text-foreground">{label}</span>
     <span className="font-mono text-caption text-muted">{status}</span>
@@ -225,7 +225,7 @@ export const Landing = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 px-4 py-2 bg-primary text-primary-foreground rounded-lg">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 px-4 py-2 bg-primary-deep text-primary-foreground rounded-lg">
         Skip to main content
       </a>
 
@@ -252,11 +252,9 @@ export const Landing = () => {
               <a href="/login" onClick={(e) => handleNavClick(e, '/login')} className="hidden text-body-sm font-medium text-muted transition-fast hover:text-foreground min-[400px]:inline">
                 Sign in
               </a>
-              <a href="/login" onClick={(e) => handleNavClick(e, '/login')}>
-                <Button size="sm" className="h-10 shrink-0">
-                  Get started
-                </Button>
-              </a>
+              <Button size="sm" className="h-10 shrink-0" onClick={() => navigate('/login')}>
+                Get started
+              </Button>
             </div>
           </div>
         </div>
@@ -266,9 +264,8 @@ export const Landing = () => {
         <section className="relative overflow-hidden py-20 sm:py-28 lg:py-36" aria-labelledby="hero-heading">
           {/* Ledger ruling confined to the right field behind the preview (§2.5), hidden on mobile. */}
           <div
-            className="ledger-ruling pointer-events-none absolute inset-y-0 right-0 hidden w-[55%] md:block"
+            className="ledger-ruling mask-fade-right pointer-events-none absolute inset-y-0 right-0 hidden w-[55%] md:block"
             aria-hidden="true"
-            style={{ maskImage: 'linear-gradient(to right, transparent, black 30%)', WebkitMaskImage: 'linear-gradient(to right, transparent, black 30%)' }}
           />
           <div className="container-page">
             <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
@@ -280,21 +277,19 @@ export const Landing = () => {
                   Log income and expenses, set a monthly budget, track savings goals and bills. Works offline, syncs when you are back, and your data stays on a server you own.
                 </p>
                 <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-                  <a href="/login" onClick={(e) => handleNavClick(e, '/login')}>
-                    <Button size="lg" className="w-full sm:w-auto">
-                      Get started
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </a>
-                  <a
-                    href="#features"
-                    onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}
+                  <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate('/login')}>
+                    Get started
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full sm:w-auto"
+                    onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
                   >
-                    <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                      See the features
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </a>
+                    See the features
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 </div>
                 <p className="mt-6 text-caption text-muted">
                   Open source · Self-hosted · No tracking
@@ -404,7 +399,7 @@ export const Landing = () => {
                       <CardContent className={wide ? 'flex h-full flex-col gap-6 p-6 sm:flex-row sm:items-center' : 'flex h-full flex-col p-6'}>
                         <div className={featured ? 'grid gap-6 lg:grid-cols-2 lg:items-center' : 'contents'}>
                           <div className={wide ? 'sm:w-1/3 sm:shrink-0' : undefined}>
-                            <feature.icon className="mb-4 h-5 w-5 text-[hsl(var(--light-600))]" aria-hidden="true" />
+                            <feature.icon className="mb-4 h-5 w-5 text-light-600" aria-hidden="true" />
                             <h3 className="mb-2 text-h3 text-foreground">{feature.title}</h3>
                             <p className="text-body text-muted">{feature.description}</p>
                           </div>
@@ -537,25 +532,23 @@ export const Landing = () => {
           </div>
         </section>
 
-        <section className="bg-primary py-16 text-primary-foreground sm:py-20" aria-labelledby="cta-heading">
+        <section className="bg-primary-deep py-16 text-primary-foreground sm:py-20" aria-labelledby="cta-heading">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 text-center">
             <h2 id="cta-heading" className="font-display text-display">
               Start your ledger in minutes
             </h2>
-            <p className="mt-4 text-body-lg text-primary-foreground/80">
+            <p className="mt-4 text-body-lg text-primary-foreground">
               Self-host the backend on Render's free tier, or run everything on your own machine.
             </p>
             <div className="mt-8 flex justify-center">
-              <a href="/login" onClick={(e) => handleNavClick(e, '/login')}>
-                <Button size="lg" variant="secondary" className="w-full min-w-44 sm:w-auto">
-                  Get started
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </a>
+              <Button size="lg" variant="secondary" className="w-full min-w-44 sm:w-auto" onClick={() => navigate('/login')}>
+                Get started
+                <ArrowRight className="h-4 w-4" />
+              </Button>
             </div>
             <div className="mt-10 flex items-center gap-4 sm:gap-6">
               <span className="h-px flex-1 bg-primary-foreground/20" aria-hidden="true" />
-              <p className="font-mono text-caption text-primary-foreground/80">
+              <p className="font-mono text-caption text-primary-foreground">
                 Open source · Self-hosted · No tracking
               </p>
               <span className="h-px flex-1 bg-primary-foreground/20" aria-hidden="true" />

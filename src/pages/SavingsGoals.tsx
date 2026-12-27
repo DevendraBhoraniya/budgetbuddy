@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus } from '@/components/ui/icon';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { useOnline } from '@/hooks/useOnline';
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import {
 
 export const SavingsGoals = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { currency: preferredCurrency } = useCurrency();
   const { goals, add, addAmount, loading } = useSavingsGoals(user?.id ?? '');
 
@@ -66,6 +68,7 @@ export const SavingsGoals = () => {
         <EmptyState
           title="No savings goals yet"
           description="Set savings targets and track your progress"
+          offline={!online}
           action={{ label: 'Add Goal', onClick: () => { setFormData({ name: '', targetAmount: '', targetDate: '' }); setOpen(true); } }}
         />
       ) : (
@@ -101,7 +104,7 @@ export const SavingsGoals = () => {
                 required
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="goal-target-amount">Target Amount</Label>
                 <Input
@@ -126,7 +129,7 @@ export const SavingsGoals = () => {
                 />
               </div>
             </div>
-            {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
+            {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
             <DialogFooter>
               <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Saving…' : 'Save Goal'}</Button>
             </DialogFooter>

@@ -19,7 +19,7 @@ export const CategoryRow = ({ category, onEdit, onDelete }: CategoryRowProps) =>
     <TableCell className="text-right">
       <div className="flex items-center justify-end gap-1">
         <Button variant="ghost" size="sm" onClick={() => onEdit(category)}>Edit</Button>
-        <Button variant="ghost" size="sm" className="text-error hover:text-error/80" onClick={() => onDelete(category.id)}>
+        <Button variant="ghost" size="sm" className="text-error-foreground hover:opacity-80" onClick={() => onDelete(category.id)}>
           Delete
         </Button>
       </div>

@@ -13,7 +13,7 @@ const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
         className={cn(
           'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-caption font-medium',
           {
-            'bg-primary-light text-primary': variant === 'default',
+            'bg-primary-light text-on-primary-light': variant === 'default',
             'bg-secondary-light text-secondary': variant === 'secondary',
             'bg-error-light text-error-foreground': variant === 'destructive',
             'border border-border bg-transparent text-foreground': variant === 'outline',

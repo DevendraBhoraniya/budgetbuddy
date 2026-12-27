@@ -121,7 +121,7 @@ export const Settings = () => {
             {avatarUrl(user) ? (
               <img src={avatarUrl(user) ?? undefined} alt="" className="h-12 w-12 rounded-full object-cover" width="48" height="48" loading="lazy" />
             ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-h3 text-primary">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-h3 text-on-primary-light">
                 {user.fullName.charAt(0).toUpperCase() || '?'}
               </div>
             )}

@@ -29,7 +29,7 @@ test.describe('BudgetBuddy Pages', () => {
     await page.locator('input[type="password"]').fill(account.password);
     await page.getByRole('button', { name: 'Sign in' }).dblclick();
     for (let i = 0; i < 10; i += 1) {
-      await expect(page.locator('p.text-error')).toHaveCount(0);
+      await expect(page.locator('p[role="alert"]')).toHaveCount(0);
       await page.waitForTimeout(50);
     }
     await expect(page.locator('h1:has-text("Dashboard")')).toBeVisible();

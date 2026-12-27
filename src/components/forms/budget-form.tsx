@@ -39,7 +39,7 @@ export const BudgetForm = ({ onSubmit, defaultValues }: BudgetFormProps) => {
       }}
       className="space-y-5"
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="budget-month">Month</Label>
           <Input id="budget-month" name="month" type="month" defaultValue={defaultValues?.month ?? ''} required />
@@ -64,7 +64,7 @@ export const BudgetForm = ({ onSubmit, defaultValues }: BudgetFormProps) => {
           </SelectContent>
         </Select>
       </div>
-      {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
+      {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting}>
         {submitting ? 'Saving…' : 'Save Budget'}
       </Button>

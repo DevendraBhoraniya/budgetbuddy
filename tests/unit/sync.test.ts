@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { ClientResponseError } from 'pocketbase';
-import { isPermanentSyncError } from '@/utils/sync';
+import { isPermanentSyncError, pendingGroups, describePending, offlineEmptyMessage } from '@/utils/sync';
 import { syncService } from '@/services/sync.service';
 import { outboxAdd, outboxGetAll, outboxRemove, outboxUpdate, idMapSet } from '@/lib/db';
 
@@ -94,6 +94,42 @@ describe('isPermanentSyncError', () => {
     expect(isPermanentSyncError(httpError(429))).toBe(false);
     expect(isPermanentSyncError(httpError(500))).toBe(false);
     expect(isPermanentSyncError(new Error('offline'))).toBe(false);
+  });
+});
+
+describe('pending sync descriptions', () => {
+  const item = (collection: string) => ({
+    id: `${collection}-1`,
+    type: 'create' as const,
+    collection,
+    data: {},
+    createdAt: '2026-12-24T00:00:00.000Z',
+  });
+
+  it('groups pending changes by collection with singular and plural labels', () => {
+    const groups = pendingGroups([
+      item('transactions'),
+      item('transactions'),
+      item('budgets'),
+      item('savings_goals'),
+    ]);
+
+    expect(groups).toEqual([
+      { collection: 'transactions', label: 'transactions', count: 2 },
+      { collection: 'budgets', label: 'budget', count: 1 },
+      { collection: 'savings_goals', label: 'savings goal', count: 1 },
+    ]);
+    expect(describePending([item('transactions'), item('bill_reminders')]))
+      .toBe('1 transaction, 1 bill reminder');
+    expect(describePending([])).toBe('');
+  });
+
+  it('falls back to a readable label for unknown collections', () => {
+    expect(describePending([item('custom_items'), item('custom_items')])).toBe('2 custom items');
+  });
+
+  it('phrases the offline empty message with the data name', () => {
+    expect(offlineEmptyMessage('transactions')).toBe('Device is offline — no saved transactions on this device');
   });
 });
 

@@ -31,18 +31,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center px-4">
+        <div className="flex min-h-[100dvh] flex-col items-center justify-center px-4">
           <div className="max-w-md space-y-6 text-center">
             <h1 className="text-h1 text-foreground">Something went wrong</h1>
             <p className="text-body text-muted">
-              {this.state.error?.message || 'An unexpected error occurred.'}
+              An unexpected error stopped this page from loading. Your data is safe — reload to try again.
             </p>
             <button
               onClick={() => {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="button w-full"
+              className="btn btn-primary w-full"
             >
               Reload page
             </button>

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOnline } from '@/hooks/useOnline';
+import { offlineEmptyMessage } from '@/utils/sync';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useSavingsGoals } from '@/hooks/useSavingsGoals';
@@ -37,6 +39,7 @@ const dayKey = (value: string) => value.slice(0, 10);
 
 export const Dashboard = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { navigate } = useNavigation();
   const { currency: appCurrency, convert } = useCurrency();
   const { transactions, add: addTransaction, loading: transactionsLoading, error: transactionsError } = useTransactions(user?.id ?? '');
@@ -174,7 +177,9 @@ export const Dashboard = () => {
         </div>
       </div>
 
-      {firstError && (
+      {!online ? (
+        <StatusBanner variant="warning">Device is offline. Showing data saved on this device.</StatusBanner>
+      ) : firstError && (
         <StatusBanner variant="error">Some dashboard data could not be loaded. Please refresh the page.</StatusBanner>
       )}
       {isLoading && (
@@ -236,7 +241,9 @@ export const Dashboard = () => {
                 {[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
               </div>
             ) : transactions.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted">No transactions yet</p>
+              <p className="py-8 text-center text-body text-muted">
+                {online ? 'No transactions yet' : offlineEmptyMessage('transactions')}
+              </p>
             ) : (
               <ul className="divide-y divide-border">
                 {transactions.slice(0, 4).map((t, index) => {
@@ -287,7 +294,9 @@ export const Dashboard = () => {
               </div>
             ) : budgetRows.length === 0 ? (
               <div className="py-6 text-center">
-                <p className="text-body text-muted mb-4">No budgets for this month.</p>
+                <p className="text-body text-muted mb-4">
+                  {online ? 'No budgets for this month.' : offlineEmptyMessage('budgets')}
+                </p>
                 <Button variant="outline" onClick={() => navigate('/budgets')}>Add Budget</Button>
               </div>
             ) : (
@@ -340,7 +349,9 @@ export const Dashboard = () => {
                   <Skeleton className="h-16 w-full" />
                 </div>
               ) : goals.length === 0 ? (
-                <p className="text-body text-muted text-center py-4">No savings goals yet</p>
+                <p className="text-body text-muted text-center py-4">
+                  {online ? 'No savings goals yet' : offlineEmptyMessage('savings goals')}
+                </p>
               ) : (
                 <div className="divide-y divide-border">
                   {goals.slice(0, 3).map((g) => (
@@ -375,7 +386,9 @@ export const Dashboard = () => {
                   <Skeleton className="h-12 w-full" />
                 </div>
               ) : upcomingBills.length === 0 ? (
-                <p className="text-body text-muted text-center py-4">No upcoming unpaid bills</p>
+                <p className="text-body text-muted text-center py-4">
+                  {online ? 'No upcoming unpaid bills' : offlineEmptyMessage('bills')}
+                </p>
               ) : (
                 <ul className="divide-y divide-border">
                   {upcomingBills.map((b) => (
@@ -422,7 +435,7 @@ export const Dashboard = () => {
                 required
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Target Amount</Label>
                 <Input
@@ -445,7 +458,7 @@ export const Dashboard = () => {
                 />
               </div>
             </div>
-            {goalError && <p className="text-sm text-error" role="alert">{goalError}</p>}
+            {goalError && <p className="text-body-sm text-error-foreground" role="alert">{goalError}</p>}
             <DialogFooter>
               <Button type="submit" className="w-full" disabled={goalSubmitting}>
                 {goalSubmitting ? 'Saving…' : 'Save Goal'}

@@ -61,7 +61,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="txn-type">Type</Label>
           <Controller
@@ -85,7 +85,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             )}
           />
           {form.formState.errors.type && (
-            <span id="txn-type-error" className="text-caption text-error">{form.formState.errors.type.message}</span>
+            <span id="txn-type-error" className="text-caption text-error-foreground">{form.formState.errors.type.message}</span>
           )}
         </div>
         <div className="space-y-1.5">
@@ -102,11 +102,11 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             aria-describedby={form.formState.errors.amount ? 'txn-amount-error' : undefined}
           />
           {form.formState.errors.amount && (
-            <span id="txn-amount-error" className="text-caption text-error">{form.formState.errors.amount.message}</span>
+            <span id="txn-amount-error" className="text-caption text-error-foreground">{form.formState.errors.amount.message}</span>
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="txn-currency">Currency</Label>
           <Controller
@@ -152,11 +152,11 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             )}
           />
           {form.formState.errors.categoryId && (
-            <span id="txn-category-error" className="text-caption text-error">{form.formState.errors.categoryId.message}</span>
+            <span id="txn-category-error" className="text-caption text-error-foreground">{form.formState.errors.categoryId.message}</span>
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="txn-payment-method">Payment Method</Label>
           <Controller
@@ -187,7 +187,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             aria-describedby={form.formState.errors.date ? 'txn-date-error' : undefined}
           />
           {form.formState.errors.date && (
-            <span id="txn-date-error" className="text-caption text-error">{form.formState.errors.date.message}</span>
+            <span id="txn-date-error" className="text-caption text-error-foreground">{form.formState.errors.date.message}</span>
           )}
         </div>
       </div>
@@ -200,7 +200,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
           className="w-full"
         />
       </div>
-      {submitError && <p className="text-sm text-error" role="alert">{submitError}</p>}
+      {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
       <Button type="submit" className="w-full" size="default" disabled={submitting || form.formState.isSubmitting}>
         {submitting || form.formState.isSubmitting ? 'Saving…' : 'Save Transaction'}
       </Button>

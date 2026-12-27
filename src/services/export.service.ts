@@ -155,7 +155,7 @@ export const exportService = {
             text: 'BudgetBuddy - Transaction Export',
             fontSize: 18,
             bold: true,
-            color: '#104528',
+            color: '#064c39',
             margin: [0, 0, 0, 4],
           },
         ],
@@ -165,14 +165,14 @@ export const exportService = {
         {
           text: dateLabel,
           fontSize: 10,
-          color: '#666666',
+          color: '#3d6653',
           margin: [0, 0, 0, 8],
         },
         // Generated + transaction count line
         {
           text: `Generated: ${new Date().toLocaleDateString()}   |   Transactions: ${transactions.length}`,
           fontSize: 9,
-          color: '#666666',
+          color: '#3d6653',
           margin: [0, 0, 0, 16],
         },
         // Summary cards
@@ -180,26 +180,26 @@ export const exportService = {
           columns: [
             {
               columns: [
-                { text: 'Income', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
-                { text: incomeText, fontSize: 14, bold: true, color: '#22c55e' },
+                { text: 'Income', fontSize: 9, color: '#3d6653', margin: [0, 0, 2, 4] },
+                { text: incomeText, fontSize: 14, bold: true, color: '#10602d' },
               ],
               width: '33%',
             },
             {
               columns: [
-                { text: 'Expense', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
-                { text: expenseText, fontSize: 14, bold: true, color: '#dc2626' },
+                { text: 'Expense', fontSize: 9, color: '#3d6653', margin: [0, 0, 2, 4] },
+                { text: expenseText, fontSize: 14, bold: true, color: '#ce2222' },
               ],
               width: '33%',
             },
             {
               columns: [
-                { text: 'Net Balance', fontSize: 9, color: '#666666', margin: [0, 0, 2, 4] },
+                { text: 'Net Balance', fontSize: 9, color: '#3d6653', margin: [0, 0, 2, 4] },
                 {
                   text: balanceText,
                   fontSize: 14,
                   bold: true,
-                  color: balance === null ? '#666666' : balance >= 0 ? '#104528' : '#dc2626',
+                  color: balance === null ? '#3d6653' : balance >= 0 ? '#064c39' : '#ce2222',
                 },
               ],
               width: '34%',
@@ -212,7 +212,7 @@ export const exportService = {
           ? {
               text: 'No transactions for this period.',
               fontSize: 11,
-              color: '#999999',
+              color: '#3d6653',
               alignment: 'center',
               margin: [0, 10, 0, 0],
             }
@@ -225,8 +225,8 @@ export const exportService = {
               layout: {
                 hLineWidth: () => 0.5,
                 vLineWidth: () => 0.5,
-                hLineColor: () => '#e5e7eb',
-                vLineColor: () => '#e5e7eb',
+                hLineColor: () => '#cae2d7',
+                vLineColor: () => '#cae2d7',
                 paddingTop: () => 4,
                 paddingBottom: () => 4,
               },
@@ -237,14 +237,14 @@ export const exportService = {
         {
           text: 'BudgetBuddy',
           fontSize: 8,
-          color: '#999999',
+          color: '#3d6653',
           alignment: 'left',
           margin: [40, 0, 0, 0],
         },
         {
           text: `Page ${currentPage} of ${pageCount}`,
           fontSize: 8,
-          color: '#999999',
+          color: '#3d6653',
           alignment: 'right',
           margin: [0, 0, 40, 0],
         },

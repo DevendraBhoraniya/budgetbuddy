@@ -1,9 +1,11 @@
 import { todayISO } from '@/utils/dateHelpers';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOnline } from '@/hooks/useOnline';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useExport } from '@/hooks/useExport';
+import { offlineEmptyMessage } from '@/utils/sync';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +17,7 @@ import { sumConverted } from '@/lib/currency';
 
 export const Export = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const { currency: appCurrency, convert } = useCurrency();
   const { exportToCSV, exportToExcel, exportToPDF } = useExport();
   const [exporting, setExporting] = useState(false);
@@ -116,14 +119,14 @@ export const Export = () => {
               <FileSpreadsheet className="h-4 w-4" />
               {exporting ? 'Exporting…' : 'Export Excel'}
             </Button>
-            <Button onClick={() => void handleExport('pdf')} disabled={exporting} className="min-w-36 bg-teal-600 hover:bg-teal-700 text-white">
+            <Button onClick={() => void handleExport('pdf')} disabled={exporting} className="min-w-36" variant="secondary">
               <FileText className="h-4 w-4" />
               {exporting ? 'Exporting…' : 'Export PDF'}
             </Button>
           </div>
           {totalItems === 0 && (
             <p className="text-body text-muted text-center">
-              No transactions found for the selected date range.
+              {online ? 'No transactions found for the selected date range.' : offlineEmptyMessage('transactions')}
             </p>
           )}
         </CardContent>

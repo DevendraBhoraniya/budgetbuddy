@@ -29,7 +29,7 @@ export const TopBar = () => {
               ) : (
                 <User className="h-4 w-4 flex-shrink-0" />
               )}
-              <span className="hidden sm:inline text-sm">{user?.fullName || 'Account'}</span>
+              <span className="hidden sm:inline text-body-sm">{user?.fullName || 'Account'}</span>
               <ChevronRight className="ml-1 h-3 w-3 flex-shrink-0" />
             </Button>
           </DropdownMenuTrigger>
@@ -37,12 +37,12 @@ export const TopBar = () => {
             <DropdownMenuLabel className="px-2 py-1.5">Account</DropdownMenuLabel>
             <DropdownMenuItem className="flex items-center gap-2 px-2 py-1.5" onClick={() => navigate('/settings')}>Settings</DropdownMenuItem>
             <DropdownMenuSeparator className="my-1" />
-            <DropdownMenuItem className="text-error flex items-center gap-2 px-2 py-1.5" onClick={() => logoutWithConfirm(logout)}>Sign out</DropdownMenuItem>
+            <DropdownMenuItem className="text-error-foreground flex items-center gap-2 px-2 py-1.5" onClick={() => logoutWithConfirm(logout)}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <button
           onClick={() => window.location.reload()}
-          className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-muted"
+          className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-surface-hover"
           aria-label="Refresh"
         >
           <RefreshCw className="h-4 w-4 flex-shrink-0" />

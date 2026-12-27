@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { useOnline } from '@/hooks/useOnline';
+import { offlineEmptyMessage } from '@/utils/sync';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,6 +16,7 @@ const USERS_PER_PAGE = 20;
 
 export const Admin = () => {
   const { user } = useAuth();
+  const online = useOnline();
   const [message, setMessage] = useState('');
   const [page, setPage] = useState(1);
 
@@ -103,11 +106,12 @@ export const Admin = () => {
           {usersQuery.isLoading ? (
             <TableSkeleton rows={6} />
           ) : usersQuery.error ? (
-            <p className="text-body text-error py-6 text-center" role="alert">
-              Failed to load users. Please refresh the page.
+            <p className="text-body text-error-foreground py-6 text-center" role="alert">
+              {online ? 'Failed to load users. Please refresh the page.' : offlineEmptyMessage('users')}
             </p>
           ) : (
-            <Table>
+            <div className="overflow-x-auto">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -145,12 +149,13 @@ export const Admin = () => {
                 {users.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={5} className="py-8 text-center text-muted">
-                      No users found.
+                      {online ? 'No users found.' : offlineEmptyMessage('users')}
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
+              </Table>
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4">

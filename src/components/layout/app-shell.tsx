@@ -14,7 +14,7 @@ export const AppShell = ({ children }: AppShellProps) => {
   const { path } = useNavigation();
 
   return (
-    <div className={cn('flex h-screen bg-background text-foreground')}>
+    <div className={cn('flex h-[100dvh] bg-background text-foreground')}>
       <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar />

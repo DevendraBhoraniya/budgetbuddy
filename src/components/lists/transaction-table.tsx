@@ -65,7 +65,7 @@ export const TransactionTable = ({
                       <Button variant="ghost" size="sm" onClick={() => onEdit(t)}>Edit</Button>
                     )}
                     {onDelete && (
-                      <Button variant="ghost" size="sm" className="text-error hover:text-error/80" onClick={() => onDelete(t.id)}>
+                      <Button variant="ghost" size="sm" className="text-error-foreground hover:opacity-80" onClick={() => onDelete(t.id)}>
                         Delete
                       </Button>
                     )}
