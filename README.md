@@ -106,8 +106,10 @@ budgetbuddy/
 ├── scripts/
 │   └── pb-diagnose.mjs       # PocketBase API smoke test
 ├── deploy/
+│   ├── README-deploy.md      # full no-credit-card deployment guide (start here)
 │   ├── render.yaml           # Render service blueprint
 │   ├── render.md             # Render deployment steps
+│   ├── start.sh              # PocketBase start command: restore + superuser + serve
 │   └── keep-alive.md         # keep-alive ping setup instructions
 ├── pocketbase/
 │   ├── pocketbase.exe        # PocketBase 0.40 binary
@@ -218,6 +220,17 @@ Every Playwright worker creates its own account through the sign-up flow, so par
 ## Build & deploy
 
 **In a hurry?** Follow the timed copy-paste checklist: **[`deploy/QUICKSTART-20MIN.md`](deploy/QUICKSTART-20MIN.md)**.
+
+### Deployment (no credit card required)
+
+Full guide: **[`deploy/README-deploy.md`](deploy/README-deploy.md)**. The setup:
+
+- **Backend:** PocketBase on the Render free tier, started via `deploy/start.sh`.
+- **Frontend:** the static PWA on Cloudflare Pages or Netlify free (`npm run build`, publish `dist`, set `VITE_POCKETBASE_URL`). `dist/_headers` (CSP) is generated at build time from that URL.
+- **Backups:** `.github/workflows/backup.yml` encrypts the database hourly (AES-256) and stores it as release assets in a **private** GitHub repo, keeping the newest 48. On start, `deploy/start.sh` restores the newest backup automatically when the Render disk is empty.
+- **Keep-alive:** UptimeRobot / cron-job.org pings `/api/health` (see `deploy/keep-alive.md`).
+
+> **Honest note:** this free setup is for small demo use. Render's free disk is ephemeral and backups run hourly, so **up to one hour of data can be lost** on a redeploy or crash, and scheduled workflows stop after 60 days of repo inactivity. Don't use it as the only home for real financial data — for that, attach a persistent disk and back up somewhere purpose-built.
 
 ### Build for production
 

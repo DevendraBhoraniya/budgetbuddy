@@ -12,10 +12,27 @@ services:
       curl -fL https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip -o pb.zip &&
       echo "0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f  pb.zip" | sha256sum -c - &&
       unzip -o pb.zip && chmod +x pocketbase
-    # Explicit paths keep the committed schema and hooks next to the data directory.
-    startCommand: ./pocketbase/pocketbase serve --http 0.0.0.0:$PORT --dir ./pocketbase/pb_data --migrationsDir ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks
+    # deploy/start.sh restores the newest encrypted GitHub backup when the
+    # ephemeral disk has no database, bootstraps a superuser on a fresh start,
+    # then serves with the committed schema and hooks (explicit paths keep them
+    # next to the data directory).
+    startCommand: bash deploy/start.sh
     # Checks PocketBase itself (not just a static page), so a dead backend fails the deploy.
     healthCheckPath: /api/health
+    # Optional: enable encrypted hourly backups (see .github/workflows/backup.yml
+    # and deploy/README-deploy.md). Leave sync:false and fill them in the
+    # Render dashboard — never commit real values.
+    envVars:
+      - key: BACKUP_REPO
+        sync: false
+      - key: BACKUP_READ_TOKEN
+        sync: false
+      - key: BACKUP_PASSPHRASE
+        sync: false
+      - key: PB_SUPERUSER_EMAIL
+        sync: false
+      - key: PB_SUPERUSER_PASSWORD
+        sync: false
 
   - type: web
     name: budgetbuddy

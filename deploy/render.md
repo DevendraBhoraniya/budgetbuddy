@@ -47,8 +47,15 @@
   ```
 - Start command:
   ```bash
-  ./pocketbase/pocketbase serve --http 0.0.0.0:$PORT --dir ./pocketbase/pb_data --migrationsDir ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks
+  bash deploy/start.sh
   ```
+  The script restores the newest encrypted GitHub backup when the ephemeral
+  disk has no database, bootstraps a superuser from env on a fresh start, and
+  then serves PocketBase with `--dir ./pocketbase/pb_data --migrationsDir
+  ./pocketbase/pb_migrations --hooksDir ./pocketbase/pb_hooks`. Set its
+  optional env vars (`BACKUP_REPO`, `BACKUP_READ_TOKEN`, `BACKUP_PASSPHRASE`,
+  `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD`) in the dashboard — see
+  `deploy/README-deploy.md`.
 
 **Frontend static site**
 - Build command: `npm install && npm run build`
@@ -93,6 +100,6 @@ See `deploy/keep-alive.md` for cron-job.org, UptimeRobot or GitHub Actions pings
 | Build fails: `pocketbase` not found | Confirm the build command downloads and unzips v0.40.6 into `pocketbase/`. |
 | Admin UI has no `role`/`currency`/`isActive` on users | Check the start command runs the committed migrations (`1797528240_init.js` adds these fields). |
 | Site says "spun down" | Normal on Render free; visit the URL to wake it or set up keep-alive. |
-| Data disappears after redeploy | Free disk is ephemeral. Restore from the app's JSON backup or attach a paid disk. |
+| Data disappears after redeploy | Free disk is ephemeral. `deploy/start.sh` auto-restores the newest GitHub backup when `BACKUP_REPO`/`BACKUP_READ_TOKEN`/`BACKUP_PASSPHRASE` are set; otherwise restore from the app's JSON backup or attach a paid disk. See `deploy/README-deploy.md`. |
 | Refreshing a page returns 404 | Add the `/*` → `/index.html` rewrite to the static site. |
 | Frontend can't connect to PocketBase | Check `VITE_POCKETBASE_URL` matches the PocketBase URL exactly (no trailing slash). |

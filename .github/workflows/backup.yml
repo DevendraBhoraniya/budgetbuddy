@@ -1,0 +1,122 @@
+name: PocketBase Backup
+
+# Hourly encrypted backup of the PocketBase database to a private GitHub repo.
+# Setup instructions: deploy/README-deploy.md.
+#
+# Notes:
+# - Scheduled workflows are disabled by GitHub after 60 days of repo inactivity;
+#   any push or a manual run re-enables them.
+# - Secrets reach the steps only through `env:` — never as command-line
+#   arguments, never echoed. The PocketBase auth token lives in a shell
+#   variable inside a single step and is handed to curl via stdin.
+
+on:
+  schedule:
+    - cron: '0 * * * *' # hourly
+  workflow_dispatch:
+
+concurrency:
+  group: pocketbase-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required secrets
+        env:
+          PB_URL: ${{ secrets.PB_URL }}
+          PB_BACKUP_EMAIL: ${{ secrets.PB_BACKUP_EMAIL }}
+          PB_BACKUP_PASSWORD: ${{ secrets.PB_BACKUP_PASSWORD }}
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+          BACKUP_WRITE_TOKEN: ${{ secrets.BACKUP_WRITE_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          missing=0
+          for v in PB_URL PB_BACKUP_EMAIL PB_BACKUP_PASSWORD BACKUP_REPO BACKUP_WRITE_TOKEN BACKUP_PASSPHRASE; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing required secret: $v"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Wake PocketBase (Render may be asleep)
+        env:
+          PB_URL: ${{ secrets.PB_URL }}
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 10 "$PB_URL/api/health" > /dev/null 2>&1; then
+              echo "PocketBase is awake."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::PocketBase did not respond within 2 minutes."
+          exit 1
+
+      - name: Create and download backup
+        env:
+          PB_URL: ${{ secrets.PB_URL }}
+          PB_BACKUP_EMAIL: ${{ secrets.PB_BACKUP_EMAIL }}
+          PB_BACKUP_PASSWORD: ${{ secrets.PB_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Superuser auth: JSON body via stdin, response kept in memory only.
+          auth_response=$(printf '{"identity":"%s","password":"%s"}' "$PB_BACKUP_EMAIL" "$PB_BACKUP_PASSWORD" \
+            | curl -fsS -X POST "$PB_URL/api/collections/_superusers/auth-with-password" \
+                -H 'Content-Type: application/json' --data @-)
+          token=$(printf '%s' "$auth_response" | jq -er .token)
+
+          # curl reads its config (URL + auth header) from stdin, so the token
+          # never appears in the process command line.
+          name=$(printf 'url = "%s/api/backups"\nrequest = "POST"\nheader = "Authorization: %s"\n' "$PB_URL" "$token" \
+            | curl -fsS --config - | jq -er .name)
+          echo "Created backup: $name"
+
+          printf 'url = "%s/api/backups/%s"\nheader = "Authorization: %s"\n' "$PB_URL" "$name" "$token" \
+            | curl -fsS --config - -o backup.zip
+          test -s backup.zip
+
+      - name: Encrypt backup
+        id: encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
+          # Flags must match OPENSSL_FLAGS in deploy/start.sh.
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt \
+            -in backup.zip -out "backup-$stamp.zip.enc" -pass env:BACKUP_PASSPHRASE
+          test -s "backup-$stamp.zip.enc"
+          # Never leave the plaintext archive on the runner.
+          rm -f backup.zip
+
+      - name: Upload to private backup repo
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_WRITE_TOKEN }}
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+          STAMP: ${{ steps.encrypt.outputs.stamp }}
+        run: |
+          set -euo pipefail
+          gh release create "backup-$STAMP" "backup-$STAMP.zip.enc" \
+            --repo "$BACKUP_REPO" \
+            --title "BudgetBuddy backup $STAMP" \
+            --notes "Automated hourly PocketBase backup (AES-256 encrypted)."
+
+      - name: Prune old backups (keep newest 48)
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_WRITE_TOKEN }}
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+        run: |
+          set -euo pipefail
+          # gh release list returns newest first; delete everything after the 48th.
+          gh release list --repo "$BACKUP_REPO" --limit 200 --json tagName \
+            --jq '.[48:].[].tagName' \
+            | while read -r tag; do
+                if [ -n "$tag" ]; then
+                  gh release delete "$tag" --repo "$BACKUP_REPO" --yes --cleanup-tag
+                fi
+              done
+          echo "Retention enforced: newest 48 releases kept."
