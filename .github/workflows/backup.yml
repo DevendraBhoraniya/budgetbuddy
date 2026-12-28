@@ -72,7 +72,8 @@ jobs:
                 -H 'Content-Type: application/json' --data @-)
           token=$(printf '%s' "$auth_response" | jq -er .token)
 
-          name="backup-$(date -u +%Y%m%dT%H%M%SZ).zip"
+          # PocketBase only accepts lowercase letters, digits, "_" and "-" in backup names.
+          name="backup-$(date -u +%Y%m%d%H%M%S).zip"
 
           # PocketBase v0.40.6 requires a name and returns 204 No Content.
           # Keep the token out of argv and pipe the JSON body on stdin.
@@ -86,8 +87,12 @@ jobs:
 
           echo "Created backup: $name"
 
+          # Backup downloads require a short-lived file token in the query string.
+          file_token=$(curl -fsS -X POST "$PB_URL/api/files/token" \
+            -H "Authorization: Bearer $token" | jq -er .token)
+
           # Backups can become downloadable slightly after creation.
-          printf 'url = "%s/api/backups/%s"\nheader = "Authorization: Bearer %s"\n' "$PB_URL" "$name" "$token" > "$download_config"
+          printf 'url = "%s/api/backups/%s?token=%s"\n' "$PB_URL" "$name" "$file_token" > "$download_config"
           for i in $(seq 1 24); do
             if curl -fsS --max-time 10 --config "$download_config" -o backup.zip; then
               if test -s backup.zip; then
