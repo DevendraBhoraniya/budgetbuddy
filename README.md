@@ -217,6 +217,8 @@ Every Playwright worker creates its own account through the sign-up flow, so par
 
 ## Build & deploy
 
+**In a hurry?** Follow the timed copy-paste checklist: **[`deploy/QUICKSTART-20MIN.md`](deploy/QUICKSTART-20MIN.md)**.
+
 ### Build for production
 
 ```bash
