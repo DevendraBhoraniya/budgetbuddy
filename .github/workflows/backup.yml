@@ -65,45 +65,60 @@ jobs:
           set -euo pipefail
           PB_URL=${PB_URL%/}
 
-          # Superuser auth: JSON body via stdin, response kept in memory only.
-          auth_response=$(jq -n --arg identity "$PB_BACKUP_EMAIL" --arg password "$PB_BACKUP_PASSWORD" \
+          # Keep credentials and tokens out of argv; response bodies stay in a private temp file.
+          umask 077
+          response_file=$(mktemp)
+          create_config=$(mktemp)
+          download_config=$(mktemp)
+          trap 'rm -f "$create_config" "$download_config" "$response_file" backup.zip' EXIT
+
+          # Superuser auth: JSON body via stdin, response kept in a private temp file.
+          auth_status=$(jq -n --arg identity "$PB_BACKUP_EMAIL" --arg password "$PB_BACKUP_PASSWORD" \
             '{identity:$identity,password:$password}' \
-            | curl -fsS -X POST "$PB_URL/api/collections/_superusers/auth-with-password" \
-                -H 'Content-Type: application/json' --data @-)
-          token=$(printf '%s' "$auth_response" | jq -er .token)
+            | curl -sS -o "$response_file" -w '%{http_code}' -X POST "$PB_URL/api/collections/_superusers/auth-with-password" \
+                -H 'Content-Type: application/json' --data @- || true)
+          if [ "$auth_status" != "200" ]; then
+            echo "::error::PocketBase superuser auth failed (HTTP $auth_status): $(head -c 400 "$response_file")"
+            exit 1
+          fi
+          token=$(jq -er .token "$response_file")
 
           # PocketBase only accepts lowercase letters, digits, "_" and "-" in backup names.
           name="backup-$(date -u +%Y%m%d%H%M%S).zip"
 
           # PocketBase v0.40.6 requires a name and returns 204 No Content.
-          # Keep the token out of argv and pipe the JSON body on stdin.
-          umask 077
-          create_config=$(mktemp)
-          download_config=$(mktemp)
-          trap 'rm -f "$create_config" "$download_config" backup.zip' EXIT
           printf 'url = "%s/api/backups"\nrequest = "POST"\nheader = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\n' "$PB_URL" "$token" > "$create_config"
-          jq -n --arg name "$name" '{name:$name}' \
-            | curl -fsS --config "$create_config" --data @- -o /dev/null
+          create_status=$(jq -n --arg name "$name" '{name:$name}' \
+            | curl -sS -o "$response_file" -w '%{http_code}' --config "$create_config" --data @- || true)
+          if [ "$create_status" != "204" ]; then
+            echo "::error::PocketBase backup create failed (HTTP $create_status): $(head -c 400 "$response_file")"
+            exit 1
+          fi
 
           echo "Created backup: $name"
 
           # Backup downloads require a short-lived file token in the query string.
-          file_token=$(curl -fsS -X POST "$PB_URL/api/files/token" \
-            -H "Authorization: Bearer $token" | jq -er .token)
+          file_status=$(curl -sS -o "$response_file" -w '%{http_code}' -X POST "$PB_URL/api/files/token" \
+            -H "Authorization: Bearer $token" || true)
+          if [ "$file_status" != "200" ]; then
+            echo "::error::PocketBase file token request failed (HTTP $file_status): $(head -c 400 "$response_file")"
+            exit 1
+          fi
+          file_token=$(jq -er .token "$response_file")
 
           # Backups can become downloadable slightly after creation.
           printf 'url = "%s/api/backups/%s?token=%s"\n' "$PB_URL" "$name" "$file_token" > "$download_config"
+          last_status="000"
           for i in $(seq 1 24); do
-            if curl -fsS --max-time 10 --config "$download_config" -o backup.zip; then
-              if test -s backup.zip; then
-                exit 0
-              fi
+            last_status=$(curl -sS --max-time 10 --config "$download_config" -o backup.zip -w '%{http_code}' || true)
+            if [ "$last_status" = "200" ] && test -s backup.zip; then
+              exit 0
             fi
             rm -f backup.zip
             sleep 5
           done
 
-          echo "::error::Backup $name did not become downloadable within 2 minutes."
+          echo "::error::Backup $name did not become downloadable within 2 minutes (last HTTP $last_status)."
           exit 1
 
       - name: Encrypt backup
