@@ -4,7 +4,7 @@ import { useNavigation } from '@/contexts/NavigationContext';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LEGAL_POLICY_VERSION } from '@/config/legal';
-import { Wallet } from '@/components/ui/icon';
+import { LogoMark } from '@/components/brand/logo';
 
 export const ConsentGate = () => {
   const { acceptTerms, logout } = useAuth();
@@ -45,7 +45,7 @@ export const ConsentGate = () => {
     <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-md">
         <div className="mb-2 flex justify-center pt-6 text-primary">
-          <Wallet className="h-6 w-6" aria-hidden="true" />
+          <LogoMark className="h-8 w-8" />
         </div>
         <CardHeader className="flex flex-col space-y-1 pb-2 text-center">
           <h1 className="text-h2 text-foreground">Before you continue</h1>

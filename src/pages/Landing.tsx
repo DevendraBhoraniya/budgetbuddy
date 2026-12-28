@@ -5,10 +5,10 @@ import { useTweenNumber } from '@/hooks/useTweenNumber';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Logo } from '@/components/brand/logo';
 import { Reveal } from '@/components/data-display/reveal';
 import { formatCurrency } from '@/utils/formatters';
 import {
-  Wallet,
   List,
   Target,
   Bell,
@@ -240,9 +240,8 @@ export const Landing = () => {
       <header className="sticky top-0 z-40 w-full border-b border-border bg-background">
         <div className="container-page">
           <div className="flex h-16 items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-primary" aria-hidden="true" />
-              <span className="text-h3 text-foreground">BudgetBuddy</span>
+            <div className="flex items-center">
+              <Logo />
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
               <nav className="mr-3 hidden items-center gap-6 md:flex" aria-label="Main navigation">
@@ -572,9 +571,8 @@ export const Landing = () => {
       <footer className="border-t border-border bg-background py-12" role="contentinfo">
         <div className="container-page">
           <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
-            <div className="flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-primary" />
-              <span className="text-h3 text-foreground">BudgetBuddy</span>
+            <div className="flex items-center">
+              <Logo />
             </div>
             <nav className="flex items-center gap-6" aria-label="Footer">
               {navItems.map((item) => (

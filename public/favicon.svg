@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #1f7d6a; }
+    }
+  </style>
+  <rect class="tile" width="64" height="64" rx="14" fill="#145c4e"/>
+  <rect x="12" y="14" width="19" height="36" rx="3" fill="#fdfbf7"/>
+  <rect x="33" y="14" width="19" height="36" rx="3" fill="#fdfbf7"/>
+  <path d="M28.5 11h7v27l-3.5-4.5L28.5 38z" fill="#e79f40"/>
+</svg>

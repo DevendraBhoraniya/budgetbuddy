@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { Wallet } from '@/components/ui/icon';
+import { LogoMark } from '@/components/brand/logo';
 
 export const Login = () => {
   const { login, signup } = useAuth();
@@ -60,7 +61,7 @@ export const Login = () => {
       </a>
       <Card className="w-full max-w-md">
         <div className="mb-2 flex justify-center pt-6 text-primary">
-          <Wallet className="h-6 w-6" />
+          <LogoMark className="h-8 w-8" />
         </div>
         <CardHeader className="flex flex-col space-y-1 text-center pb-2">
           <h1 id="login-heading" className="text-h2 text-foreground">{mode === 'login' ? 'Sign in' : 'Create account'}</h1>

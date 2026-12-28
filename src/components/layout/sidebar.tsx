@@ -5,6 +5,7 @@ import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { useLogout } from '@/hooks/useLogout';
+import { Logo } from '@/components/brand/logo';
 import {
   LayoutDashboard,
   List,
@@ -113,7 +114,7 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
       >
       <div className="flex h-full flex-col">
         <div className="flex h-14 items-center justify-between px-3 border-b border-border shrink-0">
-          <span className="truncate text-h3 text-foreground">BudgetBuddy</span>
+          <Logo className="min-w-0" />
           <button
             onClick={handleClose}
             className="flex h-10 w-10 items-center justify-center lg:hidden rounded-md text-muted hover:bg-surface-hover"

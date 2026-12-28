@@ -71,6 +71,26 @@ clear 3:1 against `--surface` in both themes.
 Income/expense charts use `--success` and `--error` lines with 10% fills and labels/legend text in
 `--muted-foreground`. Exposed to Tailwind as `chart-1` … `chart-8`.
 
+## Brand mark and assets
+
+The mark is an **open ledger with a brass bookmark**: two cream pages on an evergreen rounded tile (14/64 radius),
+with one brass ribbon. It is hand-written as plain geometry (`src/components/brand/logo.tsx` for the app,
+`public/logo.svg` for the horizontal lockup with the wordmark outlined in Plus Jakarta Sans 600).
+
+| Asset | Path | Notes |
+| --- | --- | --- |
+| App mark / lockup | `src/components/brand/logo.tsx` | `LogoMark` (decorative, inherits `--brand-mark-*` tokens) and `Logo` |
+| Horizontal logo | `public/logo.svg` | 292×64, outlined wordmark, wordmark swaps ink/cream via `prefers-color-scheme` |
+| Favicon | `public/favicon.svg`, `public/favicon.ico` | SVG 64-grid with icon-sized PNG frames 16/32/48 in the ICO |
+| Apple touch icon | `public/apple-touch-icon.png` | 180×180, full-bleed evergreen, glyph centred |
+| PWA icons | `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | "any" icons use the rounded tile; maskable uses full-bleed background + glyph at 86% |
+| Open Graph | `public/og-image.png` | 1200×630, typographic card |
+
+Mark colours are fixed in both themes: `--brand-mark-tile` `#145c4e`, `--brand-mark-page` `#fdfbf7`,
+`--brand-mark-ribbon` `#e79f40`. The favourite icon lightens its tile to `#1f7d6a` under
+`prefers-color-scheme: dark` so it stays visible on dark tab strips. Regenerate all raster assets with
+`node scripts/generate-brand-assets.mjs`.
+
 ## Typography
 
 Two hosted families, plus system monospace for micro-labels only (no third web font is downloaded).

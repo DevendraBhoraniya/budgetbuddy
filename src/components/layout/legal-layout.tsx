@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { LEGAL_LAST_UPDATED, LEGAL_POLICY_VERSION, legalConfig, legalEmailHref } from '@/config/legal';
-import { Wallet } from '@/components/ui/icon';
+import { Logo } from '@/components/brand/logo';
 
 export const LEGAL_LINKS = [
   { href: '/privacy', label: 'Privacy' },
@@ -35,8 +35,7 @@ export const LegalLayout = ({ title, children, templateNote = true }: LegalLayou
         <div className="container-page">
           <div className="flex h-16 items-center justify-between gap-4">
             <a {...linkProps('/')} className="flex items-center gap-2 rounded-sm">
-              <Wallet className="h-5 w-5 text-primary" aria-hidden="true" />
-              <span className="text-h3 text-foreground">BudgetBuddy</span>
+              <Logo />
             </a>
             <nav className="flex items-center gap-4 sm:gap-6" aria-label="Legal pages">
               {LEGAL_LINKS.map((item) => (

@@ -25,8 +25,10 @@ Licence texts: `public/fonts/licenses/`.
 
 ## Images and favicons
 
-- App icons (`public/icons/icon-192.svg`, `icon-512.svg`), OG image (`public/og-image.svg`, `og-image.png`)
-  and the manifest are **self-made** for this project. No third-party licence applies.
+- App icons (`public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`), favicons
+  (`public/favicon.ico`, `favicon.svg`), Apple touch icon (`public/apple-touch-icon.png`), logo
+  (`public/logo.svg`), OG image (`public/og-image.png`) and the manifest are **self-made** for this project.
+  No third-party licence applies.
 
 ## Backend
 

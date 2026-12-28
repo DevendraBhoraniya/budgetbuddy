@@ -41,6 +41,11 @@
     --accent-light: 40 68% 89%;
     --accent-foreground: 44 55% 98%;
 
+    /* Brand mark colours stay fixed in both themes */
+    --brand-mark-tile: 168 64% 22%;
+    --brand-mark-page: 44 55% 98%;
+    --brand-mark-ribbon: 34 78% 58%;
+
     --light: 40 22% 89%;
     --light-hover: 38 20% 82%;
     --light-foreground: 168 40% 22%;
