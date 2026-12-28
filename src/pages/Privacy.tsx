@@ -1,4 +1,4 @@
-import { legalConfig, legalEmailHref } from '@/config/legal';
+import { legalConfig, legalEmailHref, legalLocation } from '@/config/legal';
 import { InternalLink, LegalLayout, PolicySection, PolicyTable } from '@/components/layout/legal-layout';
 
 const ContactEmail = () => {
@@ -20,8 +20,8 @@ export const Privacy = () => (
 
     <PolicySection title="1. Who is responsible for your data">
       <p>
-        BudgetBuddy is operated by <strong className="text-foreground">{legalConfig.operatorName}</strong>, {legalConfig.address},{' '}
-        {legalConfig.country} (the "operator", "we", "us"). For privacy requests, contact <ContactEmail />. For complaints
+        BudgetBuddy is operated by <strong className="text-foreground">{legalConfig.operatorName}</strong>, {legalLocation()}{' '}
+        (the "operator", "we", "us"). For privacy requests, contact <ContactEmail />. For complaints
         under the DPDP Act, the grievance contact is {legalConfig.grievanceContact}.
       </p>
       <p>
@@ -158,7 +158,7 @@ export const Privacy = () => (
 
     <PolicySection title="10. Contact">
       <p>
-        Operator: {legalConfig.operatorName}, {legalConfig.address}, {legalConfig.country}. Email: <ContactEmail />.
+        Operator: {legalConfig.operatorName}, {legalLocation()}. Email: <ContactEmail />.
         Grievance contact: {legalConfig.grievanceContact}.
       </p>
     </PolicySection>

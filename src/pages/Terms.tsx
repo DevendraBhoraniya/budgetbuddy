@@ -1,4 +1,4 @@
-import { legalConfig, legalEmailHref } from '@/config/legal';
+import { legalConfig, legalEmailHref, legalLocation } from '@/config/legal';
 import { InternalLink, LegalLayout, PolicySection } from '@/components/layout/legal-layout';
 
 const ContactEmail = () => {
@@ -14,7 +14,7 @@ export const Terms = () => (
   <LegalLayout title="Terms of Service">
     <p>
       These Terms are a plain-language template and not legal advice. They govern your use of BudgetBuddy, operated by{' '}
-      <strong className="text-foreground">{legalConfig.operatorName}</strong>, {legalConfig.address}, {legalConfig.country}.
+      <strong className="text-foreground">{legalConfig.operatorName}</strong>, {legalLocation()}.
       By creating an account or using the service you agree to these Terms and to the{' '}
       <InternalLink href="/privacy">Privacy Policy</InternalLink> and{' '}
       <InternalLink href="/cookies">Cookie &amp; Storage Policy</InternalLink>. If you do not agree, do not use the service.
@@ -120,7 +120,7 @@ export const Terms = () => (
 
     <PolicySection title="11. Contact">
       <p>
-        Operator: {legalConfig.operatorName}, {legalConfig.address}, {legalConfig.country}. Email: <ContactEmail />.
+        Operator: {legalConfig.operatorName}, {legalLocation()}. Email: <ContactEmail />.
       </p>
     </PolicySection>
   </LegalLayout>
