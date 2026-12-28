@@ -8,7 +8,7 @@ name: PocketBase Backup
 #   any push or a manual run re-enables them.
 # - Secrets reach the steps only through `env:` — never as command-line
 #   arguments, never echoed. The PocketBase auth token lives in a shell
-#   variable inside a single step and is handed to curl via stdin.
+#   variable inside a single step and is handed to curl via stdin or a private temp config.
 
 on:
   schedule:
@@ -75,15 +75,21 @@ jobs:
           name="backup-$(date -u +%Y%m%dT%H%M%SZ).zip"
 
           # PocketBase v0.40.6 requires a name and returns 204 No Content.
-          printf 'url = "%s/api/backups"\nrequest = "POST"\nheader = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\ndata = "{\\\"name\\\":\\\"%s\\\"}"\n' "$PB_URL" "$token" "$name" \
-            | curl -fsS --config - -o /dev/null
+          # Keep the token out of argv and pipe the JSON body on stdin.
+          umask 077
+          create_config=$(mktemp)
+          download_config=$(mktemp)
+          trap 'rm -f "$create_config" "$download_config" backup.zip' EXIT
+          printf 'url = "%s/api/backups"\nrequest = "POST"\nheader = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\n' "$PB_URL" "$token" > "$create_config"
+          jq -n --arg name "$name" '{name:$name}' \
+            | curl -fsS --config "$create_config" --data @- -o /dev/null
 
           echo "Created backup: $name"
 
           # Backups can become downloadable slightly after creation.
+          printf 'url = "%s/api/backups/%s"\nheader = "Authorization: Bearer %s"\n' "$PB_URL" "$name" "$token" > "$download_config"
           for i in $(seq 1 24); do
-            if printf 'url = "%s/api/backups/%s"\nheader = "Authorization: Bearer %s"\n' "$PB_URL" "$name" "$token" \
-              | curl -fsS --max-time 10 --config - -o backup.zip; then
+            if curl -fsS --max-time 10 --config "$download_config" -o backup.zip; then
               if test -s backup.zip; then
                 exit 0
               fi
