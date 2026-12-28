@@ -13,6 +13,8 @@ name: PocketBase Backup
 on:
   schedule:
     - cron: '0 * * * *' # hourly
+  push:
+    branches: [main] # back up before every Render redeploy
   workflow_dispatch:
 
 concurrency:
