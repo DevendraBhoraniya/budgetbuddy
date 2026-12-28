@@ -78,6 +78,25 @@ describe('backup parsing and import planning', () => {
     expect(planned.savings_goals[0].currency).toBe('GBP');
   });
 
+  it('fills required fields missing from old backups with the app defaults', () => {
+    const data = parseBackup(backupJson({
+      transactions: [{ id: 't1', type: 'expense', amount: 5, categoryId: 'missing', currency: 'USD', date: '2026-01-01' }],
+      budgets: [
+        { id: 'b1', month: '2026-01', totalLimit: 100, currency: 'USD', categoryId: 'missing' },
+        { id: 'b2', month: '2026-02', totalLimit: 200, currency: 'USD', alertThreshold: 0.5, deletedAt: '2026-02-01 10:00:00.000Z' },
+      ],
+    }));
+
+    const { records: planned } = planImport(data, 'user-1', 'EUR');
+    const [transaction] = planned.transactions;
+    expect(transaction.isRecurring).toBe(false);
+    expect(transaction.recurrencePattern).toBe('none');
+    const [budget, softDeletedBudget] = planned.budgets;
+    expect(budget.alertThreshold).toBe(0.8);
+    expect(softDeletedBudget.alertThreshold).toBe(0.5);
+    expect(softDeletedBudget.deletedAt).toBe('2026-02-01 10:00:00.000Z');
+  });
+
   it('rejects duplicate record ids within a collection', () => {
     const data = parseBackup(backupJson({
       categories: [

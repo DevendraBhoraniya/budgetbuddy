@@ -135,34 +135,50 @@ routerAdd('POST', '/api/budgetbuddy/import', (e) => {
   const body = e.requestInfo().body || {};
   const collections = body.collections;
   const names = ['categories', 'transactions', 'budgets', 'savings_goals', 'bill_reminders'];
+  // Validate the whole payload before opening the transaction.
   if (!collections || typeof collections !== 'object') throw new BadRequestError('Invalid import payload.');
   for (const name of names) {
     if (!Array.isArray(collections[name])) throw new BadRequestError('Invalid import payload.');
+    for (const data of collections[name]) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new BadRequestError('Invalid import payload.');
+      if (typeof data.id !== 'string' || !/^[a-z0-9]{15}$/.test(data.id)) throw new BadRequestError('Invalid import record id.');
+    }
   }
   const userId = auth.id;
   let imported = 0;
-  $app.runInTransaction((txApp) => {
-    for (const name of names.slice().reverse()) {
-      const oldRecords = txApp.findAllRecords(name, $dbx.hashExp({ userId }));
-      for (const record of oldRecords) txApp.delete(record);
-    }
-    for (const name of names) {
-      const collection = txApp.findCollectionByNameOrId(name);
-      for (const data of collections[name]) {
-        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new BadRequestError('Invalid import payload.');
-        const id = data.id;
-        if (typeof id !== 'string' || !/^[a-z0-9]{15}$/.test(id)) throw new BadRequestError('Invalid import record id.');
-        const record = new Record(collection);
-        for (const key in data) {
-          if (key === 'id' || key === 'userId' || key === 'created' || key === 'updated' || key === 'collectionId' || key === 'collectionName' || key === 'expand') continue;
-          record.set(key, data[key]);
-        }
-        record.set('id', id);
-        record.set('userId', userId);
-        txApp.save(record);
-        imported++;
+  let failedRecord = '';
+  try {
+    $app.runInTransaction((txApp) => {
+      for (const name of names.slice().reverse()) {
+        const oldRecords = txApp.findAllRecords(name, $dbx.hashExp({ userId }));
+        for (const record of oldRecords) txApp.delete(record);
       }
-    }
-  });
+      for (const name of names) {
+        const collection = txApp.findCollectionByNameOrId(name);
+        for (const data of collections[name]) {
+          const record = new Record(collection);
+          for (const key in data) {
+            if (key === 'id' || key === 'userId' || key === 'created' || key === 'updated' || key === 'collectionId' || key === 'collectionName' || key === 'expand') continue;
+            record.set(key, data[key]);
+          }
+          record.set('id', data.id);
+          record.set('userId', userId);
+          try {
+            txApp.save(record);
+          } catch (err) {
+            // Rethrow so the whole import rolls back, then report details below:
+            // PocketBase replaces errors thrown inside a transaction with a
+            // generic "Something went wrong" message.
+            failedRecord = name + ' record "' + data.id + '": ' + (err && err.message ? err.message : String(err));
+            throw err;
+          }
+          imported++;
+        }
+      }
+    });
+  } catch (err) {
+    if (failedRecord) throw new BadRequestError(failedRecord);
+    throw err;
+  }
   return e.json(200, { imported });
 }, $apis.requireAuth());

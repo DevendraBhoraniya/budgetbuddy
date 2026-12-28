@@ -1,3 +1,5 @@
+import { DEFAULT_ALERT_THRESHOLD } from '@/types';
+
 export const COLLECTIONS = ['categories', 'transactions', 'budgets', 'savings_goals', 'bill_reminders'] as const;
 export type CollectionName = (typeof COLLECTIONS)[number];
 
@@ -9,7 +11,7 @@ const FIELDS: Record<CollectionName, readonly string[]> = {
     'isRecurring', 'recurrencePattern', 'recurrenceEndDate',
     'deletedAt', 'parentTransactionId',
   ],
-  budgets: ['month', 'totalLimit', 'currency', 'categoryId'],
+  budgets: ['month', 'totalLimit', 'currency', 'categoryId', 'alertThreshold', 'deletedAt'],
   savings_goals: ['name', 'targetAmount', 'currentAmount', 'currency', 'targetDate'],
   bill_reminders: ['name', 'amount', 'currency', 'isPaid', 'repeatMonthly', 'dueDate'],
 };
@@ -99,9 +101,16 @@ export const planImport = (data: BackupData, userId: string, defaultCurrency: st
         if ('parentTransactionId' in record) {
           next.parentTransactionId = remap('transactions', record.parentTransactionId);
         }
-      } else if (name === 'budgets' && 'categoryId' in record) {
-        // budgets.categoryId is a relation, so an unknown category must be cleared instead of kept.
-        next.categoryId = remap('categories', record.categoryId);
+        // Old backups can predate these required fields; mirror the app's create defaults.
+        if (next.isRecurring === undefined) next.isRecurring = false;
+        if (!next.recurrencePattern) next.recurrencePattern = 'none';
+      } else if (name === 'budgets') {
+        if ('categoryId' in record) {
+          // budgets.categoryId is a relation, so an unknown category must be cleared instead of kept.
+          next.categoryId = remap('categories', record.categoryId);
+        }
+        // Old backups predate the required threshold; the app creates budgets at 80%.
+        if (next.alertThreshold == null) next.alertThreshold = DEFAULT_ALERT_THRESHOLD;
       } else if (name === 'savings_goals' && !next.currency) {
         // Older backups did not record goal currency.
         next.currency = defaultCurrency;
