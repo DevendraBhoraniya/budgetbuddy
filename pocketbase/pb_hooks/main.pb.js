@@ -161,6 +161,15 @@ routerAdd('POST', '/api/budgetbuddy/import', (e) => {
             if (key === 'id' || key === 'userId' || key === 'created' || key === 'updated' || key === 'collectionId' || key === 'collectionName' || key === 'expand') continue;
             record.set(key, data[key]);
           }
+          // Server-side normalization: old backups can predate required fields.
+          // This works even when the client is an older cached frontend build.
+          if (name === 'budgets' && typeof data.alertThreshold !== 'number') {
+            record.set('alertThreshold', 0.8);
+          }
+          if (name === 'transactions') {
+            if (typeof data.isRecurring !== 'boolean') record.set('isRecurring', false);
+            if (typeof data.recurrencePattern !== 'string' || !data.recurrencePattern) record.set('recurrencePattern', 'none');
+          }
           record.set('id', data.id);
           record.set('userId', userId);
           try {
