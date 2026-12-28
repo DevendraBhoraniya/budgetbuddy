@@ -70,7 +70,8 @@ jobs:
           response_file=$(mktemp)
           create_config=$(mktemp)
           download_config=$(mktemp)
-          trap 'rm -f "$create_config" "$download_config" "$response_file" backup.zip' EXIT
+          # backup.zip stays for the next step; only temp config/response files are removed.
+          trap 'rm -f "$create_config" "$download_config" "$response_file"' EXIT
 
           # Superuser auth: JSON body via stdin, response kept in a private temp file.
           auth_status=$(jq -n --arg identity "$PB_BACKUP_EMAIL" --arg password "$PB_BACKUP_PASSWORD" \
