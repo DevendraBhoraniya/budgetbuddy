@@ -17,7 +17,6 @@ Licence texts: `public/fonts/licenses/`.
 |------|---------|---------|--------|
 | Plus Jakarta Sans | 400, 500, 600 | OFL-1.1 | `public/fonts/licenses/OFL-plus-jakarta-sans.txt` — github.com/tokotype/PlusJakartaSans |
 | Inter | 400, 500, 600 | OFL-1.1 | `public/fonts/licenses/OFL-inter.txt` — github.com/rsms/inter |
-| JetBrains Mono | 400, 500 | OFL-1.1 | `public/fonts/licenses/OFL-jetbrains-mono.txt` — github.com/JetBrains/JetBrainsMono |
 
 ## Icons
 

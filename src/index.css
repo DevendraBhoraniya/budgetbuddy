@@ -619,7 +619,7 @@
     animation: dialog-out 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Paper-ledger ruling (UI_UPGRADE_GUIDE §1): confined to hero right field and empty states. */
+  /* Paper-ledger ruling: confined to hero right field and empty states. */
   .ledger-ruling {
     background-image: linear-gradient(to bottom, transparent calc(50% - 0.5px), hsl(var(--border) / 0.28) 50%, transparent calc(50% + 0.5px));
     background-size: 100% 32px;

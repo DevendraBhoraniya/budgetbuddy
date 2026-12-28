@@ -12,7 +12,7 @@ export const Licenses = () => (
 
     <PolicySection title="Web fonts (SIL Open Font License 1.1)">
       <p>
-        Plus Jakarta Sans, Inter and JetBrains Mono are self-hosted from this site (no Google Fonts requests).
+        Plus Jakarta Sans and Inter are self-hosted from this site (no Google Fonts requests).
         Licence texts are in <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-body-sm text-foreground">public/fonts/licenses/</code>.
       </p>
     </PolicySection>

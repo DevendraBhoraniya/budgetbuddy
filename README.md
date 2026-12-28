@@ -89,8 +89,6 @@ Personal income & expense tracker with balance analysis, charts, budgets, saving
 budgetbuddy/
 ├── README.md                 # this file
 ├── AGENTS.md                 # strict coding rules for contributors / AI
-├── FIXES_LOG.md              # audit fixes, one entry per item with its verification
-├── PROJECT_PLAN.md           # project plan and analysis
 ├── index.html                # entry HTML
 ├── .env.example              # copy to .env (never commit real keys)
 ├── .gitignore                # git ignore rules
