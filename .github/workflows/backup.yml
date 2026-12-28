@@ -45,6 +45,7 @@ jobs:
         env:
           PB_URL: ${{ secrets.PB_URL }}
         run: |
+          PB_URL=${PB_URL%/}
           for i in $(seq 1 24); do
             if curl -fsS --max-time 10 "$PB_URL/api/health" > /dev/null 2>&1; then
               echo "PocketBase is awake."
@@ -62,21 +63,37 @@ jobs:
           PB_BACKUP_PASSWORD: ${{ secrets.PB_BACKUP_PASSWORD }}
         run: |
           set -euo pipefail
+          PB_URL=${PB_URL%/}
+
           # Superuser auth: JSON body via stdin, response kept in memory only.
-          auth_response=$(printf '{"identity":"%s","password":"%s"}' "$PB_BACKUP_EMAIL" "$PB_BACKUP_PASSWORD" \
+          auth_response=$(jq -n --arg identity "$PB_BACKUP_EMAIL" --arg password "$PB_BACKUP_PASSWORD" \
+            '{identity:$identity,password:$password}' \
             | curl -fsS -X POST "$PB_URL/api/collections/_superusers/auth-with-password" \
                 -H 'Content-Type: application/json' --data @-)
           token=$(printf '%s' "$auth_response" | jq -er .token)
 
-          # curl reads its config (URL + auth header) from stdin, so the token
-          # never appears in the process command line.
-          name=$(printf 'url = "%s/api/backups"\nrequest = "POST"\nheader = "Authorization: %s"\n' "$PB_URL" "$token" \
-            | curl -fsS --config - | jq -er .name)
+          name="backup-$(date -u +%Y%m%dT%H%M%SZ).zip"
+
+          # PocketBase v0.40.6 requires a name and returns 204 No Content.
+          printf 'url = "%s/api/backups"\nrequest = "POST"\nheader = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\ndata = "{\\\"name\\\":\\\"%s\\\"}"\n' "$PB_URL" "$token" "$name" \
+            | curl -fsS --config - -o /dev/null
+
           echo "Created backup: $name"
 
-          printf 'url = "%s/api/backups/%s"\nheader = "Authorization: %s"\n' "$PB_URL" "$name" "$token" \
-            | curl -fsS --config - -o backup.zip
-          test -s backup.zip
+          # Backups can become downloadable slightly after creation.
+          for i in $(seq 1 24); do
+            if printf 'url = "%s/api/backups/%s"\nheader = "Authorization: Bearer %s"\n' "$PB_URL" "$name" "$token" \
+              | curl -fsS --max-time 10 --config - -o backup.zip; then
+              if test -s backup.zip; then
+                exit 0
+              fi
+            fi
+            rm -f backup.zip
+            sleep 5
+          done
+
+          echo "::error::Backup $name did not become downloadable within 2 minutes."
+          exit 1
 
       - name: Encrypt backup
         id: encrypt
