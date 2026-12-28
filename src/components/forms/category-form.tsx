@@ -11,7 +11,7 @@ type CategoryFormProps = {
 
 export const CategoryForm = ({ onSubmit, defaultValues }: CategoryFormProps) => {
   const [type, setType] = useState<'income' | 'expense'>(defaultValues?.type || 'expense');
-  const [color, setColor] = useState(defaultValues?.color || '#059467');
+  const [color, setColor] = useState(defaultValues?.color || '#145c4e');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 

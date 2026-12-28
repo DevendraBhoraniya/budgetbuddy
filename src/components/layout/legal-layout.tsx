@@ -31,7 +31,7 @@ export const LegalLayout = ({ title, children, templateNote = true }: LegalLayou
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 z-50 rounded-lg bg-primary-deep px-4 py-2 text-primary-foreground">
         Skip to main content
       </a>
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 w-full border-b border-border bg-background">
         <div className="container-page">
           <div className="flex h-16 items-center justify-between gap-4">
             <a {...linkProps('/')} className="flex items-center gap-2 rounded-sm">

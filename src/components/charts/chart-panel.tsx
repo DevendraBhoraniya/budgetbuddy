@@ -9,7 +9,7 @@ interface ChartPanelProps {
   className?: string;
 }
 
-export const chartTickStyle = { fill: 'hsl(var(--neutral-500))', fontSize: 12 };
+export const chartTickStyle = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
 
 export const chartTooltipStyle = {
   backgroundColor: 'hsl(var(--surface))',

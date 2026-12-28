@@ -111,7 +111,7 @@ const Kicker = ({ text, centered = false }: { text: string; centered?: boolean }
 const SyncNode = ({ icon: Icon, label, status }: { icon: React.ComponentType<{ className?: string }>; label: string; status: string }) => (
   <div className="flex flex-col items-center gap-1.5 text-center">
     <span className="rounded-lg border border-border bg-background p-2.5">
-      <Icon className="h-4 w-4 text-light-600" />
+      <Icon className="h-4 w-4 text-primary" />
     </span>
     <span className="font-mono text-caption text-foreground">{label}</span>
     <span className="font-mono text-caption text-muted">{status}</span>
@@ -237,7 +237,7 @@ export const Landing = () => {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 w-full border-b border-border bg-background">
         <div className="container-page">
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center gap-2">
@@ -403,11 +403,11 @@ export const Landing = () => {
                     className={cn('h-full', featured && 'lg:col-span-2', wide && 'lg:col-span-3')}
                     delay={Math.min(index, 5) * 60}
                   >
-                    <Card className="h-full transition-[border-color] duration-150 hover:border-[hsl(var(--light-500))]">
+                    <Card className="h-full transition-[border-color] duration-150 hover:border-[hsl(var(--primary)/0.55)]">
                       <CardContent className={wide ? 'flex h-full flex-col gap-6 p-6 sm:flex-row sm:items-center' : 'flex h-full flex-col p-6'}>
                         <div className={featured ? 'grid gap-6 lg:grid-cols-2 lg:items-center' : 'contents'}>
                           <div className={wide ? 'sm:w-1/3 sm:shrink-0' : undefined}>
-                            <feature.icon className="mb-4 h-5 w-5 text-light-600" aria-hidden="true" />
+                            <feature.icon className="mb-4 h-5 w-5 text-primary" aria-hidden="true" />
                             <h3 className="mb-2 text-h3 text-foreground">{feature.title}</h3>
                             <p className="text-body text-muted">{feature.description}</p>
                           </div>
@@ -544,26 +544,26 @@ export const Landing = () => {
           </div>
         </section>
 
-        <section className="bg-primary-deep py-16 text-primary-foreground sm:py-20" aria-labelledby="cta-heading">
+        <section className="bg-brand-panel py-16 text-brand-panel-foreground sm:py-20" aria-labelledby="cta-heading">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 text-center">
             <h2 id="cta-heading" className="font-display text-display">
               Start your ledger in minutes
             </h2>
-            <p className="mt-4 text-body-lg text-primary-foreground">
+            <p className="mt-4 text-body-lg text-brand-panel-foreground">
               Free to use, with no fees or hidden charges. Self-host the backend on Render's free tier, or run everything on your own machine.
             </p>
             <div className="mt-8 flex justify-center">
-              <Button size="lg" variant="secondary" className="w-full min-w-44 sm:w-auto" onClick={() => navigate('/login')}>
+              <Button size="lg" variant="accent" className="w-full min-w-44 sm:w-auto" onClick={() => navigate('/login')}>
                 Get started
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
             <div className="mt-10 flex items-center gap-4 sm:gap-6">
-              <span className="h-px flex-1 bg-primary-foreground/20" aria-hidden="true" />
-              <p className="font-mono text-caption text-primary-foreground">
+              <span className="h-px flex-1 bg-brand-panel-foreground/20" aria-hidden="true" />
+              <p className="font-mono text-caption text-brand-panel-foreground">
                 Open source · Free · No tracking
               </p>
-              <span className="h-px flex-1 bg-primary-foreground/20" aria-hidden="true" />
+              <span className="h-px flex-1 bg-brand-panel-foreground/20" aria-hidden="true" />
             </div>
           </div>
         </section>
