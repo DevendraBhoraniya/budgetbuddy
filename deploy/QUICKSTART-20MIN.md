@@ -92,7 +92,7 @@ Then: app repo → **Actions → PocketBase Backup → Run workflow**. Wait for 
 2. Build settings: framework preset **None**, build command `npm run build`, output directory `dist`.
 3. Environment variables — add for **Production and Preview**:
    - `VITE_POCKETBASE_URL` = `https://<your-pocketbase>.onrender.com` (no trailing slash; the build fails fast if it is missing)
-4. **Save and deploy.** `public/_redirects` supplies the SPA fallback and `dist/_headers` (generated from `VITE_POCKETBASE_URL`) supplies the CSP.
+4. **Save and deploy.** Pages falls back to `index.html` for deep links automatically, and `dist/_headers` (generated from `VITE_POCKETBASE_URL`) supplies the CSP.
 
 **Verify:**
 

@@ -89,15 +89,14 @@ dedicated one (do not reuse your admin superuser):
 3. Environment variables (Production **and** Preview):
    - `VITE_POCKETBASE_URL` = `https://<your-pocketbase>.onrender.com` (no trailing slash).
      The build **fails fast** if this is missing.
-4. Save and deploy. `public/_redirects` provides the SPA fallback
-   (`/* → /index.html`) so deep links work.
+4. Save and deploy. Pages falls back to `index.html` for deep links
+   automatically, and `dist/_headers` provides the CSP.
 
 ### Netlify (alternative)
 
 1. Add new site → import from Git.
 2. Build command `npm run build`, publish directory `dist`.
-   (`netlify.toml` is not required; Netlify also honours `public/_redirects`
-   when it is copied into `dist/` — it is, because everything in `public/` is.)
+   (`netlify.toml` provides the SPA fallback for deep links.)
 3. Site settings → Environment variables: `VITE_POCKETBASE_URL` as above.
 
 ### Security headers / CSP
