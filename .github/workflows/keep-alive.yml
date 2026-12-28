@@ -1,0 +1,15 @@
+name: Keep PocketBase awake
+
+# Render free web services spin down after ~15 min without traffic.
+# shortcut: GitHub cron can be delayed a few minutes, do not go above */10.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping PocketBase health endpoint
+        run: curl -fsS --max-time 30 https://budgetbuddy-pb.onrender.com/api/health

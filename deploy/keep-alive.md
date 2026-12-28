@@ -24,25 +24,14 @@ Render free web services spin down after ~15 minutes of inactivity. A keep-alive
 6. Interval: `5 minutes`
 7. Save.
 
-## Option C — GitHub Actions
+## Option C — GitHub Actions (already set up in this repo)
 
-Create `.github/workflows/keep-alive.yml`:
+`.github/workflows/keep-alive.yml` pings the production health endpoint
+every 10 minutes. To use it for your own deployment, change the URL in
+that file to your Render service URL and push.
 
-```yaml
-name: Keep Alive
-on:
-  schedule:
-    - cron: '*/14 * * * *'  # every 14 minutes
-  workflow_dispatch:
-
-jobs:
-  ping:
-    runs-on: ubuntu-latest
-    steps:
-      - name: PocketBase keep-alive
-        run: curl https://your-pocketbase.onrender.com/api/health
-```
-
-Commit and push — GitHub will ping automatically.
+Note: GitHub disables scheduled workflows after 60 days with no repo
+activity, and cron runs can be delayed a few minutes — if you ever see
+cold starts again, add Option A/B on top.
 
 > ⚠️ Keep-alive prevents spin-down, but it does **not** make Render's disk persistent. Data can still reset on redeploy.
