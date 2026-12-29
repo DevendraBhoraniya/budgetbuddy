@@ -165,10 +165,12 @@ BACKUP_PASSPHRASE='...' \
 bash scripts/restore-test.sh
 ```
 
-It downloads the newest asset, decrypts, unpacks into a temp dir and verifies
-the database opens and contains `users`, `categories`, `transactions`,
-`budgets`, `savings_goals`, `bill_reminders`. Uses `sqlite3` when installed,
-otherwise boots a temporary PocketBase and checks `/api/health`.
+It downloads the newest (or `BACKUP_RELEASE_TAG`) asset, decrypts, unpacks into
+a temp dir and verifies the database opens, contains `users`, `categories`,
+`transactions`, `budgets`, `savings_goals`, `bill_reminders` and has at least
+one user account (so empty snapshots fail). Uses `sqlite3` when installed,
+otherwise boots a temporary PocketBase and checks `/api/health` and the user
+count.
 
 ### B. Live check on Render
 
@@ -199,7 +201,42 @@ Then set `BACKUP_RELEASE_TAG` to that tag in the Render service's Environment
 and redeploy. Remove the variable once the newest release is good again, so
 normal auto-restore resumes.
 
-## 9. What you must do by hand (checklist)
+## 9. Production setup (always on, data persists)
+
+The free setup is for demos only. For real data:
+
+1. **Upgrade the `budgetbuddy-pb` service to a paid instance type** (Render's
+   cheapest paid tier). Paid services do not spin down and can attach disks.
+   Check Render's current pricing before upgrading.
+2. **Add a persistent disk** to `budgetbuddy-pb`:
+   - Name: `pb_data`
+   - Mount path: `/opt/render/project/src/pocketbase/pb_data`
+   - Size: 1 GB is plenty for this database.
+   `deploy/start.sh` uses the relative `pocketbase/pb_data` under the repo root,
+   which is that same path. Once `data.db` exists on the disk, start.sh skips
+   restore, so data survives restarts and redeploys.
+3. **Keep the restore env vars** (`BACKUP_REPO`, `BACKUP_READ_TOKEN`,
+   `BACKUP_PASSPHRASE`) on Render — they are still used if the disk is ever
+   replaced. Remove `BACKUP_RELEASE_TAG` after recovery. Confirm the Start
+   Command is `bash deploy/start.sh`.
+4. **Make backups actually hourly.** GitHub's `schedule` cron is best-effort
+   and has been observed running only ~3 times/day. Trigger the workflow from an
+   external scheduler (cron-job.org, every hour) with:
+   `POST https://api.github.com/repos/<owner>/<repo>/actions/workflows/backup.yml/dispatches`
+   headers `Authorization: Bearer <token>` and
+   `Accept: application/vnd.github+json`, body `{"ref":"main"}`. The token is a
+   fine-grained token for the **app** repo with **Actions: Read and write**.
+   The backup workflow itself still verifies the backup and refuses empty DBs.
+5. **Keep an off-site copy you control**: the private backup repo is off-site,
+   but store `BACKUP_PASSPHRASE` in a password manager (and an offline copy);
+   without it the backups cannot be decrypted.
+6. **Test restores** with `scripts/restore-test.sh` before relying on them and
+   after any credential change. The script now fails if the backup has 0 users.
+7. **Monitoring**: keep UptimeRobot (or cron-job.org) watching
+   `https://<backend>/api/health` with alerts; GitHub notifies on failed
+   scheduled workflows. Free-tier spin-down no longer applies after upgrade.
+
+## 10. What you must do by hand (checklist)
 
 - [ ] Create the private backup repo.
 - [ ] Create the two fine-grained tokens (write / read) scoped to it.

@@ -82,7 +82,12 @@ if command -v sqlite3 > /dev/null 2>&1; then
   for t in "${EXPECTED_TABLES[@]}"; do
     printf '%s\n' "$tables" | grep -qx "$t" || { log "FAIL: missing table '$t'"; exit 1; }
   done
-  log "PASS: database opens and contains ${EXPECTED_TABLES[*]}."
+  user_count=$(sqlite3 "$tmp/pb_data/data.db" "SELECT COUNT(*) FROM users;")
+  if [ "$user_count" -eq 0 ]; then
+    log "FAIL: backup has 0 user accounts (empty/fresh snapshot)."
+    exit 1
+  fi
+  log "PASS: database opens, contains ${EXPECTED_TABLES[*]} and $user_count user account(s)."
 else
   log "sqlite3 not found; falling back to booting PocketBase against the restored dir."
   [ -x "$PB_BIN" ] || { log "FAIL: PocketBase binary not found at $PB_BIN (set PB_BIN)"; exit 1; }
@@ -98,6 +103,11 @@ else
     fi
     sleep 1
   done
+  user_count=""
+  if [ "$healthy" -eq 1 ]; then
+    user_count=$(curl -fsS --max-time 5 "http://127.0.0.1:18099/api/collections/users/records?perPage=1" \
+      | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).totalItems??"")}catch{console.log("")}})' || true)
+  fi
   kill "$pb_pid" 2>/dev/null || true
   wait "$pb_pid" 2>/dev/null || true
   if [ "$healthy" -ne 1 ]; then
@@ -105,5 +115,9 @@ else
     cat "$tmp/pb.log" >&2
     exit 1
   fi
-  log "PASS: PocketBase opened the restored database and served /api/health."
+  if ! [[ "$user_count" =~ ^[0-9]+$ ]] || [ "$user_count" -eq 0 ]; then
+    log "FAIL: database has 0 user accounts (empty/fresh snapshot)."
+    exit 1
+  fi
+  log "PASS: PocketBase opened the restored database, served /api/health and has $user_count user account(s)."
 fi
