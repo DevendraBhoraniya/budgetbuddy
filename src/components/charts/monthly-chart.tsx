@@ -26,25 +26,27 @@ export const MonthlyChart = ({ data, currency }: MonthlyChartProps) => {
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>Income and expense by month</caption>
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            <th scope="col">Income</th>
-            <th scope="col">Expense</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row) => (
-            <tr key={row.month}>
-              <th scope="row">{formatMonthShort(row.month)}</th>
-              <td>{formatCurrency(row.income, currency)}</td>
-              <td>{formatCurrency(row.expense, currency)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Income and expense by month</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Income</th>
+              <th scope="col">Expense</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.month}>
+                <th scope="row">{formatMonthShort(row.month)}</th>
+                <td>{formatCurrency(row.income, currency)}</td>
+                <td>{formatCurrency(row.expense, currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

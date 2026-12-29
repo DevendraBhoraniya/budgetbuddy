@@ -43,25 +43,27 @@ export const ChartPanel = ({ data, currency, className = 'h-64 w-full' }: ChartP
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>Income and expense by day</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Income</th>
-            <th scope="col">Expense</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row) => (
-            <tr key={row.date}>
-              <th scope="row">{formatDate(row.date)}</th>
-              <td>{formatCurrency(row.income, currency)}</td>
-              <td>{formatCurrency(row.expense, currency)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Income and expense by day</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Income</th>
+              <th scope="col">Expense</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.date}>
+                <th scope="row">{formatDate(row.date)}</th>
+                <td>{formatCurrency(row.income, currency)}</td>
+                <td>{formatCurrency(row.expense, currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };
