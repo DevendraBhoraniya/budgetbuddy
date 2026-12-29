@@ -146,7 +146,7 @@ Optional live restore drill (only after the offline check passes): Render dashbo
 | Render Blueprint says `render.yaml` not found / creates nothing | Render looks at repo root by default | Recreate the Blueprint and set **Blueprint Path** to `deploy/render.yaml` |
 | Backup workflow fails 401/403 or `gh release create` fails | Token expired, wrong repo/permissions, or backup repo has no commit | Grant **Contents: Read and write** on `budgetbuddy-backups` only; make sure the repo has a README commit; update the secret and rerun |
 | App loads but login/data fails | `VITE_POCKETBASE_URL` wrong, backend asleep, or built before the URL was set | Check `/api/health` in a browser; use `https://...onrender.com` with no trailing slash; rebuild the frontend; keep the UptimeRobot monitor on |
-| Data missing or old after a redeploy | Render free disk is ephemeral; no backup existed yet or restore failed | Run the backup workflow manually; check Render logs for `[start.sh] Restored...` or `ERROR`; a wrong `BACKUP_PASSPHRASE` makes restore fail and start fresh |
+| Data missing or old after a redeploy | Render free disk is ephemeral; no backup existed yet, the newest release is empty, or restore env/token/passphrase is wrong | Check Render logs for `[start.sh] Restored...` or `ERROR` (a failed restore now fails the deploy instead of starting fresh); if the newest use-worthy release is empty, set `BACKUP_RELEASE_TAG` to the last good tag (see README §8C) |
 
 ## Honest free-tier limits (checked 2026-12-28)
 

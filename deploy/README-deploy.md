@@ -71,6 +71,7 @@ dedicated one (do not reuse your admin superuser):
    | `BACKUP_REPO` | `owner/budgetbuddy-backups` |
    | `BACKUP_READ_TOKEN` | the read-only fine-grained token |
    | `BACKUP_PASSPHRASE` | the shared passphrase |
+   | `BACKUP_RELEASE_TAG` | optional, recovery only: restore this release tag instead of the newest |
    | `PB_SUPERUSER_EMAIL` | your main superuser email (fresh-start bootstrap) |
    | `PB_SUPERUSER_PASSWORD` | its password |
 
@@ -182,13 +183,30 @@ otherwise boots a temporary PocketBase and checks `/api/health`.
    Data newer than the last backup (up to 1 hour) is gone — that is the
    expected RPO of this setup.
 
+### C. Recovering when the newest backup is empty
+
+A fresh instance that was backed up before the empty-database guard existed
+can leave an empty release at the top of the backup repo. Find the last good
+release (in the backup repo's Releases, look for the older, larger asset) and
+check it offline first:
+
+```bash
+BACKUP_REPO=owner/budgetbuddy-backups BACKUP_RELEASE_TAG=backup-20261229T040406Z \
+BACKUP_READ_TOKEN=github_pat_... BACKUP_PASSPHRASE='...' bash scripts/restore-test.sh
+```
+
+Then set `BACKUP_RELEASE_TAG` to that tag in the Render service's Environment
+and redeploy. Remove the variable once the newest release is good again, so
+normal auto-restore resumes.
+
 ## 9. What you must do by hand (checklist)
 
 - [ ] Create the private backup repo.
 - [ ] Create the two fine-grained tokens (write / read) scoped to it.
 - [ ] Generate and store the passphrase (password manager).
 - [ ] Create the PocketBase backup superuser after first deploy.
-- [ ] Set the 5 env vars on the Render PocketBase service.
+- [ ] Set the 5 required env vars on the Render PocketBase service
+      (`BACKUP_RELEASE_TAG` is optional, recovery only).
 - [ ] Set the 6 repository secrets for GitHub Actions.
 - [ ] Set `VITE_POCKETBASE_URL` on Cloudflare Pages / Netlify and deploy.
 - [ ] Add the UptimeRobot monitor (or cron-job.org equivalent).

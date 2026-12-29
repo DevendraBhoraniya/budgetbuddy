@@ -10,6 +10,7 @@
 #   bash scripts/restore-test.sh
 #
 # Optional:
+#   BACKUP_RELEASE_TAG  check this release tag instead of the newest
 #   PB_BIN   path to a PocketBase binary (default ./pocketbase/pocketbase;
 #            on Windows use ./pocketbase/pocketbase.exe). Only used as a
 #            fallback when sqlite3 is not installed.
@@ -30,9 +31,13 @@ log() { echo "[restore-test] $*" >&2; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# --- Download the newest release asset (token via stdin, never argv) ---------
+# --- Download the newest (or pinned) release asset (token via stdin) ----------
+release_path=latest
+if [ -n "${BACKUP_RELEASE_TAG:-}" ]; then
+  release_path="tags/${BACKUP_RELEASE_TAG}"
+fi
 release_json=$(curl -fsS --max-time 30 --config - <<EOF
-url = "https://api.github.com/repos/${BACKUP_REPO}/releases/latest"
+url = "https://api.github.com/repos/${BACKUP_REPO}/releases/${release_path}"
 header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
 header = "Accept: application/vnd.github+json"
 EOF

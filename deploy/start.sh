@@ -10,6 +10,7 @@
 #   BACKUP_REPO           "owner/private-backup-repo"
 #   BACKUP_READ_TOKEN     fine-grained token, contents: read, backup repo only
 #   BACKUP_PASSPHRASE     openssl passphrase used by .github/workflows/backup.yml
+#   BACKUP_RELEASE_TAG    optional: restore this backup release tag instead of the newest
 #   PB_SUPERUSER_EMAIL    only used when starting with no database at all
 #   PB_SUPERUSER_PASSWORD only used when starting with no database at all
 #
@@ -28,14 +29,19 @@ log() { echo "[start.sh] $*" >&2; }
 # Downloads the newest release asset of BACKUP_REPO and unpacks its data.db
 # into PB_DIR. Never touches an existing PB_DIR/data.db.
 restore_from_backup() {
-  local tmp asset_url location release_status
+  local tmp asset_url location release_status release_path
   tmp=$(mktemp -d)
+  release_path=latest
+  if [ -n "${BACKUP_RELEASE_TAG:-}" ]; then
+    release_path="tags/${BACKUP_RELEASE_TAG}"
+  fi
 
-  # Ask GitHub for the newest release; take its first asset (the encrypted zip).
-  # The token is handed to curl on stdin (--config -), never as a command-line
-  # argument, and is never forwarded to the redirect target.
+  # Ask GitHub for the newest release (or the pinned BACKUP_RELEASE_TAG); take
+  # its first asset (the encrypted zip). The token is handed to curl on stdin
+  # (--config -), never as a command-line argument, and is never forwarded to
+  # the redirect target.
   release_status=$(curl -sS --max-time 30 -o "$tmp/release.json" -w '%{http_code}' --config - <<EOF
-url = "https://api.github.com/repos/${BACKUP_REPO}/releases/latest"
+url = "https://api.github.com/repos/${BACKUP_REPO}/releases/${release_path}"
 header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
 header = "Accept: application/vnd.github+json"
 EOF
@@ -96,7 +102,7 @@ EOF
   mkdir -p "$PB_DIR" || { log "ERROR: could not create $PB_DIR"; rm -rf "$tmp"; return 1; }
   cp -a "$tmp/pb_data/." "$PB_DIR/" || { log "ERROR: could not copy restored database into $PB_DIR"; rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
-  log "Restored database from the newest backup in ${BACKUP_REPO}"
+  log "Restored database from ${BACKUP_RELEASE_TAG:-the newest backup} in ${BACKUP_REPO}"
 }
 
 if [ ! -s "$PB_DIR/data.db" ]; then
