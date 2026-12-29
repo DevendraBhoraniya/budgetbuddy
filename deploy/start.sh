@@ -47,8 +47,12 @@ header = "Accept: application/vnd.github+json"
 EOF
 ) || { log "ERROR: could not reach GitHub to list releases of ${BACKUP_REPO}"; rm -rf "$tmp"; return 1; }
 
-  # 404 means no release exists yet: genuinely fresh setup, safe to start empty.
+  # 404 without a pinned tag means no release exists yet: genuinely fresh setup.
   if [ "$release_status" = "404" ]; then
+    if [ -n "${BACKUP_RELEASE_TAG:-}" ]; then
+      log "ERROR: backup release tag '${BACKUP_RELEASE_TAG}' was not found in ${BACKUP_REPO}"
+      rm -rf "$tmp"; return 1
+    fi
     log "No backup releases exist yet in ${BACKUP_REPO}; starting fresh"
     rm -rf "$tmp"; return 2
   fi
