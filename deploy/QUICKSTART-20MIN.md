@@ -82,9 +82,11 @@ App repo → **Settings → Secrets and variables → Actions → New repository
 | `BACKUP_WRITE_TOKEN` | the read/write token |
 | `BACKUP_PASSPHRASE` | the passphrase from step 3 |
 
-Then: app repo → **Actions → PocketBase Backup → Run workflow**. Wait for a green run.
+Then, **after you have created at least one app user** (finish §7 and sign up, or add a user in `/_/` → Users), run: app repo → **Actions → PocketBase Backup → Run workflow**. Wait for a green run. The workflow intentionally refuses to back up a database with 0 user accounts.
 
 **Verify:** the private `budgetbuddy-backups` repo now has a release named `backup-<UTC timestamp>` with a `backup-<UTC timestamp>.zip.enc` asset.
+
+The GitHub schedule is best-effort (observed only ~3 runs/day). For reliable hourly backups on the free plan, trigger the workflow from cron-job.org (POST `.../actions/workflows/backup.yml/dispatches`, `{"ref":"main"}`) — see `README-deploy.md` §9 step 4.
 
 ## 7. Deploy the frontend on Cloudflare Pages (2 min + 2 min build)
 
@@ -123,7 +125,7 @@ BACKUP_PASSPHRASE='<same passphrase>' \
 bash scripts/restore-test.sh
 ```
 
-Expected: `[restore-test] PASS: database opens and contains users categories transactions budgets savings_goals bill_reminders.` If `sqlite3` is missing, the script boots PocketBase instead; on Windows set `PB_BIN=./pocketbase/pocketbase.exe`.
+Expected: `[restore-test] PASS: database opens, contains users categories transactions budgets savings_goals bill_reminders and N user account(s).` A backup with 0 user accounts FAILS. If `sqlite3` is missing, the script boots PocketBase instead; on Windows set `PB_BIN=./pocketbase/pocketbase.exe`.
 
 Optional live restore drill (only after the offline check passes): Render dashboard → `budgetbuddy-pb` → **Manual Deploy → Clear build cache & deploy**. In the deploy logs look for `[start.sh] Restored database from the newest backup in ...`, then log in and confirm your data is back (anything newer than the last hourly backup is gone).
 
