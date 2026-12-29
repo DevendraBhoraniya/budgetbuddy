@@ -86,6 +86,16 @@ jobs:
           fi
           token=$(jq -er .token "$response_file")
 
+          # Never back up a fresh/empty instance: its snapshot would become the
+          # newest release and overwrite good data on the next restore.
+          user_count=$(curl -sS --max-time 30 -H "Authorization: Bearer $token" \
+            "$PB_URL/api/collections/users/records?page=1&perPage=1" | jq -r '.totalItems // empty' || true)
+          if ! [[ "$user_count" =~ ^[0-9]+$ ]] || [ "$user_count" -eq 0 ]; then
+            echo "::error::Refusing to back up: database has no user accounts (fresh or wrong instance)."
+            exit 1
+          fi
+          echo "Database has $user_count user account(s); creating backup."
+
           # PocketBase only accepts lowercase letters, digits, "_" and "-" in backup names.
           name="backup-$(date -u +%Y%m%d%H%M%S).zip"
 

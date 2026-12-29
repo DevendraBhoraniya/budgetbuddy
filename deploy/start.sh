@@ -28,21 +28,30 @@ log() { echo "[start.sh] $*" >&2; }
 # Downloads the newest release asset of BACKUP_REPO and unpacks its data.db
 # into PB_DIR. Never touches an existing PB_DIR/data.db.
 restore_from_backup() {
-  local tmp asset_url location
+  local tmp asset_url location release_status
   tmp=$(mktemp -d)
 
   # Ask GitHub for the newest release; take its first asset (the encrypted zip).
   # The token is handed to curl on stdin (--config -), never as a command-line
   # argument, and is never forwarded to the redirect target.
-  local release_json
-  release_json=$(curl -fsS --max-time 30 --config - <<EOF
+  release_status=$(curl -sS --max-time 30 -o "$tmp/release.json" -w '%{http_code}' --config - <<EOF
 url = "https://api.github.com/repos/${BACKUP_REPO}/releases/latest"
 header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
 header = "Accept: application/vnd.github+json"
 EOF
-) || { log "ERROR: could not list releases of ${BACKUP_REPO}"; rm -rf "$tmp"; return 1; }
+) || { log "ERROR: could not reach GitHub to list releases of ${BACKUP_REPO}"; rm -rf "$tmp"; return 1; }
 
-  asset_url=$(printf '%s' "$release_json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).assets?.[0]?.url??"")}catch{console.log("")}})')
+  # 404 means no release exists yet: genuinely fresh setup, safe to start empty.
+  if [ "$release_status" = "404" ]; then
+    log "No backup releases exist yet in ${BACKUP_REPO}; starting fresh"
+    rm -rf "$tmp"; return 2
+  fi
+  if [ "$release_status" != "200" ]; then
+    log "ERROR: GitHub returned HTTP ${release_status} listing releases of ${BACKUP_REPO} (token expired or wrong repo?)"
+    rm -rf "$tmp"; return 1
+  fi
+
+  asset_url=$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).assets?.[0]?.url??"")}catch{console.log("")}})' < "$tmp/release.json")
   if [ -z "$asset_url" ]; then
     log "ERROR: no backup asset found in the latest release of ${BACKUP_REPO}"
     rm -rf "$tmp"; return 1
@@ -84,15 +93,26 @@ EOF
     log "Database exists after all; keeping it and discarding the backup copy"
     rm -rf "$tmp"; return 0
   fi
-  mkdir -p "$PB_DIR"
-  cp -a "$tmp/pb_data/." "$PB_DIR/"
+  mkdir -p "$PB_DIR" || { log "ERROR: could not create $PB_DIR"; rm -rf "$tmp"; return 1; }
+  cp -a "$tmp/pb_data/." "$PB_DIR/" || { log "ERROR: could not copy restored database into $PB_DIR"; rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
   log "Restored database from the newest backup in ${BACKUP_REPO}"
 }
 
 if [ ! -s "$PB_DIR/data.db" ]; then
   if [ -n "${BACKUP_REPO:-}" ] && [ -n "${BACKUP_READ_TOKEN:-}" ] && [ -n "${BACKUP_PASSPHRASE:-}" ]; then
-    restore_from_backup || log "ERROR: restore failed; starting with a fresh database (this is non-fatal)"
+    restore_rc=1
+    for attempt in 1 2 3; do
+      restore_from_backup && { restore_rc=0; break; }
+      restore_rc=$?
+      [ "$restore_rc" -eq 2 ] && { restore_rc=0; break; }
+      log "Restore attempt ${attempt}/3 failed; retrying in 5s..."
+      sleep 5
+    done
+    if [ "$restore_rc" -ne 0 ]; then
+      log "ERROR: no database on disk and restore from backup failed. Refusing to start with an empty database (the next backup would replace good data). Fix the Render env/secrets, then redeploy."
+      exit 1
+    fi
   else
     log "No database found and BACKUP_REPO/BACKUP_READ_TOKEN/BACKUP_PASSPHRASE not set; starting fresh"
   fi
