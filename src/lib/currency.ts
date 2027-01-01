@@ -1,4 +1,4 @@
-const isLocalhost = typeof window !== 'undefined' && window.location.hostname === 'localhost';
+const isLocalhost = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const FRANKFURTER_BASE = isLocalhost ? '/api/frankfurter' : 'https://api.frankfurter.app';
 const BASE_CURRENCY = 'EUR';
 const RATE_CACHE_KEY = 'bb_currency_rates_eur';

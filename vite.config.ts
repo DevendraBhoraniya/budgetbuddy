@@ -97,8 +97,9 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         '/api/frankfurter': {
-          target: 'https://api.frankfurter.app',
+          target: 'https://api.frankfurter.dev/v1',
           changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/api\/frankfurter/, ''),
         },
       },
     },
