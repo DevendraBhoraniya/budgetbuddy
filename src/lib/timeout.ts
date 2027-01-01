@@ -1,5 +1,8 @@
-/** Shared timeout for PocketBase requests so a hung call fails and can be retried. */
-export const REQUEST_TIMEOUT_MS = 15000;
+/**
+ * Shared timeout for PocketBase requests so a hung call fails and can be retried.
+ * Covers Render free cold starts (~30-60s) plus the start.sh backup restore.
+ */
+export const REQUEST_TIMEOUT_MS = 90000;
 
 /**
  * Wraps a promise with a timeout. If the promise doesn't resolve within
