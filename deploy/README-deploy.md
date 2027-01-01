@@ -68,7 +68,7 @@ dedicated one (do not reuse your admin superuser):
 
    | Key | Value |
    |-----|-------|
-   | `BACKUP_REPO` | `owner/budgetbuddy-backups` |
+   | `BACKUP_REPO` | `owner/budgetbuddy-backups` (**not** a `https://github.com/...` URL) |
    | `BACKUP_READ_TOKEN` | the read-only fine-grained token |
    | `BACKUP_PASSPHRASE` | the shared passphrase |
    | `BACKUP_RELEASE_TAG` | optional, recovery only: restore this release tag instead of the newest |

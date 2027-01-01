@@ -7,7 +7,7 @@
 # fresh start, then serves PocketBase with the committed migrations and hooks.
 #
 # Required env (all optional except PORT, which Render sets):
-#   BACKUP_REPO           "owner/private-backup-repo"
+#   BACKUP_REPO           "owner/private-backup-repo" (not a GitHub URL)
 #   BACKUP_READ_TOKEN     fine-grained token, contents: read, backup repo only
 #   BACKUP_PASSPHRASE     openssl passphrase used by .github/workflows/backup.yml
 #   BACKUP_RELEASE_TAG    optional: restore this backup release tag instead of the newest
@@ -47,14 +47,21 @@ header = "Accept: application/vnd.github+json"
 EOF
 ) || { log "ERROR: could not reach GitHub to list releases of ${BACKUP_REPO}"; rm -rf "$tmp"; return 1; }
 
-  # 404 without a pinned tag means no release exists yet: genuinely fresh setup.
+  # 404 can mean "no releases yet" OR a wrong repo/token (which would silently
+  # start empty), so verify the repo itself is readable before treating it as fresh.
   if [ "$release_status" = "404" ]; then
-    if [ -n "${BACKUP_RELEASE_TAG:-}" ]; then
-      log "ERROR: backup release tag '${BACKUP_RELEASE_TAG}' was not found in ${BACKUP_REPO}"
-      rm -rf "$tmp"; return 1
+    repo_status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' --config - <<EOF
+url = "https://api.github.com/repos/${BACKUP_REPO}"
+header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
+header = "Accept: application/vnd.github+json"
+EOF
+) || { log "ERROR: could not reach GitHub to verify ${BACKUP_REPO}"; rm -rf "$tmp"; return 1; }
+    if [ "$repo_status" = "200" ]; then
+      log "No backup releases exist yet in ${BACKUP_REPO}; starting fresh"
+      rm -rf "$tmp"; return 2
     fi
-    log "No backup releases exist yet in ${BACKUP_REPO}; starting fresh"
-    rm -rf "$tmp"; return 2
+    log "ERROR: cannot read ${BACKUP_REPO} (HTTP ${repo_status}); check BACKUP_REPO is 'owner/repo' and BACKUP_READ_TOKEN has access"
+    rm -rf "$tmp"; return 1
   fi
   if [ "$release_status" != "200" ]; then
     log "ERROR: GitHub returned HTTP ${release_status} listing releases of ${BACKUP_REPO} (token expired or wrong repo?)"
@@ -110,6 +117,10 @@ EOF
 }
 
 if [ ! -s "$PB_DIR/data.db" ]; then
+  if [ -n "${BACKUP_REPO:-}" ] && ! [[ "$BACKUP_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+    log "ERROR: BACKUP_REPO must be 'owner/repo' (for example DevendraBhoraniya/budgetbuddy-backups), not a URL: ${BACKUP_REPO}"
+    exit 1
+  fi
   if [ -n "${BACKUP_REPO:-}" ] && [ -n "${BACKUP_READ_TOKEN:-}" ] && [ -n "${BACKUP_PASSPHRASE:-}" ]; then
     restore_rc=1
     for attempt in 1 2 3; do

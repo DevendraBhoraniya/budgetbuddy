@@ -43,7 +43,7 @@ Generate a passphrase (20+ characters) and save it as `BACKUP_PASSPHRASE` in the
 
    | Key | Value |
    |-----|-------|
-   | `BACKUP_REPO` | `<owner>/budgetbuddy-backups` |
+   | `BACKUP_REPO` | `<owner>/budgetbuddy-backups` (not a `https://github.com/...` URL) |
    | `BACKUP_READ_TOKEN` | the read-only token (`github_pat_...`) |
    | `BACKUP_PASSPHRASE` | the passphrase from step 3 |
    | `PB_SUPERUSER_EMAIL` | your email (main PocketBase superuser, created on a fresh start) |
