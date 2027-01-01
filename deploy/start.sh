@@ -2,15 +2,16 @@
 # Render start command for the PocketBase service (see deploy/render.yaml).
 #
 # Render's free disk is ephemeral, so on every (re)deploy the database is gone.
-# This script restores the newest encrypted backup from the private GitHub
-# backup repo when there is no database, bootstraps a superuser on a truly
-# fresh start, then serves PocketBase with the committed migrations and hooks.
+# This script restores the newest encrypted backup that has user data from the
+# private GitHub backup repo when there is no database, bootstraps a superuser
+# on a truly fresh start, then serves PocketBase with the committed migrations
+# and hooks.
 #
 # Required env (all optional except PORT, which Render sets):
 #   BACKUP_REPO           "owner/private-backup-repo" (not a GitHub URL)
 #   BACKUP_READ_TOKEN     fine-grained token, contents: read, backup repo only
 #   BACKUP_PASSPHRASE     openssl passphrase used by .github/workflows/backup.yml
-#   BACKUP_RELEASE_TAG    optional: restore this backup release tag instead of the newest
+#   BACKUP_RELEASE_TAG    optional override: restore this exact tag (leave unset for newest)
 #   PB_SUPERUSER_EMAIL    only used when starting with no database at all
 #   PB_SUPERUSER_PASSWORD only used when starting with no database at all
 #
@@ -34,28 +35,39 @@ BACKUP_REPO="${BACKUP_REPO%.git}"
 
 log() { echo "[start.sh] $*" >&2; }
 
-# Downloads the newest release asset of BACKUP_REPO and unpacks its data.db
-# into PB_DIR. Never touches an existing PB_DIR/data.db.
+# Prints the number of rows in users, or nothing on failure.
+count_users() {
+  node --no-warnings -e '
+    const { DatabaseSync } = require("node:sqlite");
+    const db = new DatabaseSync(process.argv[1], { readOnly: true });
+    const row = db.prepare("SELECT COUNT(*) AS c FROM users").get();
+    db.close();
+    console.log(Number(row.c ?? 0));
+  ' "$1" 2>/dev/null || true
+}
+
+# Downloads releases newest-first (or the pinned BACKUP_RELEASE_TAG) and restores
+# the newest backup that contains at least one user account. Never overwrites an
+# existing PB_DIR/data.db.
 restore_from_backup() {
-  local tmp asset_url location release_status release_path
+  local tmp release_status releases_url node_out tag asset_url location users
   tmp=$(mktemp -d)
-  release_path=latest
   if [ -n "${BACKUP_RELEASE_TAG:-}" ]; then
-    release_path="tags/${BACKUP_RELEASE_TAG}"
+    releases_url="https://api.github.com/repos/${BACKUP_REPO}/releases/tags/${BACKUP_RELEASE_TAG}"
+  else
+    releases_url="https://api.github.com/repos/${BACKUP_REPO}/releases?per_page=48"
   fi
 
-  # Ask GitHub for the newest release (or the pinned BACKUP_RELEASE_TAG); take
-  # its first asset (the encrypted zip). The token is handed to curl on stdin
-  # (--config -), never as a command-line argument, and is never forwarded to
-  # the redirect target.
-  release_status=$(curl -sS --max-time 30 -o "$tmp/release.json" -w '%{http_code}' --config - <<EOF
-url = "https://api.github.com/repos/${BACKUP_REPO}/releases/${release_path}"
+  # The token is handed to curl on stdin (--config -), never as a command-line
+  # argument, and is never forwarded to the redirect target.
+  release_status=$(curl -sS --max-time 30 -o "$tmp/releases.json" -w '%{http_code}' --config - <<EOF
+url = "${releases_url}"
 header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
 header = "Accept: application/vnd.github+json"
 EOF
 ) || { log "ERROR: could not reach GitHub to list releases of ${BACKUP_REPO}"; rm -rf "$tmp"; return 1; }
 
-  # 404 can mean "no releases yet" OR a wrong repo/token (which would silently
+  # 404 can mean "no releases yet" OR a wrong repo/token/tag (which would silently
   # start empty), so verify the repo itself is readable before treating it as fresh.
   if [ "$release_status" = "404" ]; then
     repo_status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' --config - <<EOF
@@ -64,11 +76,15 @@ header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
 header = "Accept: application/vnd.github+json"
 EOF
 ) || { log "ERROR: could not reach GitHub to verify ${BACKUP_REPO}"; rm -rf "$tmp"; return 1; }
-    if [ "$repo_status" = "200" ]; then
+    if [ "$repo_status" = "200" ] && [ -z "${BACKUP_RELEASE_TAG:-}" ]; then
       log "No backup releases exist yet in ${BACKUP_REPO}; starting fresh"
       rm -rf "$tmp"; return 2
     fi
-    log "ERROR: cannot read ${BACKUP_REPO} (HTTP ${repo_status}); check BACKUP_REPO is 'owner/repo' and BACKUP_READ_TOKEN has access"
+    if [ "$repo_status" = "200" ]; then
+      log "ERROR: backup release tag '${BACKUP_RELEASE_TAG}' not found in ${BACKUP_REPO}"
+    else
+      log "ERROR: cannot read ${BACKUP_REPO} (HTTP ${repo_status}); check BACKUP_REPO is 'owner/repo' and BACKUP_READ_TOKEN has access"
+    fi
     rm -rf "$tmp"; return 1
   fi
   if [ "$release_status" != "200" ]; then
@@ -76,52 +92,87 @@ EOF
     rm -rf "$tmp"; return 1
   fi
 
-  asset_url=$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).assets?.[0]?.url??"")}catch{console.log("")}})' < "$tmp/release.json")
-  if [ -z "$asset_url" ]; then
-    log "ERROR: no backup asset found in the latest release of ${BACKUP_REPO}"
+  node_out=$(node -e '
+let s = "";
+process.stdin.on("data", (d) => (s += d)).on("end", () => {
+  try {
+    const data = JSON.parse(s);
+    const list = Array.isArray(data) ? data : [data];
+    const usable = list.filter((r) => r && !r.draft && !r.prerelease && r.assets && r.assets[0]);
+    if (usable.length === 0) { console.log(Array.isArray(data) ? "__NO_RELEASES__" : "__NO_ASSET__"); return; }
+    for (const r of usable) console.log(`${r.tag_name}\t${r.assets[0].url}`);
+  } catch {
+    console.log("__PARSE_ERROR__");
+  }
+});' < "$tmp/releases.json")
+  if [ "$node_out" = "__NO_RELEASES__" ]; then
+    log "No backup releases exist yet in ${BACKUP_REPO}; starting fresh"
+    rm -rf "$tmp"; return 2
+  fi
+  if [ -z "$node_out" ] || [ "$node_out" = "__NO_ASSET__" ] || [ "$node_out" = "__PARSE_ERROR__" ]; then
+    log "ERROR: no backup asset found in ${BACKUP_REPO}"
     rm -rf "$tmp"; return 1
   fi
 
-  # The asset endpoint answers 302 with a signed URL; follow it ourselves so the
-  # GitHub token is only sent to api.github.com.
-  location=$(curl -fsS --max-time 30 -o /dev/null -w '%{redirect_url}' --config - <<EOF
+  while IFS=$'\t' read -r tag asset_url; do
+    [ -n "$tag" ] || continue
+    rm -rf "$tmp/pb_data" "$tmp/backup.zip.enc" "$tmp/backup.zip"
+
+    # The asset endpoint answers 302 with a signed URL; follow it ourselves so the
+    # GitHub token is only sent to api.github.com.
+    location=$(curl -fsS --max-time 30 -o /dev/null -w '%{redirect_url}' --config - <<EOF
 url = "${asset_url}"
 header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
 header = "Accept: application/octet-stream"
 EOF
-) || { log "ERROR: could not resolve backup asset URL"; rm -rf "$tmp"; return 1; }
+) || { log "ERROR: could not resolve backup asset URL for ${tag}"; rm -rf "$tmp"; return 1; }
 
-  if [ -n "$location" ]; then
-    curl -fsS --max-time 120 -o "$tmp/backup.zip.enc" "$location" || { log "ERROR: backup asset download failed"; rm -rf "$tmp"; return 1; }
-  else
-    curl -fsS --max-time 120 --config - -o "$tmp/backup.zip.enc" <<EOF || { log "ERROR: backup asset download failed"; rm -rf "$tmp"; return 1; }
+    if [ -n "$location" ]; then
+      curl -fsS --max-time 120 -o "$tmp/backup.zip.enc" "$location" || { log "ERROR: backup asset download failed for ${tag}"; rm -rf "$tmp"; return 1; }
+    else
+      curl -fsS --max-time 120 --config - -o "$tmp/backup.zip.enc" <<EOF || { log "ERROR: backup asset download failed for ${tag}"; rm -rf "$tmp"; return 1; }
 url = "${asset_url}"
 header = "Authorization: Bearer ${BACKUP_READ_TOKEN}"
 header = "Accept: application/octet-stream"
 EOF
-  fi
+    fi
 
-  if ! openssl enc -d "${OPENSSL_FLAGS[@]}" -pass env:BACKUP_PASSPHRASE \
-      -in "$tmp/backup.zip.enc" -out "$tmp/backup.zip" 2>/dev/null; then
-    log "ERROR: backup decryption failed (wrong BACKUP_PASSPHRASE or corrupt asset)"
-    rm -rf "$tmp"; return 1
-  fi
+    if ! openssl enc -d "${OPENSSL_FLAGS[@]}" -pass env:BACKUP_PASSPHRASE \
+        -in "$tmp/backup.zip.enc" -out "$tmp/backup.zip" 2>/dev/null; then
+      log "ERROR: backup decryption failed (wrong BACKUP_PASSPHRASE or corrupt asset)"
+      rm -rf "$tmp"; return 1
+    fi
 
-  unzip -q "$tmp/backup.zip" -d "$tmp/pb_data" || { log "ERROR: could not unzip backup"; rm -rf "$tmp"; return 1; }
-  if [ ! -s "$tmp/pb_data/data.db" ]; then
-    log "ERROR: restored archive does not contain a non-empty data.db"
-    rm -rf "$tmp"; return 1
-  fi
+    if ! unzip -q "$tmp/backup.zip" -d "$tmp/pb_data" || [ ! -s "$tmp/pb_data/data.db" ]; then
+      log "Skipping backup ${tag}: archive has no readable data.db"
+      continue
+    fi
 
-  # Re-check right before copying: never overwrite a database that appeared meanwhile.
-  if [ -s "$PB_DIR/data.db" ]; then
-    log "Database exists after all; keeping it and discarding the backup copy"
-    rm -rf "$tmp"; return 0
-  fi
-  mkdir -p "$PB_DIR" || { log "ERROR: could not create $PB_DIR"; rm -rf "$tmp"; return 1; }
-  cp -a "$tmp/pb_data/." "$PB_DIR/" || { log "ERROR: could not copy restored database into $PB_DIR"; rm -rf "$tmp"; return 1; }
-  rm -rf "$tmp"
-  log "Restored database from ${BACKUP_RELEASE_TAG:-the newest backup} in ${BACKUP_REPO}"
+    # Ignore empty/fresh snapshots so the newest good backup is restored automatically.
+    users=$(count_users "$tmp/pb_data/data.db")
+    if ! [[ "$users" =~ ^[0-9]+$ ]]; then
+      log "Skipping backup ${tag}: could not count user accounts"
+      continue
+    fi
+    if [ "$users" -eq 0 ]; then
+      log "Skipping empty backup ${tag} (0 user accounts)"
+      continue
+    fi
+
+    # Re-check right before copying: never overwrite a database that appeared meanwhile.
+    if [ -s "$PB_DIR/data.db" ]; then
+      log "Database exists after all; keeping it and discarding the backup copy"
+      rm -rf "$tmp"; return 0
+    fi
+    mkdir -p "$PB_DIR" || { log "ERROR: could not create $PB_DIR"; rm -rf "$tmp"; return 1; }
+    cp -a "$tmp/pb_data/." "$PB_DIR/" || { log "ERROR: could not copy restored database into $PB_DIR"; rm -rf "$tmp"; return 1; }
+    rm -rf "$tmp"
+    log "Restored database from ${tag} in ${BACKUP_REPO} (${users} user account(s))"
+    return 0
+  done <<< "$node_out"
+
+  log "ERROR: no usable backup with user accounts found in ${BACKUP_REPO}"
+  rm -rf "$tmp"; return 1
 }
 
 if [ ! -s "$PB_DIR/data.db" ]; then

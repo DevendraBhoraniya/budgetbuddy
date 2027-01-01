@@ -71,7 +71,7 @@ dedicated one (do not reuse your admin superuser):
    | `BACKUP_REPO` | `owner/budgetbuddy-backups` (**not** a `https://github.com/...` URL) |
    | `BACKUP_READ_TOKEN` | the read-only fine-grained token |
    | `BACKUP_PASSPHRASE` | the shared passphrase |
-   | `BACKUP_RELEASE_TAG` | optional, recovery only: restore this release tag instead of the newest |
+   | `BACKUP_RELEASE_TAG` | optional override only: restore this exact tag instead of the newest good backup (leave unset normally) |
    | `PB_SUPERUSER_EMAIL` | your main superuser email (fresh-start bootstrap) |
    | `PB_SUPERUSER_PASSWORD` | its password |
 
@@ -197,9 +197,11 @@ BACKUP_REPO=owner/budgetbuddy-backups BACKUP_RELEASE_TAG=backup-20261229T040406Z
 BACKUP_READ_TOKEN=github_pat_... BACKUP_PASSPHRASE='...' bash scripts/restore-test.sh
 ```
 
-Then set `BACKUP_RELEASE_TAG` to that tag in the Render service's Environment
-and redeploy. Remove the variable once the newest release is good again, so
-normal auto-restore resumes.
+Normally you do not need this: `deploy/start.sh` lists releases newest-first
+and automatically restores the newest one that contains at least one user
+account. Only set `BACKUP_RELEASE_TAG` in the Render service's Environment if
+you want to force one exact older tag; remove it afterwards so automatic
+selection resumes.
 
 ## 9. Production setup (always on, data persists)
 
