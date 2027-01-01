@@ -24,6 +24,14 @@ HOOKS=pocketbase/pb_hooks
 # Must match the encryption flags in .github/workflows/backup.yml.
 OPENSSL_FLAGS=(-aes-256-cbc -pbkdf2 -iter 100000)
 
+# Tolerate a pasted GitHub URL (or trailing slash / .git) in BACKUP_REPO.
+BACKUP_REPO="${BACKUP_REPO:-}"
+for prefix in https://github.com/ http://github.com/ https://www.github.com/ http://www.github.com/ github.com/; do
+  BACKUP_REPO="${BACKUP_REPO#"$prefix"}"
+done
+BACKUP_REPO="${BACKUP_REPO%/}"
+BACKUP_REPO="${BACKUP_REPO%.git}"
+
 log() { echo "[start.sh] $*" >&2; }
 
 # Downloads the newest release asset of BACKUP_REPO and unpacks its data.db
