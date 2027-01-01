@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FormError } from '@/components/forms/form-error';
 import {
   Dialog,
   DialogContent,
@@ -94,7 +95,7 @@ export const GoalCard = ({
         <Button
           variant={embedded ? 'ghost' : 'outline'}
           size="sm"
-          className={embedded ? 'mt-2 h-7 px-2' : 'w-full mt-3'}
+          className={embedded ? 'mt-2 px-2' : 'w-full mt-3'}
           onClick={() => setAddAmountOpen(true)}
         >
           <Plus className="h-4 w-4" /> Add Amount
@@ -109,8 +110,9 @@ export const GoalCard = ({
             </DialogHeader>
             <form onSubmit={handleAddAmount} className="space-y-4">
               <div className="space-y-1.5">
-                <Label>Amount to add</Label>
+                <Label htmlFor={`goal-add-${id}`}>Amount to add</Label>
                 <Input
+                  id={`goal-add-${id}`}
                   type="number"
                   step="0.01"
                   min="0.01"
@@ -121,7 +123,7 @@ export const GoalCard = ({
                   autoFocus
                 />
               </div>
-              {addError && <p className="text-body-sm text-error-foreground" role="alert">{addError}</p>}
+              {addError && <FormError>{addError}</FormError>}
               <DialogFooter>
                 <Button type="submit" className="w-full" disabled={adding}>
                   {adding ? 'Adding…' : 'Add Amount'}

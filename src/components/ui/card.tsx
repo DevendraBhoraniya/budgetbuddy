@@ -7,7 +7,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('bg-surface border border-border rounded-xl', className)}
+      className={cn('bg-surface border border-border-subtle rounded-xl', className)}
       {...props}
     />
   )
@@ -55,7 +55,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, CardFooterProps>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('px-5 py-4 flex items-center gap-2 border-t border-border', className)}
+      className={cn('px-5 py-4 flex items-center gap-2 border-t border-border-subtle', className)}
       {...props}
     />
   )

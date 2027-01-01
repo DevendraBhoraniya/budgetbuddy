@@ -16,6 +16,14 @@ export const formatCurrency = (amount: number, currency: Currency | string = 'IN
   }).format(amount);
 };
 
+export const formatCompactCurrency = (amount: number, currency: Currency | string = 'INR'): string =>
+  new Intl.NumberFormat(LOCALES[currency] ?? 'en-IN', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(amount);
+
 export const formatConverted = (amount: number | null, currency: Currency | string = 'INR'): string =>
   amount === null ? RATES_UNAVAILABLE : formatCurrency(amount, currency);
 

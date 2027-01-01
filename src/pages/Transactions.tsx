@@ -86,7 +86,7 @@ export const Transactions = () => {
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search"
               aria-label="Search transactions"
-              className="pl-10 h-10"
+              className="h-10 pl-10"
             />
           </div>
           <Select value={filterType} onValueChange={(v: string) => { setFilterType(v as 'all' | 'income' | 'expense'); setPage(1); }}>
@@ -99,7 +99,7 @@ export const Transactions = () => {
               <SelectItem value="expense">Expense</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={() => { setEditing(null); setOpen(true); }} disabled={loading}>
+          <Button onClick={() => { setEditing(null); setOpen(true); }} disabled={loading} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" /> Add Transaction
           </Button>
         </div>
@@ -119,7 +119,7 @@ export const Transactions = () => {
               onEdit={(t) => { setEditing(t); setOpen(true); }}
               onDelete={handleDelete}
             />
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-border">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-t border-border-subtle">
               <p className="text-body text-muted">
                 Showing {firstRow}-{lastRow} of {totalItems} transactions (page {totalPages === 0 ? 0 : page} of {totalPages})
               </p>

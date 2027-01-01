@@ -41,7 +41,7 @@ export const BalanceCard = ({ balance, income, expense }: BalanceCardProps) => {
           </p>
         </div>
 
-        <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-border pt-6 sm:grid-cols-3">
+        <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-border-subtle pt-6 sm:grid-cols-3">
           {tiles.map((tile) => (
             <div key={tile.label}>
               <dt className="text-caption text-muted">{tile.label}</dt>

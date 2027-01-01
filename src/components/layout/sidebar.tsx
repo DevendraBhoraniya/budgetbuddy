@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -66,14 +66,33 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  const asideRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open || isDesktop) return;
+    closeRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onOpenChange(false);
+      if (e.key === 'Escape') {
+        onOpenChange(false);
+        return;
+      }
+      if (e.key !== 'Tab' || !asideRef.current) return;
+      const focusable = asideRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, onOpenChange]);
+  }, [open, isDesktop, onOpenChange]);
 
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
@@ -105,19 +124,24 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
         />
       )}
       <aside
+        ref={asideRef}
         aria-hidden={offScreen || undefined}
+        aria-label="Navigation menu"
+        role={isDesktop ? undefined : 'dialog'}
+        aria-modal={!isDesktop && open ? true : undefined}
         className={cn(
-          'fixed left-0 top-0 z-50 h-screen w-64 border-r border-border bg-surface transition-transform duration-200 ease-out',
+          'fixed left-0 top-0 z-50 h-dvh w-64 border-r border-border-subtle bg-surface transition-transform duration-200 ease-out',
           open ? 'translate-x-0' : '-translate-x-full',
-          'lg:relative lg:translate-x-0 lg:border-r lg:border-border'
+          'lg:relative lg:translate-x-0 lg:border-r lg:border-border-subtle'
         )}
       >
       <div className="flex h-full flex-col">
-        <div className="flex h-14 items-center justify-between px-3 border-b border-border shrink-0">
+        <div className="flex h-14 items-center justify-between px-3 border-b border-border-subtle shrink-0">
           <Logo className="min-w-0" />
           <button
+            ref={closeRef}
             onClick={handleClose}
-            className="flex h-10 w-10 items-center justify-center lg:hidden rounded-md text-muted hover:bg-surface-hover"
+            className="flex h-10 w-10 items-center justify-center lg:hidden rounded-md text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             aria-label="Close sidebar"
             tabIndex={offScreen ? -1 : undefined}
           >
@@ -134,16 +158,18 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
                 href={item.href}
                 onClick={handleNavClick(item.href)}
                 tabIndex={offScreen ? -1 : undefined}
+                aria-current={item.href === path ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-10 items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
+                  'flex min-h-11 items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   item.href === path
-                    ? 'bg-primary-light text-on-primary-light'
+                    ? 'bg-primary-light text-on-primary-light ring-1 ring-inset ring-primary/40'
                     : 'hover:bg-surface-hover hover:text-foreground'
                 )}
               >
                 <item.icon className={cn('h-4 w-4 shrink-0', item.href === path && 'text-on-primary-light')} />
                 <span className="truncate">{item.name}</span>
+                {item.href === path && <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />}
               </a>
             </div>
           ))}
@@ -158,22 +184,24 @@ export const Sidebar = ({ open, onOpenChange }: SidebarProps) => {
                   href={item.href}
                   onClick={handleNavClick(item.href)}
                   tabIndex={offScreen ? -1 : undefined}
+                  aria-current={item.href === path ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-10 items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
+                    'flex min-h-11 items-center gap-2.5 rounded-md font-medium w-full py-1.5 px-2 text-muted transition-colors',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                     item.href === path
-                      ? 'bg-primary-light text-on-primary-light'
+                      ? 'bg-primary-light text-on-primary-light ring-1 ring-inset ring-primary/40'
                       : 'hover:bg-surface-hover hover:text-foreground'
                   )}
                 >
                   <item.icon className={cn('h-4 w-4 flex-shrink-0', item.href === path && 'text-on-primary-light')} />
                   <span className="truncate">{item.name}</span>
+                  {item.href === path && <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />}
                 </a>
               ))}
             </>
           )}
         </nav>
-        <div className="space-y-2 p-3 border-t border-border shrink-0">
+        <div className="space-y-2 p-3 border-t border-border-subtle shrink-0">
           {installPrompt && (
             <Button
               variant="secondary"

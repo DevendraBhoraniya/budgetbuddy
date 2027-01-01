@@ -27,14 +27,14 @@ export const LegalLayout = ({ title, children, templateNote = true }: LegalLayou
   });
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-[100dvh] bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 z-50 rounded-lg bg-primary-deep px-4 py-2 text-primary-foreground">
         Skip to main content
       </a>
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background">
+      <header className="sticky top-0 z-40 w-full border-b border-border-subtle bg-background">
         <div className="container-page">
           <div className="flex h-16 items-center justify-between gap-4">
-            <a {...linkProps('/')} className="flex items-center gap-2 rounded-sm">
+            <a {...linkProps('/')} className="inline-flex min-h-11 items-center gap-2 rounded-sm">
               <Logo />
             </a>
             <nav className="flex items-center gap-4 sm:gap-6" aria-label="Legal pages">
@@ -43,7 +43,9 @@ export const LegalLayout = ({ title, children, templateNote = true }: LegalLayou
                   key={item.href}
                   {...linkProps(item.href)}
                   aria-current={item.href === path ? 'page' : undefined}
-                  className="text-body-sm font-medium text-muted transition-fast hover:text-foreground"
+                  className={item.href === path
+                    ? 'inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-primary text-body-sm font-semibold text-foreground'
+                    : 'inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-transparent text-body-sm font-medium text-muted transition-fast hover:text-foreground'}
                 >
                   {item.label}
                 </a>
@@ -54,7 +56,7 @@ export const LegalLayout = ({ title, children, templateNote = true }: LegalLayou
       </header>
 
       <main id="main" className="container-page py-10 sm:py-16">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-prose">
           {templateNote && (
             <p role="note" className="rounded-lg border border-warning bg-warning-light px-4 py-3 text-body-sm text-warning-foreground">
               Template — not legal advice — review before relying on it.
@@ -68,20 +70,27 @@ export const LegalLayout = ({ title, children, templateNote = true }: LegalLayou
         </div>
       </main>
 
-      <footer className="border-t border-border bg-background py-10" role="contentinfo">
+      <footer className="border-t border-border-subtle bg-background py-10" role="contentinfo">
         <div className="container-page">
-          <div className="mx-auto flex max-w-3xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto flex max-w-prose flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-body-sm text-muted">
               BudgetBuddy is operated by {legalConfig.operatorName}. Contact:{' '}
               {legalEmailHref() ? (
-                <a href={legalEmailHref()} className="text-link underline-offset-4 hover:underline">{legalConfig.contactEmail}</a>
+                <a href={legalEmailHref()} className="inline-flex min-h-11 items-center text-link underline-offset-4 hover:underline">{legalConfig.contactEmail}</a>
               ) : (
                 legalConfig.contactEmail
               )}
             </p>
-            <nav className="flex flex-wrap gap-4" aria-label="Footer legal">
+            <nav className="flex flex-wrap gap-x-4" aria-label="Footer legal">
               {LEGAL_LINKS.map((item) => (
-                <a key={item.href} {...linkProps(item.href)} className="text-body-sm text-muted transition-fast hover:text-foreground">
+                <a
+                  key={item.href}
+                  {...linkProps(item.href)}
+                  aria-current={item.href === path ? 'page' : undefined}
+                  className={item.href === path
+                    ? 'inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm font-semibold text-foreground'
+                    : 'inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm text-muted transition-fast hover:text-foreground'}
+                >
                   {item.label}
                 </a>
               ))}
@@ -102,7 +111,7 @@ export const InternalLink = ({ href, children }: { href: string; children: React
         e.preventDefault();
         navigate(href);
       }}
-      className="text-link underline-offset-4 hover:underline"
+      className="inline-flex min-h-11 items-center text-link underline-offset-4 hover:underline"
     >
       {children}
     </a>
@@ -120,7 +129,7 @@ export const PolicyTable = ({ head, rows }: { head: string[]; rows: ReactNode[][
   <div className="overflow-x-auto" role="region" aria-label="Scrollable data table" tabIndex={0}>
     <table className="w-full border-collapse text-left text-body-sm">
       <thead>
-        <tr className="border-b border-border text-foreground">
+        <tr className="border-b border-border-subtle text-foreground">
           {head.map((cell) => (
             <th key={cell} scope="col" className="py-2 pr-4 font-medium">{cell}</th>
           ))}
@@ -128,7 +137,7 @@ export const PolicyTable = ({ head, rows }: { head: string[]; rows: ReactNode[][
       </thead>
       <tbody>
         {rows.map((row, i) => (
-          <tr key={i} className="border-b border-border align-top">
+          <tr key={i} className="border-b border-border-subtle align-top">
             {row.map((cell, j) => (
               <td key={j} className="py-2 pr-4">{cell}</td>
             ))}

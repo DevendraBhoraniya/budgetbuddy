@@ -1,3 +1,4 @@
+import { AlertTriangle, CheckCircle2, Info } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
 
 type StatusBannerProps = {
@@ -13,11 +14,24 @@ const VARIANTS = {
   warning: 'border-warning/20 bg-warning-light text-warning-foreground',
 } as const;
 
-export const StatusBanner = ({ variant, children, className }: StatusBannerProps) => (
-  <div
-    className={cn('rounded-lg border p-3 text-body-sm', VARIANTS[variant], className)}
-    role={variant === 'error' ? 'alert' : 'status'}
-  >
-    {children}
-  </div>
-);
+const ICONS = {
+  success: CheckCircle2,
+  error: AlertTriangle,
+  info: Info,
+  warning: AlertTriangle,
+} as const;
+
+export const StatusBanner = ({ variant, children, className }: StatusBannerProps) => {
+  const Icon = ICONS[variant];
+  return (
+    <div
+      className={cn('rounded-lg border p-3 text-body-sm', VARIANTS[variant], className)}
+      role={variant === 'error' ? 'alert' : 'status'}
+    >
+      <div className="flex items-start gap-2">
+        <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div>{children}</div>
+      </div>
+    </div>
+  );
+};

@@ -100,7 +100,7 @@ export const Admin = () => {
       <Card>
         <CardHeader>
           <CardTitle>User Management</CardTitle>
-          <p className="text-body text-muted">View users and reset passwords. Account status and roles are managed in PocketBase.</p>
+          <p className="max-w-prose text-body text-muted">View users and reset passwords. Account status and roles are managed in PocketBase.</p>
         </CardHeader>
         <CardContent>
           {usersQuery.isLoading ? (
@@ -111,28 +111,28 @@ export const Admin = () => {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="table-stack">
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead className="text-right">Role</TableHead>
                   <TableHead className="text-right">Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="pr-6 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {users.map((u) => (
                   <TableRow key={u.id}>
-                    <TableCell className="font-medium">{u.fullName || 'Unnamed user'}</TableCell>
-                    <TableCell>{u.email}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Name" className="font-medium">{u.fullName || 'Unnamed user'}</TableCell>
+                    <TableCell data-label="Email" className="break-all">{u.email}</TableCell>
+                    <TableCell data-label="Role" className="text-right">
                       <Badge variant={u.role === 'admin' ? 'default' : 'secondary'}>{u.role}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Status" className="text-right">
                       <Badge variant={u.isActive ? 'success' : 'destructive'}>{u.isActive ? 'Active' : 'Inactive'}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-label="Actions" className="text-right">
                       <div className="flex justify-end gap-2">
                         <Button
                           variant="outline"

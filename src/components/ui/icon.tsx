@@ -42,6 +42,7 @@ import {
   Lock,
   CheckCircle2,
   AlertTriangle,
+  Info,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -83,6 +84,7 @@ export {
   Home,
   Table,
   AlertTriangle,
+  Info,
   Wifi,
   WifiOff,
   Moon,

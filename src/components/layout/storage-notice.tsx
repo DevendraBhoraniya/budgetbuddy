@@ -14,7 +14,7 @@ export const StorageNotice = () => {
   };
 
   return (
-    <aside className="border-b border-border bg-surface px-4 py-2.5 lg:px-6" aria-label="Storage notice">
+    <aside className="border-b border-border-subtle bg-surface px-4 py-2.5 lg:px-6" aria-label="Storage notice">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-body-sm text-muted">
           BudgetBuddy only stores what it needs to work — your session, preferences and offline changes. No tracking or
@@ -25,7 +25,7 @@ export const StorageNotice = () => {
               e.preventDefault();
               navigate('/cookies');
             }}
-            className="text-link underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center text-link underline-offset-4 hover:underline sm:min-h-0"
           >
             Cookie &amp; storage policy
           </a>

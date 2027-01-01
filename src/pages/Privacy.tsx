@@ -4,7 +4,7 @@ import { InternalLink, LegalLayout, PolicySection, PolicyTable } from '@/compone
 const ContactEmail = () => {
   const href = legalEmailHref();
   return href ? (
-    <a href={href} className="text-link underline-offset-4 hover:underline">{legalConfig.contactEmail}</a>
+    <a href={href} className="inline-flex min-h-11 items-center text-link underline-offset-4 hover:underline">{legalConfig.contactEmail}</a>
   ) : (
     <>{legalConfig.contactEmail}</>
   );

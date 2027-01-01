@@ -3,6 +3,14 @@ import { sumConverted } from '@/lib/currency';
 
 type Convert = (amount: number, from: string) => number | null;
 
+export const budgetProgress = (spent: number | null, limit: number | null, alertThreshold = 0.8) => {
+  const hasAmounts = spent !== null && limit !== null;
+  const progress = hasAmounts && limit > 0 ? (spent / limit) * 100 : 0;
+  const isOver = hasAmounts && spent > limit;
+  const isNear = !isOver && progress > alertThreshold * 100;
+  return { progress, isOver, isNear };
+};
+
 export const spentForBudget = (
   transactions: Transaction[],
   month: string,

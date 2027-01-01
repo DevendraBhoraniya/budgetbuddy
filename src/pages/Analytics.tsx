@@ -59,7 +59,9 @@ export const Analytics = () => {
         (byDate[x.day] ||= { income: 0, expense: 0 });
         byDate[x.day][x.t.type] += x.amount ?? 0;
       });
-    return Object.entries(byDate).map(([date, vals]) => ({ date, ...vals }));
+    return Object.entries(byDate)
+      .map(([date, vals]) => ({ date, ...vals }))
+      .sort((a, b) => a.date.localeCompare(b.date));
   }, [converted, currentMonth]);
 
   const monthlyData = useMemo(
@@ -178,8 +180,8 @@ export const Analytics = () => {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card className="min-w-0 lg:col-span-7">
           <CardHeader>
             <CardTitle>Income vs expense over time</CardTitle>
           </CardHeader>
@@ -188,13 +190,13 @@ export const Analytics = () => {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
-          <CardHeader className="flex flex-row items-center justify-between">
+        <Card className="min-w-0 lg:col-span-5">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle>{formatMonth(calendarMonth)}</CardTitle>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 aria-label="Previous month"
                 disabled={calendarMonth <= rangeStart}
                 onClick={() => setCalendarMonth((m) => monthKeyOffset(m, -1))}
@@ -203,7 +205,7 @@ export const Analytics = () => {
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 aria-label="Next month"
                 disabled={calendarMonth >= currentMonth}
                 onClick={() => setCalendarMonth((m) => monthKeyOffset(m, 1))}
@@ -218,8 +220,8 @@ export const Analytics = () => {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card className="min-w-0 lg:col-span-7">
           <CardHeader>
             <CardTitle>Last 6 months</CardTitle>
           </CardHeader>
@@ -228,7 +230,7 @@ export const Analytics = () => {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
+        <Card className="min-w-0 lg:col-span-5">
           <CardHeader>
             <CardTitle>Spending by category</CardTitle>
           </CardHeader>

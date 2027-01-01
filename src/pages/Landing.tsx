@@ -232,7 +232,7 @@ export const Landing = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-[100dvh] bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 px-4 py-2 bg-primary-deep text-primary-foreground rounded-lg">
         Skip to main content
       </a>
@@ -250,13 +250,13 @@ export const Landing = () => {
                     key={item.href}
                     href={item.href}
                     onClick={(e) => handleNavClick(e, item.href)}
-                    className="relative text-body-sm font-medium text-muted transition-fast after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-0 after:bg-[hsl(var(--display-accent))] after:transition-[width] after:duration-150 hover:text-foreground hover:after:w-full"
+                    className="relative inline-flex min-h-11 items-center text-body-sm font-medium text-muted transition-fast after:absolute after:bottom-1 after:left-0 after:h-0.5 after:w-0 after:bg-[hsl(var(--display-accent))] after:transition-[width] after:duration-150 hover:text-foreground hover:after:w-full"
                   >
                     {item.label}
                   </a>
                 ))}
               </nav>
-              <a href="/login" onClick={(e) => handleNavClick(e, '/login')} className="hidden text-body-sm font-medium text-muted transition-fast hover:text-foreground min-[400px]:inline">
+              <a href="/login" onClick={(e) => handleNavClick(e, '/login')} className="hidden min-h-11 items-center text-body-sm font-medium text-muted transition-fast hover:text-foreground min-[400px]:inline-flex">
                 Sign in
               </a>
               <Button size="sm" className="h-10 shrink-0" onClick={() => navigate('/login')}>
@@ -497,7 +497,7 @@ export const Landing = () => {
                     Your financial data <span className="text-display-accent">stays yours</span>
                   </h2>
                 </Reveal>
-                <div className="mt-6 space-y-4 text-body text-muted">
+                <div className="mt-6 max-w-prose space-y-4 text-body text-muted">
                   <p>
                     Every record belongs to one user, and the server enforces it: requests for someone else's transactions, budgets, goals or bills are rejected — <strong>admin accounts included</strong>.
                   </p>
@@ -574,18 +574,18 @@ export const Landing = () => {
             <div className="flex items-center">
               <Logo />
             </div>
-            <nav className="flex items-center gap-6" aria-label="Footer">
+            <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1" aria-label="Footer">
               {navItems.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className="text-body-sm text-muted transition-fast hover:text-foreground"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm text-muted transition-fast hover:text-foreground"
                 >
                   {item.label}
                 </a>
               ))}
-              <a href="/login" onClick={(e) => handleNavClick(e, '/login')} className="text-body-sm text-muted transition-fast hover:text-foreground">
+              <a href="/login" onClick={(e) => handleNavClick(e, '/login')} className="inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm text-muted transition-fast hover:text-foreground">
                 Sign in
               </a>
             </nav>
@@ -601,7 +601,7 @@ export const Landing = () => {
                 key={item.href}
                 href={item.href}
                 onClick={(e) => handleNavClick(e, item.href)}
-                className="text-body-sm text-muted transition-fast hover:text-foreground"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm text-muted transition-fast hover:text-foreground"
               >
                 {item.label}
               </a>

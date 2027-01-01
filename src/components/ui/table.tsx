@@ -13,7 +13,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn('[&_tr]:border-b border-border', className)} {...props} />
+  <thead ref={ref} className={cn('[&_tr]:border-b border-border-subtle', className)} {...props} />
 ));
 TableHeader.displayName = 'TableHeader';
 
@@ -29,7 +29,7 @@ const TableFooter = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <tfoot ref={ref} className={cn('[&_tr]:border-b border-border', className)} {...props} />
+  <tfoot ref={ref} className={cn('[&_tr]:border-b border-border-subtle', className)} {...props} />
 ));
 TableFooter.displayName = 'TableFooter';
 
@@ -40,7 +40,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'border-b border-border transition-colors hover:bg-surface-hover data-[state=selected]:bg-primary-light',
+      'border-b border-border-subtle transition-colors hover:bg-surface-hover data-[state=selected]:bg-primary-light',
       className
     )}
     {...props}

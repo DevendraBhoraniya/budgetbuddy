@@ -73,7 +73,7 @@ export const Export = () => {
           <CardTitle>Date Range</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-body text-muted">
+          <p className="max-w-prose text-body text-muted">
             Select the period to export. Leave both empty to export all transactions.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -110,23 +110,23 @@ export const Export = () => {
             Export {totalItems} {totalItems === 1 ? 'transaction' : 'transactions'}
             {totalItems > 0 && ` (${summary})`}
           </p>
-          <div className="flex gap-3 flex-wrap">
-            <Button onClick={() => void handleExport('csv')} disabled={exporting} className="min-w-36">
+          <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
+            <Button onClick={() => void handleExport('csv')} disabled={exporting} className="w-full sm:w-auto sm:min-w-36">
               <FileText className="h-4 w-4" />
               {exporting ? 'Exporting…' : 'Export CSV'}
             </Button>
-            <Button onClick={() => void handleExport('excel')} disabled={exporting} className="min-w-36">
+            <Button onClick={() => void handleExport('excel')} disabled={exporting} className="w-full sm:w-auto sm:min-w-36">
               <FileSpreadsheet className="h-4 w-4" />
               {exporting ? 'Exporting…' : 'Export Excel'}
             </Button>
-            <Button onClick={() => void handleExport('pdf')} disabled={exporting} className="min-w-36" variant="secondary">
+            <Button onClick={() => void handleExport('pdf')} disabled={exporting} className="w-full sm:w-auto sm:min-w-36" variant="secondary">
               <FileText className="h-4 w-4" />
               {exporting ? 'Exporting…' : 'Export PDF'}
             </Button>
           </div>
           {totalItems === 0 && (
             <p className="text-body text-muted text-center">
-              {online ? 'No transactions found for the selected date range.' : offlineEmptyMessage('transactions')}
+              {online ? 'No transactions found for the selected date range — widen the range above, or leave both dates empty to export everything.' : offlineEmptyMessage('transactions')}
             </p>
           )}
         </CardContent>

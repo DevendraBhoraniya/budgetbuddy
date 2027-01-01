@@ -10,7 +10,7 @@ import { formatDate, parseLocalDate, todayISO } from '@/utils/dateHelpers';
 interface BillReminderRowProps {
   reminder: BillReminder;
   onEdit: (r: BillReminder) => void;
-  onDelete: (id: string) => void;
+  onDelete: (r: BillReminder) => void;
   onTogglePaid: (id: string) => void;
 }
 
@@ -26,27 +26,28 @@ export const BillReminderRow = ({
 
   return (
     <tr className={cn(reminder.isPaid ? 'opacity-60' : '')}>
-      <TableCell>
+      <TableCell data-label="Bill">
         <p className="text-body font-medium">{reminder.name}</p>
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell data-label="Amount" className="pr-6 text-right">
         <span className="text-body font-mono">{formatConverted(convertedAmount, appCurrency)}</span>
       </TableCell>
-      <TableCell>
+      <TableCell data-label="Due Date">
         <span className="text-body text-muted">{formatDate(reminder.dueDate)}</span>
       </TableCell>
-      <TableCell>
+      <TableCell data-label="Status">
         <Badge variant={reminder.isPaid ? 'success' : isOverdue ? 'destructive' : 'warning'}>
           {reminder.isPaid ? 'Paid' : isOverdue ? 'Overdue' : 'Pending'}
         </Badge>
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell data-label="Actions" className="text-right">
         <div className="flex items-center justify-end gap-1">
           <Button variant="ghost" size="sm" onClick={() => onEdit(reminder)}>Edit</Button>
           <Button variant="ghost" size="sm" onClick={() => onTogglePaid(reminder.id)}>
             {reminder.isPaid ? 'Mark unpaid' : 'Mark paid'}
           </Button>
-          <Button variant="ghost" size="sm" className="text-error-foreground hover:opacity-80" onClick={() => onDelete(reminder.id)}>
+          <span className="mx-1 h-4 w-px bg-border-subtle" aria-hidden="true" />
+          <Button variant="ghost" size="sm" className="text-error-foreground hover:opacity-80" onClick={() => onDelete(reminder)}>
             Delete
           </Button>
         </div>

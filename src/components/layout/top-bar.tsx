@@ -19,7 +19,7 @@ export const TopBar = () => {
   const { requestLogout, logoutDialog } = useLogout();
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center border-b border-border bg-background px-3 lg:px-4 shrink-0">
+    <header className="sticky top-0 z-40 flex h-14 items-center border-b border-border-subtle bg-background px-3 lg:px-4 shrink-0">
       <div className="ml-auto flex items-center gap-1.5">
         <SyncStatus />
         <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
@@ -43,7 +43,7 @@ export const TopBar = () => {
         </DropdownMenu>
         <button
           onClick={() => window.location.reload()}
-          className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-surface-hover"
+          className="flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           aria-label="Refresh"
         >
           <RefreshCw className="h-4 w-4 flex-shrink-0" />

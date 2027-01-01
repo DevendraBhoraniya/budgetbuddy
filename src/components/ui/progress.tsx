@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils';
 export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: number;
   max?: number;
+  indicatorClassName?: string;
 }
 
 const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
-  ({ className, value, max = 100, ...props }, ref) => (
+  ({ className, value, max = 100, indicatorClassName, ...props }, ref) => (
     <div
       ref={ref}
       role="progressbar"
@@ -18,7 +19,7 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       {...props}
     >
       <div
-        className="h-full w-full origin-left bg-primary transition-transform duration-300 ease-out"
+        className={cn('h-full w-full origin-left bg-primary transition-transform duration-300 ease-out', indicatorClassName)}
         style={{ transform: `scaleX(${value !== undefined ? Math.min(value / max, 1) : 0})` }}
       />
     </div>

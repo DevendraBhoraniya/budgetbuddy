@@ -7,6 +7,7 @@ import { BudgetProgress } from '@/components/lists/budget-progress';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/data-display/empty-state';
 import { CardSkeleton } from '@/components/data-display/skeleton';
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Plus } from '@/components/ui/icon';
 import { formatConverted } from '@/utils/formatters';
@@ -34,6 +35,7 @@ export const Budgets = () => {
   });
 
   const [open, setOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; month: string } | null>(null);
 
   const currentMonth = currentMonthISO();
 
@@ -46,7 +48,7 @@ export const Budgets = () => {
           <h1 className="text-h1 text-foreground">Monthly Budgets</h1>
           <p className="text-body text-muted mt-1">Track your monthly spending limits</p>
         </div>
-        <Button onClick={() => setOpen(true)}>
+        <Button onClick={() => setOpen(true)} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" /> Add Budget
         </Button>
       </div>
@@ -69,9 +71,9 @@ export const Budgets = () => {
           {budgets.map((b) => {
             const limit = convert(b.totalLimit, b.currency);
             return (
-              <Card key={b.id} className="p-5">
-                <CardContent className="p-0 space-y-4">
-                  <div className="flex items-center justify-between">
+              <Card key={b.id} className="flex flex-col p-5">
+                <CardContent className="flex flex-1 flex-col gap-4 p-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-h3">{formatMonth(b.month)}</span>
                     <span className="text-h3 text-mono">
                       {formatConverted(limit, appCurrency)}
@@ -83,14 +85,16 @@ export const Budgets = () => {
                     limit={limit}
                     alertThreshold={b.alertThreshold}
                   />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void remove(b.id).catch(() => undefined)}
-                    className="w-full"
-                  >
-                    Delete
-                  </Button>
+                  <div className="mt-auto flex justify-end border-t border-border-subtle pt-3">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setPendingDelete({ id: b.id, month: b.month })}
+                      className="text-error-foreground hover:bg-error-light hover:text-error-foreground"
+                    >
+                      Delete
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             );
@@ -112,6 +116,19 @@ export const Budgets = () => {
           />
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Delete the ${pendingDelete ? formatMonth(pendingDelete.month) : ''} budget?`}
+        description="The spending limit for this month will be removed. Your transactions are not affected. This cannot be undone."
+        confirmLabel="Delete budget"
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          void remove(pendingDelete.id).catch(() => undefined);
+          setPendingDelete(null);
+        }}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+      />
     </div>
   );
 };

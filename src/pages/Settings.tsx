@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { FormError } from '@/components/forms/form-error';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
@@ -149,11 +150,17 @@ export const Settings = () => {
               </div>
             )}
             <div className="w-full max-w-xs space-y-1.5">
-              <Label htmlFor="avatar-upload">Profile photo</Label>
+              <Label
+                htmlFor="avatar-upload"
+                className="flex min-h-11 w-fit cursor-pointer items-center rounded-md border border-border bg-background px-3 py-2 text-body-sm font-medium transition-fast hover:bg-surface-hover focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-surface"
+              >
+                Choose profile photo
+              </Label>
               <Input
                 id="avatar-upload"
                 type="file"
                 accept="image/*"
+                className="sr-only"
                 onChange={(e) => {
                   void handleAvatarChange(e.target.files?.[0]);
                   e.target.value = '';
@@ -273,7 +280,7 @@ export const Settings = () => {
               If you can no longer sign in, use the contact details in the Privacy Policy to ask us to delete your
               account manually.
             </p>
-            {deleteError && <p className="text-body-sm text-error-foreground" role="alert">{deleteError}</p>}
+            {deleteError && <FormError>{deleteError}</FormError>}
             <div className="space-y-1.5">
               <Label htmlFor="delete-confirm">Type DELETE to confirm</Label>
               <Input
@@ -284,6 +291,9 @@ export const Settings = () => {
                 disabled={deleting}
               />
             </div>
+            {deleteConfirmText !== 'DELETE' && !deleting && (
+              <p className="text-caption text-muted">The delete button stays disabled until you type DELETE above.</p>
+            )}
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setDeleteOpen(false)} disabled={deleting}>
@@ -319,7 +329,7 @@ export const Settings = () => {
                 e.preventDefault();
                 navigate(item.href);
               }}
-              className="block rounded-sm py-1 text-body text-link underline-offset-4 hover:underline"
+              className="flex min-h-11 items-center rounded-sm text-body text-link underline-offset-4 hover:underline"
             >
               {item.label}
             </a>

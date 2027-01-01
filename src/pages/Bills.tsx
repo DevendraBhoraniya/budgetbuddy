@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Table, TableHeader, TableBody, TableRow, TableHead } from '@/components/ui/table';
+import { ConfirmDialog } from '@/components/overlays/confirm-dialog';
 import { todayISO } from '@/utils/dateHelpers';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useOnline } from '@/hooks/useOnline';
@@ -28,6 +29,7 @@ export const Bills = () => {
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<BillReminder | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<BillReminder | null>(null);
 
   if (!user) return null;
 
@@ -38,7 +40,7 @@ export const Bills = () => {
           <h1 className="text-h1 text-foreground">Bill Reminders</h1>
           <p className="text-body text-muted mt-1">Track upcoming payments and recurring bills</p>
         </div>
-        <Button onClick={() => { setEditing(null); setOpen(true); }}>
+        <Button onClick={() => { setEditing(null); setOpen(true); }} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" /> Add Bill
         </Button>
       </div>
@@ -60,14 +62,14 @@ export const Bills = () => {
         <Card>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="table-stack">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Bill</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="pr-6 text-right">Amount</TableHead>
                     <TableHead>Due Date</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="pr-6 text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -76,7 +78,7 @@ export const Bills = () => {
                       key={r.id}
                       reminder={r}
                       onEdit={(reminder) => { setEditing(reminder); setOpen(true); }}
-                      onDelete={(id) => { void remove(id).catch(() => undefined); }}
+                      onDelete={(reminder) => setPendingDelete(reminder)}
                       onTogglePaid={(id) => { void togglePaid(id).catch(() => undefined); }}
                     />
                   ))}
@@ -106,6 +108,19 @@ export const Bills = () => {
           />
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Delete "${pendingDelete?.name ?? ''}"?`}
+        description="This bill reminder will be removed permanently. This cannot be undone."
+        confirmLabel="Delete bill"
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          void remove(pendingDelete.id).catch(() => undefined);
+          setPendingDelete(null);
+        }}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+      />
     </div>
   );
 };

@@ -11,6 +11,7 @@ export default {
         // Tailwind reads them via hsl(var(--token)) in utilities
         // This config only maps semantic names for convenience
         border: "hsl(var(--border))",
+        "border-subtle": "hsl(var(--border-subtle))",
         input: "hsl(var(--border))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",

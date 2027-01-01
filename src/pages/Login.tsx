@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/co
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { FormError } from '@/components/forms/form-error';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { Wallet } from '@/components/ui/icon';
@@ -26,7 +27,7 @@ export const Login = () => {
     setError('');
     if (mode === 'signup') {
       if (!fullName.trim()) {
-        setError('Full name is required');
+        setError('Enter your full name so we can greet you in the app');
         return;
       }
       if (!acceptedTerms || !ageConfirmed) {
@@ -120,7 +121,7 @@ export const Login = () => {
                 </div>
               </div>
             )}
-            {error && <p className="text-body-sm text-error-foreground" role="alert">{error}</p>}
+            {error && <FormError>{error}</FormError>}
             <Button type="submit" className="w-full" size="default" disabled={submitting}>
               {submitting ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign in' : 'Create account'}
             </Button>
@@ -150,7 +151,7 @@ export const Login = () => {
               key={item.href}
               href={item.href}
               onClick={(e) => handleLegalClick(e, item.href)}
-              className="text-body-sm text-muted transition-fast hover:text-foreground"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm text-muted transition-fast hover:text-foreground"
             >
               {item.label}
             </a>

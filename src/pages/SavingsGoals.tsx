@@ -7,6 +7,7 @@ import { CardSkeleton } from '@/components/data-display/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FormError } from '@/components/forms/form-error';
 import { Plus } from '@/components/ui/icon';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useOnline } from '@/hooks/useOnline';
@@ -53,7 +54,7 @@ export const SavingsGoals = () => {
           <h1 className="text-h1 text-foreground">Savings Goals</h1>
           <p className="text-body text-muted mt-1">Track your savings targets and progress</p>
         </div>
-        <Button onClick={() => { setFormData({ name: '', targetAmount: '', targetDate: '' }); setOpen(true); }}>
+        <Button onClick={() => { setFormData({ name: '', targetAmount: '', targetDate: '' }); setOpen(true); }} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" /> Add Goal
         </Button>
       </div>
@@ -129,7 +130,7 @@ export const SavingsGoals = () => {
                 />
               </div>
             </div>
-            {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
+            {submitError && <FormError>{submitError}</FormError>}
             <DialogFooter>
               <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Saving…' : 'Save Goal'}</Button>
             </DialogFooter>

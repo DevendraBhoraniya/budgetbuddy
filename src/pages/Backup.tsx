@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useBackup } from '@/hooks/useBackup';
-import { Download } from '@/components/ui/icon';
+import { Download, Upload } from '@/components/ui/icon';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { StatusBanner } from '@/components/data-display/status-banner';
 
@@ -36,10 +35,10 @@ export const Backup = () => {
           <CardTitle>Export Backup</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-body text-muted">
+          <p className="max-w-prose text-body text-muted">
             Download a JSON backup of all your data (transactions, categories, budgets, savings goals, bill reminders).
           </p>
-          <Button onClick={() => void exportBackup()} disabled={exporting || importing} className="min-w-40">
+          <Button onClick={() => void exportBackup()} disabled={exporting || importing} className="w-full sm:w-auto sm:min-w-40">
             <Download className="h-4 w-4" />
             {exporting ? 'Exporting…' : 'Export Backup'}
           </Button>
@@ -51,22 +50,31 @@ export const Backup = () => {
           <CardTitle>Import Backup</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-body text-muted">
-            Upload a previously exported JSON backup file. This will replace all current data.
+          <p className="max-w-prose text-body text-muted">
+            Upload a previously exported JSON backup file.
           </p>
+          <StatusBanner variant="warning">This will replace all current data.</StatusBanner>
           <div className="flex flex-wrap items-center gap-3">
-            <Input
-              type="file"
-              aria-label="Backup file to import"
-              className="min-w-0 flex-1"
-              accept=".json,application/json"
-              disabled={importing || exporting}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) setPendingFile(file);
-                e.target.value = '';
-              }}
-            />
+            <label
+              htmlFor="backup-file"
+              className="flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-4 py-5 text-center transition-fast hover:border-primary/60 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-surface"
+            >
+              <Upload className="h-5 w-5 text-muted" aria-hidden="true" />
+              <span className="text-body-sm font-medium text-foreground">Choose backup file</span>
+              <span className="text-caption text-muted">JSON backup (.json)</span>
+              <input
+                id="backup-file"
+                type="file"
+                className="sr-only"
+                accept=".json,application/json"
+                disabled={importing || exporting}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setPendingFile(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
             {importing && <span className="text-body-sm text-muted">Importing…</span>}
           </div>
         </CardContent>

@@ -82,7 +82,7 @@ export const SyncStatus = () => {
         <button
           type="button"
           aria-label={`Sync status: ${statusLabel}`}
-          className="flex min-h-10 max-w-[52vw] items-center gap-2 rounded-lg bg-muted px-3 py-1 text-caption font-mono text-foreground transition-fast hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:max-w-none"
+          className="flex min-h-11 max-w-[45vw] items-center gap-2 rounded-lg bg-muted px-3 py-1 text-caption font-mono text-foreground transition-fast hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:max-w-none"
         >
           {!online ? (
             <>
@@ -114,7 +114,7 @@ export const SyncStatus = () => {
           {!online ? 'Device offline' : syncing ? 'Syncing changes' : hasPending ? 'Pending changes' : 'All synced'}
         </DropdownMenuLabel>
         {groups.length > 0 && (
-          <ul className="space-y-1 border-t border-border px-2 py-2 text-body-sm">
+          <ul className="space-y-1 border-t border-border-subtle px-2 py-2 text-body-sm">
             {groups.map((group) => (
               <li key={group.collection}>
                 {group.count} {group.label}

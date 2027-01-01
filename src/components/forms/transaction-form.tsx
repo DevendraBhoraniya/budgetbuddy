@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectItem, SelectTrigger, SelectValue, SelectContent } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { FormError } from '@/components/forms/form-error';
 import { transactionSchema, type TransactionFormData } from '@/utils/validators';
 import { PAYMENT_METHODS, CURRENCIES } from '@/constants';
 import { useCurrency } from '@/contexts/CurrencyContext';
@@ -85,7 +86,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             )}
           />
           {form.formState.errors.type && (
-            <span id="txn-type-error" className="text-caption text-error-foreground">{form.formState.errors.type.message}</span>
+            <FormError id="txn-type-error" className="text-caption">{form.formState.errors.type.message}</FormError>
           )}
         </div>
         <div className="space-y-1.5">
@@ -102,7 +103,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             aria-describedby={form.formState.errors.amount ? 'txn-amount-error' : undefined}
           />
           {form.formState.errors.amount && (
-            <span id="txn-amount-error" className="text-caption text-error-foreground">{form.formState.errors.amount.message}</span>
+            <FormError id="txn-amount-error" className="text-caption">{form.formState.errors.amount.message}</FormError>
           )}
         </div>
       </div>
@@ -152,7 +153,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             )}
           />
           {form.formState.errors.categoryId && (
-            <span id="txn-category-error" className="text-caption text-error-foreground">{form.formState.errors.categoryId.message}</span>
+            <FormError id="txn-category-error" className="text-caption">{form.formState.errors.categoryId.message}</FormError>
           )}
         </div>
       </div>
@@ -187,7 +188,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
             aria-describedby={form.formState.errors.date ? 'txn-date-error' : undefined}
           />
           {form.formState.errors.date && (
-            <span id="txn-date-error" className="text-caption text-error-foreground">{form.formState.errors.date.message}</span>
+            <FormError id="txn-date-error" className="text-caption">{form.formState.errors.date.message}</FormError>
           )}
         </div>
       </div>
@@ -200,7 +201,7 @@ export const TransactionForm = ({ categories, onSubmit, defaultValues }: Transac
           className="w-full"
         />
       </div>
-      {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
+      {submitError && <FormError>{submitError}</FormError>}
       <Button type="submit" className="w-full" size="default" disabled={submitting || form.formState.isSubmitting}>
         {submitting || form.formState.isSubmitting ? 'Saving…' : 'Save Transaction'}
       </Button>

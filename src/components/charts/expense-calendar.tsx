@@ -42,7 +42,7 @@ export const ExpenseCalendar = ({ month, expensesByDay, currency }: ExpenseCalen
               aria-label={label}
               title={label}
               className={cn(
-                'flex aspect-square items-center justify-center rounded-md text-caption',
+                'flex aspect-square max-h-12 items-center justify-center rounded-md text-caption',
                 day === today && 'ring-2 ring-primary ring-inset',
                 alpha > 0.55 ? 'text-accent-foreground' : 'text-foreground'
               )}
@@ -53,7 +53,7 @@ export const ExpenseCalendar = ({ month, expensesByDay, currency }: ExpenseCalen
           );
         })}
       </div>
-      <div className="mt-3 flex items-center gap-2 text-caption text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-muted">
         <span>Less</span>
         {[0.15, 0.4, 0.65, 0.88].map((alpha) => (
           <span key={alpha} aria-hidden="true" className="h-3 w-3 rounded-sm" style={{ backgroundColor: `hsl(var(--accent) / ${alpha})` }} />

@@ -13,11 +13,13 @@ import { GoalCard } from '@/components/lists/goal-card';
 import { StatusBanner } from '@/components/data-display/status-banner';
 import { ChangeCaption } from '@/components/data-display/change-caption';
 import { CardSkeleton, Skeleton } from '@/components/data-display/skeleton';
+import { FormError } from '@/components/forms/form-error';
 import { TransactionForm } from '@/components/forms/transaction-form';
 import type { TransactionFormData } from '@/utils/validators';
 import { RATES_UNAVAILABLE, formatCurrency, formatConverted } from '@/utils/formatters';
 import { currentMonthISO, formatDate, formatMonth, monthKeyOffset, toDateKey, todayISO } from '@/utils/dateHelpers';
-import { spentForBudget } from '@/utils/budget';
+import { budgetProgress, spentForBudget } from '@/utils/budget';
+import { Progress } from '@/components/ui/progress';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { sumConverted } from '@/lib/currency';
@@ -170,7 +172,7 @@ export const Dashboard = () => {
           <p className="text-body-sm text-muted mt-1">{formatMonth(currentMonth)}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => setTransactionDialogOpen(true)}>
+          <Button onClick={() => setTransactionDialogOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />
             Add Transaction
           </Button>
@@ -218,8 +220,8 @@ export const Dashboard = () => {
       </div>
       </>}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="min-w-0 lg:col-span-7">
           <CardHeader>
             <CardTitle>Spending Overview</CardTitle>
           </CardHeader>
@@ -228,8 +230,8 @@ export const Dashboard = () => {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
-          <CardHeader className="flex flex-row items-center justify-between">
+        <Card className="min-w-0 lg:col-span-5">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle>Recent Transactions</CardTitle>
             <Button variant="ghost" size="sm" onClick={() => navigate('/transactions')}>
               View all <ArrowRight className="h-4 w-4" />
@@ -245,7 +247,7 @@ export const Dashboard = () => {
                 {online ? 'No transactions yet' : offlineEmptyMessage('transactions')}
               </p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border-subtle">
                 {transactions.slice(0, 4).map((t, index) => {
                   const amount = convert(t.amount, t.currency);
                   return (
@@ -274,9 +276,9 @@ export const Dashboard = () => {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle>Budget Progress</CardTitle>
             <Button variant="ghost" size="sm" onClick={() => navigate('/budgets')}>
               View budgets <ArrowRight className="h-4 w-4" />
@@ -301,17 +303,14 @@ export const Dashboard = () => {
               </div>
             ) : (
               budgetRows.map(({ budget, spent, limit, categoryName }) => {
-                const hasAmounts = spent !== null && limit !== null;
-                const progress = hasAmounts && limit > 0 ? (spent / limit) * 100 : 0;
-                const isOver = hasAmounts && spent > limit;
-                const isNear = !isOver && progress > budget.alertThreshold * 100;
+                const { progress, isOver, isNear } = budgetProgress(spent, limit, budget.alertThreshold);
                 return (
                   <div key={budget.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <span className="text-body-sm font-medium">{categoryName ?? formatMonth(budget.month)}</span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-body-sm text-mono text-foreground">
-                          {hasAmounts
+                          {spent !== null && limit !== null
                             ? `${formatCurrency(spent, appCurrency)} / ${formatCurrency(limit, appCurrency)}`
                             : RATES_UNAVAILABLE}
                         </span>
@@ -323,20 +322,18 @@ export const Dashboard = () => {
                         )}
                       </div>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-light">
-                      <div
-                        className={`h-full w-full origin-left transition-transform duration-300 ${isOver ? 'bg-error' : isNear ? 'bg-warning' : 'bg-primary'}`}
-                        style={{ transform: `scaleX(${Math.min(progress, 100) / 100})` }}
-                      />
-                    </div>
+                    <Progress
+                      value={Math.min(progress, 100)}
+                      indicatorClassName={isOver ? 'bg-error' : isNear ? 'bg-warning' : undefined}
+                    />
                   </div>
                 );
               })
             )}
           </CardContent>
         </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+          <Card className="min-w-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
               <CardTitle>Savings Goals</CardTitle>
               <Button variant="ghost" size="sm" onClick={() => { setGoalError(''); setGoalDialogOpen(true); }}>
                 <Plus className="h-4 w-4" /> Add goal
@@ -353,7 +350,7 @@ export const Dashboard = () => {
                   {online ? 'No savings goals yet' : offlineEmptyMessage('savings goals')}
                 </p>
               ) : (
-                <div className="divide-y divide-border">
+                <div className="divide-y divide-border-subtle">
                   {goals.slice(0, 3).map((g) => (
                     <GoalCard
                       key={g.id}
@@ -372,8 +369,8 @@ export const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+          <Card className="min-w-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
               <CardTitle>Upcoming Bills</CardTitle>
               <Button variant="ghost" size="sm" onClick={() => navigate('/bills')}>
                 View all <ArrowRight className="h-4 w-4" />
@@ -390,7 +387,7 @@ export const Dashboard = () => {
                   {online ? 'No upcoming unpaid bills' : offlineEmptyMessage('bills')}
                 </p>
               ) : (
-                <ul className="divide-y divide-border">
+                <ul className="divide-y divide-border-subtle">
                   {upcomingBills.map((b) => (
                     <li key={b.id} className="flex items-center justify-between gap-3 py-2.5">
                       <div className="flex min-w-0 items-center gap-3">
@@ -427,8 +424,9 @@ export const Dashboard = () => {
           </DialogHeader>
           <form onSubmit={handleAddGoal} className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Goal Name</Label>
+              <Label htmlFor="dashboard-goal-name">Goal Name</Label>
               <Input
+                id="dashboard-goal-name"
                 type="text"
                 value={goalForm.name}
                 onChange={(e) => setGoalForm({ ...goalForm, name: e.target.value })}
@@ -437,8 +435,9 @@ export const Dashboard = () => {
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Target Amount</Label>
+                <Label htmlFor="dashboard-goal-amount">Target Amount</Label>
                 <Input
+                  id="dashboard-goal-amount"
                   type="number"
                   step="0.01"
                   min="0"
@@ -449,8 +448,9 @@ export const Dashboard = () => {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Target Date</Label>
+                <Label htmlFor="dashboard-goal-date">Target Date</Label>
                 <Input
+                  id="dashboard-goal-date"
                   type="date"
                   value={goalForm.targetDate}
                   onChange={(e) => setGoalForm({ ...goalForm, targetDate: e.target.value })}
@@ -458,7 +458,7 @@ export const Dashboard = () => {
                 />
               </div>
             </div>
-            {goalError && <p className="text-body-sm text-error-foreground" role="alert">{goalError}</p>}
+            {goalError && <FormError>{goalError}</FormError>}
             <DialogFooter>
               <Button type="submit" className="w-full" disabled={goalSubmitting}>
                 {goalSubmitting ? 'Saving…' : 'Save Goal'}

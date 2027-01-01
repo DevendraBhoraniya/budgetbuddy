@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/forms/form-error';
 import { LEGAL_POLICY_VERSION } from '@/config/legal';
 import { LogoMark } from '@/components/brand/logo';
 
@@ -79,10 +80,13 @@ export const ConsentGate = () => {
                 I am 18 or older.
               </label>
             </div>
-            {error && <p className="text-body-sm text-error-foreground" role="alert">{error}</p>}
+            {error && <FormError>{error}</FormError>}
             <Button type="submit" className="w-full" disabled={!acceptedTerms || !ageConfirmed || submitting}>
               {submitting ? 'Saving…' : 'Continue'}
             </Button>
+            {!acceptedTerms || !ageConfirmed ? (
+              <p className="text-center text-caption text-muted">Tick both boxes above to enable Continue.</p>
+            ) : null}
           </form>
           <p className="text-center text-body-sm text-muted">
             <button

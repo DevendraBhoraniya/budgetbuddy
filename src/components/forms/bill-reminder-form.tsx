@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { FormError } from '@/components/forms/form-error';
 import { CURRENCIES } from '@/constants';
 import type { Currency } from '@/types';
 import { useCurrency } from '@/contexts/CurrencyContext';
@@ -83,7 +84,7 @@ export const BillReminderForm = ({ onSubmit, defaultValues }: BillReminderFormPr
         />
         <Label htmlFor="repeatMonthly" className="text-body-sm text-muted cursor-pointer">Repeat monthly</Label>
       </div>
-      {submitError && <p className="text-body-sm text-error-foreground" role="alert">{submitError}</p>}
+      {submitError && <FormError>{submitError}</FormError>}
       <Button type="submit" className="w-full" size="default" disabled={submitting}>
         {submitting ? 'Saving…' : 'Save Reminder'}
       </Button>
