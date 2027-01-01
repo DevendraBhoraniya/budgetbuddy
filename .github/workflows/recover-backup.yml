@@ -1,0 +1,91 @@
+name: Recover PocketBase backup
+
+# One-off recovery helper. Decrypts backup releases using the existing
+# BACKUP_PASSPHRASE secret (which never leaves GitHub), then re-encrypts the
+# newest good backup with NEW_BACKUP_PASSPHRASE as a newest release so Render
+# can restore it with that new passphrase.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-encrypt newest decryptable backup
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_WRITE_TOKEN }}
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+          OLD_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          NEW_PASSPHRASE: ${{ secrets.NEW_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          [ -n "$BACKUP_REPO" ] || { echo "::error::Missing secret BACKUP_REPO"; exit 1; }
+          [ -n "$OLD_PASSPHRASE" ] || { echo "::error::Missing secret BACKUP_PASSPHRASE"; exit 1; }
+          [ -n "$NEW_PASSPHRASE" ] || { echo "::error::Add a NEW_BACKUP_PASSPHRASE Actions secret first"; exit 1; }
+
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+
+          gh release list --repo "$BACKUP_REPO" --limit 200 --json tagName \
+            --jq '.[].tagName' > "$tmp/tags"
+
+          found=0
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            echo "Trying $tag ..."
+            rm -rf "$tmp/asset" "$tmp/db" "$tmp/backup.zip"
+            mkdir -p "$tmp/asset" "$tmp/db"
+
+            if ! gh release download "$tag" --repo "$BACKUP_REPO" --dir "$tmp/asset" \
+                --pattern '*.zip.enc' > /dev/null 2>&1; then
+              echo "  download failed"
+              continue
+            fi
+            asset=$(find "$tmp/asset" -maxdepth 1 -type f | head -n1)
+            if ! OPENSSL_PASS="$OLD_PASSPHRASE" openssl enc -d -aes-256-cbc -pbkdf2 \
+                -iter 100000 -pass env:OPENSSL_PASS -in "$asset" -out "$tmp/backup.zip" 2>/dev/null; then
+              echo "  does not decrypt with the GitHub BACKUP_PASSPHRASE secret"
+              continue
+            fi
+            if ! unzip -q "$tmp/backup.zip" -d "$tmp/db" 2>/dev/null || [ ! -s "$tmp/db/data.db" ]; then
+              echo "  archive has no readable data.db"
+              continue
+            fi
+
+            users=$(python3 - "$tmp/db/data.db" <<'PY'
+          import sqlite3, sys
+          con = sqlite3.connect(sys.argv[1])
+          try:
+              print(con.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+          except Exception:
+              print(-1)
+          PY
+          )
+            if ! [[ "$users" =~ ^[0-9]+$ ]] || [ "$users" -eq 0 ]; then
+              echo "  contains $users user account(s), skipping empty backup"
+              continue
+            fi
+            echo "  decrypted OK: $users user account(s)"
+
+            stamp=$(date -u +%Y%m%dT%H%M%SZ)
+            out="$tmp/backup-$stamp.zip.enc"
+            OPENSSL_PASS="$NEW_PASSPHRASE" openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt \
+              -in "$tmp/backup.zip" -out "$out" -pass env:OPENSSL_PASS
+            test -s "$out"
+
+            gh release create "recovered-$stamp" "$out" --repo "$BACKUP_REPO" \
+              --title "Recovered backup $stamp" \
+              --notes "Re-encrypted from $tag with new passphrase. $users user account(s)."
+
+            echo "RECOVERED: $tag -> recovered-$stamp ($users user account(s))"
+            found=1
+            break
+          done < "$tmp/tags"
+
+          if [ "$found" -ne 1 ]; then
+            echo "::error::No backup release decrypts with the current GitHub BACKUP_PASSPHRASE secret."
+            exit 1
+          fi
